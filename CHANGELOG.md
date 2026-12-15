@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-15
+
 ### Added
 
 - Première version de Datload : nouveau nom, nouvelle icône et nouvelles images d'installation.

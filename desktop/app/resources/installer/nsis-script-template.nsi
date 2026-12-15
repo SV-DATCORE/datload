@@ -102,10 +102,12 @@ LangString TEXT_START_MENU ${LANG_ENGLISH} "Start Menu"
 LangString TEXT_START_MENU ${LANG_FRENCH} "Menu Démarrer"
 LangString TEXT_DESKTOP_SHORTCUT ${LANG_ENGLISH} "Desktop Shortcut"
 LangString TEXT_DESKTOP_SHORTCUT ${LANG_FRENCH} "Raccourci sur le Bureau"
-LangString TEXT_DEEPLINK ${LANG_ENGLISH} "Register ${DEEPLINK_SCHEME}:// Deeplink"
+LangString TEXT_DEEPLINK ${LANG_ENGLISH} "Open ${DEEPLINK_SCHEME}:// links"
 LangString TEXT_DEEPLINK ${LANG_FRENCH} "Ouvrir les liens ${DEEPLINK_SCHEME}://"
-LangString TEXT_REMOVE_USER_DATA ${LANG_ENGLISH} "Remove User Data"
-LangString TEXT_REMOVE_USER_DATA ${LANG_FRENCH} "Supprimer les données de l'utilisateur"
+LangString TEXT_UNINSTALL ${LANG_ENGLISH} "Uninstall ${APP_DISPLAY_NAME}"
+LangString TEXT_UNINSTALL ${LANG_FRENCH} "Désinstaller ${APP_DISPLAY_NAME}"
+LangString TEXT_REMOVE_USER_DATA ${LANG_ENGLISH} "Remove my data"
+LangString TEXT_REMOVE_USER_DATA ${LANG_FRENCH} "Supprimer mes données"
 
 !macro versionInformation language
     VIAddVersionKey /LANG=${language} "ProductName" "${APP_DISPLAY_NAME}"
@@ -254,7 +256,7 @@ Section /o "un.$(TEXT_REMOVE_USER_DATA)"
     !insertmacro RemoveUserData
 SectionEnd
 
-Section "Uninstall"
+Section "un.$(TEXT_UNINSTALL)"
     SectionInstType RO
 
     !insertmacro closeApp
