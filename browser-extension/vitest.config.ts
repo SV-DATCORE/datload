@@ -1,0 +1,31 @@
+import path from "path";
+import {defineConfig} from "vitest/config";
+
+export default defineConfig({
+    resolve: {
+        alias: {
+            "~": path.resolve(__dirname, "./src"),
+        },
+    },
+    test: {
+        environment: "jsdom",
+        env: {EXTENSION_TARGET: "chrome"},
+        include: ["tests/**/*.test.ts"],
+        setupFiles: ["tests/setup.ts"],
+        coverage: {
+            provider: "v8",
+            // code written for Datload; the rest comes from the original extension, which has no tests
+            include: [
+                "src/overlay/**",
+                "src/background/overlay/**",
+                "src/manifest/**",
+                "src/media/**",
+                "src/utils/FileNameUtils.ts",
+                "src/utils/UnitFormat.ts",
+                "src/configs/Config.ts",
+                "src/backend/HttpApi.ts",
+            ],
+            thresholds: {lines: 80, functions: 80, statements: 80, branches: 80},
+        },
+    },
+});

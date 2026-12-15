@@ -2,6 +2,7 @@ package com.svdatcore.datload.desktop.integration
 
 import com.svdatcore.datload.desktop.AppComponent
 import com.svdatcore.datload.desktop.repository.AppRepository
+import com.svdatcore.datload.desktop.youtube.ui.YouTubeDownloaderInUi
 import com.svdatcore.datload.integration.IntegrationHandler
 import com.svdatcore.datload.integration.model.*
 import com.svdatcore.datload.shared.downloaderinui.BasicDownloadItem
@@ -25,6 +26,7 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
     val queueManager by inject<QueueManager>()
     val appSettings by inject<AppRepository>()
     private val downloaderInUiRegistry by inject<DownloaderInUiRegistry>()
+    private val youTube by inject<YouTubeDownloaderInUi>()
 
     private val recentRequestIds = ConcurrentHashMap<String, Long>()
 
@@ -42,8 +44,11 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
         if (isDuplicateRequest(request.requestId)) {
             return
         }
+        val requestInUi = request.toAddDownloadIntegrationRequestInUi()
         appComponent.externalCredentialComingIntoApp(
-            request.toAddDownloadIntegrationRequestInUi()
+            requestInUi.copy(
+                addDownloadCredentials = requestInUi.addDownloadCredentials.map(youTube::recognizeVideo)
+            )
         )
     }
 
@@ -55,7 +60,7 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
     }
 
     override suspend fun addDownload(task: NewDownloadTask): Long {
-        val addDownloaderInUiProps = task.downloadSource.toAddDownloadCredentialsInUi()
+        val addDownloaderInUiProps = youTube.recognizeVideo(task.downloadSource.toAddDownloadCredentialsInUi())
         val downloaderInUi = downloaderInUiRegistry.getDownloaderOf(
             addDownloaderInUiProps.credentials
         ) ?: error("Downloader for ${addDownloaderInUiProps.credentials::class.qualifiedName} not found")
@@ -64,6 +69,7 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
             basicDownloadItem = BasicDownloadItem(
                 folder = task.folder ?: appSettings.saveLocation.value,
                 name = task.name ?: addDownloaderInUiProps.extraConfig.suggestedName
+                ?: youTube.findName(addDownloaderInUiProps.credentials)
                 ?: task.downloadSource.link.substringAfterLast("/"),
             ),
         )

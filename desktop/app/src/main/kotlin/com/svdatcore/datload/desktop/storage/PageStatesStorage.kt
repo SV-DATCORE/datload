@@ -6,6 +6,7 @@ import arrow.optics.optics
 import com.svdatcore.datload.desktop.pages.settings.SettingPageStateToPersist
 import com.svdatcore.datload.desktop.pages.singleDownloadPage.SingleDownloadPageStateStorage
 import com.svdatcore.datload.desktop.pages.singleDownloadPage.SingleDownloadPageStateToPersist
+import com.svdatcore.datload.desktop.youtube.format.FormatMemory
 import com.svdatcore.datload.shared.storage.ILastSavedLocationsStorage
 import com.svdatcore.datload.shared.util.ConfigBaseSettingsByJson
 import kotlinx.serialization.Serializable
@@ -25,6 +26,7 @@ data class PageStatesModel(
     val settings: SettingPageStateToPersist = SettingPageStateToPersist(),
     val downloadPage: SingleDownloadPageStateToPersist = SingleDownloadPageStateToPersist(),
     val global: CommonData = CommonData(),
+    val youtubeFormats: FormatMemory = FormatMemory(),
 ) {
     companion object {
         val default get() = PageStatesModel()
@@ -40,4 +42,5 @@ class PageStatesStorage(
     override val singleDownloadPageState = from(PageStatesModel.downloadPage)
     val homePageStorage = from(PageStatesModel.home)
     val settingsPageStorage = from(PageStatesModel.settings)
+    val youtubeFormats = from(PageStatesModel.youtubeFormats)
 }

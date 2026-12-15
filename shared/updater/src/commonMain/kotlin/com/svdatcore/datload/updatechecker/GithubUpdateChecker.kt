@@ -38,7 +38,7 @@ class GithubUpdateChecker(
                     UpdateSource.DirectDownloadLink(
                         link = asset.downloadLink,
                         name = asset.name,
-                        hash = null,
+                        hash = asset.digest,
                         installableArch = v.arch,
                     )
                 )

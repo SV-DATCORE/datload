@@ -29,6 +29,9 @@ import com.svdatcore.datload.shared.util.ui.theme.ISystemThemeDetector
 import com.svdatcore.datload.desktop.utils.*
 import com.svdatcore.datload.desktop.nativemessaging.NativeMessaging
 import com.svdatcore.datload.desktop.utils.proxy.AutoConfigurableProxyProviderForDesktop
+import com.svdatcore.datload.desktop.youtube.download.YouTubeDownloader
+import com.svdatcore.datload.desktop.youtube.ui.YouTubeDownloadErrorMapper
+import com.svdatcore.datload.desktop.youtube.ui.YouTubeDownloaderInUi
 import com.svdatcore.datload.desktop.utils.proxy.DesktopSystemProxySelectorProvider
 import com.svdatcore.datload.desktop.utils.proxy.ProxyCachingConfig
 import com.svdatcore.datload.desktop.utils.renderapi.CustomRenderApi
@@ -243,6 +246,8 @@ val downloaderModule = module {
     }
     single {
         DownloaderInUiRegistry().apply {
+            // the first one that supports a link is chosen, and the HTTP downloader takes them all
+            add(get<YouTubeDownloaderInUi>())
             add(get<HttpDownloaderInUi>())
             add(get<HLSDownloaderInUi>())
         }
@@ -251,6 +256,7 @@ val downloaderModule = module {
         DownloaderRegistry().apply {
             add(get<HttpDownloader>())
             add(get<HLSDownloader>())
+            add(get<YouTubeDownloader>())
         }
     }
     single {
@@ -494,6 +500,7 @@ val nativeMessagingModule = module {
 
 val appModule = module {
     includes(downloaderModule)
+    includes(youTubeModule)
     includes(downloadSystemModule)
     includes(coroutineModule)
     includes(jsonModule)
@@ -703,7 +710,9 @@ val appModule = module {
         )
     }
     single {
-        DownloadErrorMapperRegistryFactory().createRegistry()
+        DownloadErrorMapperRegistryFactory().createRegistry(
+            platformMappers = listOf(YouTubeDownloadErrorMapper)
+        )
     }
     single<IFailedDownloadErrorStorage> {
         FailedDownloadErrorStorageInMemory()

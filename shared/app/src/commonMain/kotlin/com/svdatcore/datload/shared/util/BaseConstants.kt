@@ -15,5 +15,5 @@ interface BaseConstants {
     val telegramGroupUrl: String
     val telegramChannelUrl: String
     val firefoxExtensionId: String
-    val chromeExtensionOrigin: String
+    val chromeExtensionOrigins: List<String>
 }

@@ -18,6 +18,7 @@ import com.svdatcore.core.util.datasize.ConvertSizeConfig
 import com.svdatcore.core.util.flow.mapStateFlow
 import com.svdatcore.core.util.flow.withPrevious
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -61,6 +62,20 @@ open class BaseAppRepository(
             }
         }
     }.stateIn(scope, SharingStarted.Eagerly, false)
+
+    /**
+     * bytes per second for all the downloads together, 0 when there is no limit at the moment
+     */
+    val appliedSpeedLimit: Flow<Long> = combine(
+        shouldUseSpeedLimit,
+        speedLimiter,
+    ) { useSpeedLimit, speedLimit ->
+        if (useSpeedLimit) {
+            speedLimit.coerceAtLeast(1)
+        } else {
+            0
+        }
+    }
     val isSpeedLimitApplied = MutableStateFlow(false)
 
     val threadCount = appSettings.threadCount
@@ -131,16 +146,7 @@ open class BaseAppRepository(
             .onEach { enabled ->
                 AutoStartManager.startOnBoot(enabled)
             }.launchIn(scope)
-        combine(
-            shouldUseSpeedLimit,
-            speedLimiter,
-        ) { useSpeedLimit, speedLimit ->
-            if (useSpeedLimit) {
-                speedLimit.coerceAtLeast(1)
-            } else {
-                0
-            }
-        }
+        appliedSpeedLimit
             .debounce(500.milliseconds)
             .onEach {
                 isSpeedLimitApplied.value = it > 0L

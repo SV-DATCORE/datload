@@ -4,6 +4,7 @@ import com.svdatcore.datload.desktop.utils.singleInstance.service.IDefaultAppIPC
 import com.svdatcore.datload.desktop.utils.singleInstance.service.DefaultAppIPCServiceImpl
 import com.svdatcore.datload.desktop.utils.singleInstance.service.SingleInstanceServiceImpl
 import com.svdatcore.datload.desktop.utils.singleInstance.service.ISingleInstanceService
+import com.svdatcore.datload.integration.refuseWebsites
 import io.ktor.client.*
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.*
@@ -37,6 +38,8 @@ fun HttpClient.getRpcClient(port: Int): KrpcClient {
 }
 
 fun Application.setupKtorKRpcServer() {
+    // only for the other programs of Datload: nothing that runs in a browser, extensions included
+    refuseWebsites { false }
     install(Krpc) {
         serialization {
             json(json)

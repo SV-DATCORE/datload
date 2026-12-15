@@ -1,0 +1,273 @@
+{
+  "extension_description": {
+    "message": "Download videos, links and files from your browser with the Datload app."
+  },
+  "selection_popup_download_selected": {
+    "message": "Download selected"
+  },
+  "popup_alert_no_link_detected": {
+    "message": "No links detected"
+  },
+  "popup_alert_nothing_selected": {
+    "message": "Please first make a selection"
+  },
+  "context_menu_download_with_datload": {
+    "message": "Download with Datload"
+  },
+  "context_menu_download_selected_links_with_datload": {
+    "message": "Download selected links with Datload"
+  },
+  "browser_action_popup_title": {
+    "message": "Datload"
+  },
+  "option_ui_title": {
+    "message": "Datload extension"
+  },
+  "connection_connected": {
+    "message": "Connected"
+  },
+  "connection_not_connected": {
+    "message": "Not Connected"
+  },
+  "connection_checking": {
+    "message": "Checking"
+  },
+  "config_auto_capture_links": {
+    "message": "Auto Capture Links"
+  },
+  "config_auto_capture_links_description": {
+    "message": "When you click on a link in your browser it will automatically be captured for download by the app"
+  },
+  "reset_to_default": {
+    "message": "Reset to default"
+  },
+  "config_auto_capture_links_file_extensions_description": {
+    "message": "Enter each file extension that you want to be captured then press enter"
+  },
+  "config_blacklisted_urls_description": {
+    "message": "Websites and addresses to ignore, one per line. Examples: example.com, *.example.com, https://example.com/videos/*"
+  },
+  "config_silent_add_download": {
+    "message": "Add downloads silently"
+  },
+  "config_silent_add_download_description": {
+    "message": "Automatically add captured downloads to the download list without showing the \"Add Download\" window"
+  },
+  "config_silent_start_download": {
+    "message": "Start download silently"
+  },
+  "config_silent_start_download_description": {
+    "message": "Automatically start captured downloads without showing the \"Add Download\" window"
+  },
+  "config_show_popups": {
+    "message": "Show popups"
+  },
+  "config_show_popups_description": {
+    "message": "Show popup on selections which have links"
+  },
+  "config_context_menu": {
+    "message": "Add To Context Menu"
+  },
+  "config_context_menu_description": {
+    "message": "Add \"Download with Datload\" to the context menu"
+  },
+  "config_native_messaging_host": {
+    "message": "Native Messaging"
+  },
+  "config_native_messaging_host_description": {
+    "message": "When the extension intercepts a new download, it will automatically launch the app even if its not already running."
+  },
+  "config_native_messaging_host_reachable": {
+    "message": "Host Is Reachable"
+  },
+  "config_native_messaging_host_not_reachable": {
+    "message": "Host Is Not Reachable"
+  },
+  "config_native_messaging_grant_permission": {
+    "message": "Grant Permission"
+  },
+  "config_port": {
+    "message": "Port"
+  },
+  "config_port_description": {
+    "message": "Make sure this port and the value in the app are the same otherwise this extension will not work properly"
+  },
+  "config_api_key": {
+    "message": "API Key"
+  },
+  "config_api_key_description": {
+    "message": "If you enabled API key authentication in the app settings, paste the generated API key here."
+  },
+  "config_port_connection_success": {
+    "message": "Success\nPort ($port$) Is connected",
+    "placeholders": {
+      "port": {
+        "content": "$1",
+        "example": "15151"
+      }
+    }
+  },
+  "config_port_connection_fail": {
+    "message": "Failure\nPort ($port$) not connected",
+    "placeholders": {
+      "port": {
+        "content": "$1",
+        "example": "15151"
+      }
+    }
+  },
+  "config_use_deeplink": {
+    "message": "Use deeplinks to send downloads"
+  },
+  "config_use_deeplink_description": {
+    "message": "Send downloads to the app using deeplinks instead of HTTP or native messaging. Enable this if neither HTTP nor native messaging is available (e.g. on Android)."
+  },
+  "config_use_deeplink_as_fallback": {
+    "message": "Use deeplinks as a fallback"
+  },
+  "config_use_deeplink_as_fallback_description": {
+    "message": "Enable this if native messaging is not available. The app will use a deeplink to start the app if needed, then send downloads through the HTTP API."
+  },
+  "config_use_deeplink_choice_page": {
+    "message": "Ask before opening the app using deeplink"
+  },
+  "config_use_deeplink_choice_page_description": {
+    "message": "Show a page with a button to open Datload instead of opening the deeplink directly. Some Chromium browsers block deeplinks that are not triggered by a click, so this is enabled by default there."
+  },
+  "deeplink_page_title": {
+    "message": "Open Datload"
+  },
+  "deeplink_page_open_app": {
+    "message": "Download with Datload"
+  },
+  "deeplink_page_description": {
+    "message": "Click the button below to send this download to Datload. Your browser may ask for permission to open it."
+  },
+  "deeplink_page_close": {
+    "message": "Close"
+  },
+  "deeplink_page_unavailable": {
+    "message": "This download request is no longer available. Please start the download again."
+  },
+  "config_send_cookies": {
+    "message": "Send Cookies"
+  },
+  "config_send_cookies_descrption": {
+    "message": "Note: DON'T check this if you are in a non-trusted environment"
+  },
+  "browser_action_more_settings": {
+    "message": "More settings"
+  },
+  "connection_error_api_error": {
+    "message": "There is a problem with the app api, make sure to update both the app and extension to the latest version"
+  },
+  "connection_error_network_error": {
+    "message": "Can't connect to the application, please make sure the app is installed and running. Also ensure the Browser Integration feature is turned On in the application settings"
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "test": {
+    "message": "Test"
+  },
+  "note_about_app_must_be_installed_first": {
+    "message": "This extension needs the Datload app on this computer."
+  },
+  "download_datload_app": {
+    "message": "Get Datload"
+  },
+  "project_website": {
+    "message": "Project Website"
+  },
+  "support_by_rating": {
+    "message": "If you like Datload, leave a review and tell your friends about it"
+  },
+  "project_source_code": {
+    "message": "Project Source Code"
+  },
+  "datload_notification_title": {
+    "message": "Datload"
+  },
+  "datload_notification_download_captured_silently": {
+    "message": "Download captured silently"
+  },
+  "config_capture_file_size_limit_kb": {
+    "message": "Capture file size minimum (KB)"
+  },
+  "config_capture_file_size_limit_kb_description": {
+    "message": "Only capture files with size greater than or equal to this value in kilobytes. Set 0 to capture all sizes."
+  },
+  "config_bypass_shortcut": {
+    "message": "Bypass Shortcut"
+  },
+  "config_press_a_key": {
+    "message": "Press a key or a combination..."
+  },
+  "config_bypass_shortcut_control_mac_warning": {
+    "message": "On macOS, Control + click is the secondary click, so the click never reaches the page. Pick another key."
+  },
+  "config_bypass_shortcut_description": {
+    "message": "When auto-capture of download links is enabled, holding down the shortcut key and clicking on the download link uses the internal browser download method."
+  },
+  "video_button_download": {
+    "message": "Download this video with Datload"
+  },
+  "video_button_choose": {
+    "message": "Download this video with Datload: choose a quality"
+  },
+  "video_button_sending": {
+    "message": "Sending to Datload…"
+  },
+  "video_button_sent": {
+    "message": "Sent to Datload"
+  },
+  "video_button_error_unreachable": {
+    "message": "Datload is not responding. Open the app, then click again."
+  },
+  "video_button_error_rejected": {
+    "message": "Datload refused this video. Update the app and the extension, then click again."
+  },
+  "video_button_error_gone": {
+    "message": "This video is no longer available. Reload the page, then try again."
+  },
+  "video_button_error_reload": {
+    "message": "The extension was updated. Reload the page, then try again."
+  },
+  "video_menu_title": {
+    "message": "Choose a quality"
+  },
+  "video_menu_file": {
+    "message": "Video file"
+  },
+  "video_menu_stream": {
+    "message": "Stream"
+  },
+  "config_video_button": {
+    "message": "Button on videos"
+  },
+  "config_video_button_description": {
+    "message": "Show a download button on the videos Datload can download"
+  },
+  "config_blacklisted_urls_title": {
+    "message": "Ignored addresses"
+  },
+  "config_size_no_limit": {
+    "message": "Custom / no limit"
+  },
+  "config_size_custom_value": {
+    "message": "Custom value:"
+  },
+  "unit_kilobyte": {
+    "message": "KB"
+  },
+  "config_size_enter_kb": {
+    "message": "Enter KB"
+  },
+  "video_menu_no_sound": {
+    "message": "No sound"
+  },
+  "language_code": {
+    "message": "en",
+    "description": "Language of the texts of this file, for screen readers"
+  }
+}

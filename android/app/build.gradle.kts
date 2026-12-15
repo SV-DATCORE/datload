@@ -38,13 +38,19 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            resValue("string", "app_short_name", "AB DM - Debug")
+            resValue("string", "app_short_name", "Datload - Debug")
         }
     }
     buildFeatures {
         compose = true
         buildConfig = true
         resValues = true
+    }
+    testOptions {
+        unitTests {
+            // Robolectric draws the real screens, so it needs the app resources
+            isIncludeAndroidResources = true
+        }
     }
 }
 
@@ -62,6 +68,10 @@ dependencies {
     
     implementation(project(":shared:app"))
     ksp(libs.arrow.opticKsp)
+
+    testImplementation(libs.kotest.assertions)
+    testImplementation(libs.compose.ui.testJunit4)
+    testImplementation(libs.robolectric)
 }
 
 aboutLibraries {

@@ -7,5 +7,12 @@ build
 .idea
 local.properties
 
-# Ignore android keystores
+# Ignore signing keys and local secrets
 *.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+keystore.properties
+.env
+.env.*

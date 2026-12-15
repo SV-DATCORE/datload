@@ -1,5 +1,6 @@
 package com.svdatcore.datload.shared.util.extractors.linkextractor
 
+import com.svdatcore.datload.integration.model.AddDownloadOptionsFromIntegration
 import com.svdatcore.datload.integration.model.AddDownloadsFromIntegration
 import com.svdatcore.datload.shared.BuildConfig
 import com.eygraber.uri.Uri
@@ -42,6 +43,8 @@ object AddDownloadDeepLink {
                 Base64.decode(this).toString(Charsets.UTF_8)
             }
             AddDownloadsFromIntegration.createFromRequest(json, jsonString)
+                // every website can contain such a link: the user must always see what it downloads
+                .copy(options = AddDownloadOptionsFromIntegration())
         }.onFailure {
             it.printStackTrace()
         }.getOrNull()

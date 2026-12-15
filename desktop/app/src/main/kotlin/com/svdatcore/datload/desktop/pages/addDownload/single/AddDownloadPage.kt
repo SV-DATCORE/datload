@@ -25,6 +25,7 @@ import arrow.core.Some
 import com.svdatcore.datload.desktop.pages.addDownload.shared.*
 import com.svdatcore.datload.desktop.window.custom.BaseOptionDialog
 import com.svdatcore.datload.desktop.window.moveSafe
+import com.svdatcore.datload.desktop.youtube.ui.YouTubeNewDownloadInputs
 import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.downloaderinui.add.CanAddResult
 import com.svdatcore.datload.shared.pages.adddownload.shared.LastUsedLocationsProp
@@ -188,6 +189,10 @@ fun AddDownloadPage(
                 RenderResumeSupport(component)
                 ConfigActionsButtons(component)
             }
+        }
+        val inputs = component.downloadInputsComponent
+        if (inputs is YouTubeNewDownloadInputs) {
+            YouTubeFormatSection(inputs, Modifier.padding(top = 8.dp))
         }
         Spacer(Modifier.weight(1f))
         MainActionButtons(component)

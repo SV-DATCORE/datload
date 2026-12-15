@@ -72,6 +72,7 @@ dependencies {
 
     implementation(project(":integration:server"))
     implementation(project(":desktop:shared"))
+    implementation(project(":desktop:youtube"))
     implementation(project(":desktop:app-utils"))
 
     implementation(libs.composeNativeTray)
@@ -82,6 +83,14 @@ dependencies {
     implementation(project(":shared:updater"))
     implementation(project(":desktop:mac_utils"))
     implementation(project(":desktop:slf4j-impl"))
+
+    testImplementation(libs.kotest.runner)
+    testImplementation(libs.kotest.assertions)
+    testImplementation(libs.okhttp.okhttp)
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 aboutLibraries {

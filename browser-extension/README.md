@@ -1,0 +1,93 @@
+<div align="center">
+  <img width="96" src="assets/logo.svg" alt="Logo Datload">
+  <h1>Extension Datload</h1>
+  <p>Envoie les vidéos, liens et fichiers de votre navigateur à l'application Datload.</p>
+</div>
+
+Une seule extension pour Chrome, Edge, Opera, Brave et Vivaldi (version 120 ou plus), et une version pour Firefox (115 ou plus).
+L'application Datload doit être ouverte sur le même ordinateur.
+
+## Fonctions
+
+- Bouton de téléchargement sur les vidéos des pages, y compris dans les lecteurs intégrés venant d'un autre site
+- Choix de la qualité pour les vidéos en streaming (HLS)
+- Capture automatique des fichiers téléchargés par le navigateur
+- « Télécharger avec Datload » dans le menu du clic droit
+- Téléchargement de tous les liens d'un texte sélectionné
+- Français et anglais
+
+## Installer
+
+Fabriquez d'abord les paquets (il faut [Node.js](https://nodejs.org) 20 ou plus) :
+
+```bash
+npm ci
+npm run pack
+```
+
+### Chrome, Edge, Opera, Brave, Vivaldi
+
+1. Ouvrez la page des extensions : `chrome://extensions`, ou `edge://extensions` dans Edge.
+2. Activez le **Mode développeur**.
+3. Cliquez sur **Charger l'extension non empaquetée** et choisissez le dossier `browser-extension/dist/chrome`.
+
+Ne supprimez pas ce dossier : le navigateur s'en sert à chaque démarrage.
+Après une nouvelle fabrication, cliquez sur le bouton de rechargement de l'extension, puis rechargez les pages ouvertes.
+
+### Firefox
+
+Firefox n'accepte durablement que les extensions signées par Mozilla. Pour un essai, jusqu'à la fermeture de Firefox :
+
+1. Ouvrez `about:debugging#/runtime/this-firefox`.
+2. Cliquez sur **Charger un module complémentaire temporaire** et choisissez `browser-extension/dist/packages/datload-firefox.zip`.
+
+## Utiliser
+
+Le bouton Datload s'affiche dans un coin des vidéos que l'application peut télécharger. Cliquez dessus, puis choisissez une qualité si le menu s'ouvre.
+
+Pour ajouter les téléchargements sans ouvrir de fenêtre, activez « Ajouter sans demander » dans les réglages de l'extension.
+Le bouton se coupe pour tous les sites (« Bouton sur les vidéos ») ou pour certains (« Adresses ignorées »).
+
+Si Datload ne répond pas, vérifiez que l'application est ouverte et que le port est le même des deux côtés (15151 par défaut).
+
+## Limites
+
+- YouTube n'est pas pris en charge par l'extension.
+- Les vidéos protégées (DRM, flux chiffrés) et les directs ne sont pas téléchargeables.
+- Parmi les flux HLS, l'application ne sait télécharger que les segments `.ts`, pas les segments fMP4 (`.m4s`).
+- Quand un site sépare l'image et le son, la qualité est marquée « Sans le son » : seule l'image est téléchargée.
+
+Téléchargez seulement les vidéos que vous avez le droit d'enregistrer.
+
+## Données
+
+L'extension n'envoie rien à SV DATCORE ni à un service tiers. Elle transmet à l'application, sur votre ordinateur, l'adresse de la vidéo et les en-têtes de votre navigateur (cookies, page d'origine), dont certains sites ont besoin pour autoriser le téléchargement. L'envoi des en-têtes se coupe dans les réglages.
+
+## Développer
+
+| Commande | Rôle |
+|---|---|
+| `npm run watch:chrome` / `npm run watch:firefox` | Refabrique à chaque modification |
+| `npm test` / `npm run test:coverage` | Tests unitaires, couverture |
+| `npm run typecheck` | Vérification des types |
+| `npm run test:e2e` | Essais dans Chrome et Edge installés (il faut aussi `ffmpeg`) |
+| `npm run lint:firefox` | Contrôle de Mozilla sur `dist/firefox` |
+
+## Publier
+
+| Magasin | Paquet dans `dist/packages` |
+|---|---|
+| Chrome Web Store, Microsoft Edge Add-ons, Opera Add-ons | `datload-chrome-edge-store.zip` |
+| Firefox Add-ons | `datload-firefox.zip` |
+
+Chrome Web Store et Edge Add-ons donnent chacun leur propre identifiant à l'extension.
+Après la publication, ajoutez-le à `INTEGRATION_CHROME_EXTENSION_ORIGINS` et mettez les vrais liens dans `INTEGRATION_CHROME_LINK` et `INTEGRATION_FIREFOX_LINK`
+(fichier `shared/app/build.gradle.kts`), puis publiez une nouvelle version de l'application : sans cela, Datload refuse les téléchargements de l'extension installée depuis ces magasins.
+
+## Licence
+
+Licence Apache 2.0 : voir [LICENSE](LICENSE) et [NOTICE](NOTICE).
+
+---
+
+<p align="center">Powered by <a href="https://svdatcore.com" target="_blank" rel="noopener" style="text-decoration: none;">SV&nbsp;DATCORE</a></p>

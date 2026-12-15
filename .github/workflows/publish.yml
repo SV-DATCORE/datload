@@ -6,7 +6,7 @@ on:
 
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   create-packages:
@@ -16,7 +16,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up JBR
         uses: actions/setup-java@v4
@@ -81,6 +83,9 @@ jobs:
   release:
     runs-on: "ubuntu-latest"
     needs: [ "create-packages" ]
+    permissions:
+      contents: write
+      actions: write
     steps:
       - uses: "actions/download-artifact@v4"
         name: "Download All Artifacts Into One Directory"
@@ -91,14 +96,14 @@ jobs:
 
       - name: Version Info
         id: version
-        uses: nowsprinting/check-version-format-action@v3
+        uses: nowsprinting/check-version-format-action@22aede0d4fcf61035e89d0682f36ca917a277505 # v3
         with:
           prefix: "v"
 
       - name: "Show the output tree of release"
         run: |
           tree .
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           prerelease: ${{ !steps.version.outputs.is_stable }}
           make_latest: legacy
@@ -107,6 +112,6 @@ jobs:
             release/binaries/*
           body_path: release/release-notes.md
       - name: "Remove artifacts to free space"
-        uses: geekyeggo/delete-artifact@v5
+        uses: geekyeggo/delete-artifact@f275313e70c08f6120db482d7a6b98377786765b # v5
         with:
           name: app-*

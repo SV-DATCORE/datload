@@ -23,6 +23,13 @@ sealed interface CanEditWarnings {
         }
 
     }
+
+    data object DownloadedPartIsLost : CanEditWarnings {
+        override fun asStringSource(): StringSource {
+            return Res.string.edit_download_downloaded_part_is_lost.asStringSource()
+        }
+    }
+
     data class DurationNotMatch(
         val currentDuration: Double?,
         val newDuration: Double?,

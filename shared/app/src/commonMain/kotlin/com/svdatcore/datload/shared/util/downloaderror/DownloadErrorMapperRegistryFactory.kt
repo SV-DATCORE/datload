@@ -22,9 +22,12 @@ class DownloadErrorMapperRegistryFactory {
     }
 
 
-    fun createRegistry(): IDownloadErrorMapperRegistry {
+    /**
+     * @param platformMappers for the downloaders that only exist on one platform, they are asked first
+     */
+    fun createRegistry(platformMappers: List<DownloadErrorMapper> = emptyList()): IDownloadErrorMapperRegistry {
         return DownloadErrorMapperRegistry(
-            getAvailableMappers()
+            platformMappers + getAvailableMappers()
         )
     }
 }

@@ -14,7 +14,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.svdatcore.datload.android.R
-import com.svdatcore.datload.android.pages.singledownload.SingleDownloadPageActivity
 import com.svdatcore.datload.android.service.KeepAliveServiceReason
 import com.svdatcore.datload.android.storage.AppSettingsStorage
 import com.svdatcore.datload.android.ui.MainActivity
@@ -84,7 +83,7 @@ class DatloadServiceNotificationManager(
             IntentFilter().apply {
                 this.addAction(AndroidConstants.Intents.NOTIFICATION_DELETED)
             },
-            ContextCompat.RECEIVER_EXPORTED,
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
     }
 
@@ -152,7 +151,7 @@ class DatloadServiceNotificationManager(
                             delay(1.seconds)
                             runCatching {
                                 notificationManagerCompat.notify(
-                                    getNotificationIdForDownloadItem(event.downloadItem.id),
+                                    notificationIdOfDownload(event.downloadItem.id),
                                     createFinishedDownloadItemNotification(event.downloadItem)
                                 )
                             }.onFailure {
@@ -170,12 +169,8 @@ class DatloadServiceNotificationManager(
         notificationUpdateJob = null
     }
 
-    private fun getNotificationIdForDownloadItem(downloadId: Long): Int {
-        return AndroidConstants.SERVICE_NOTIFICATION_ID + 1 + downloadId.hashCode()
-    }
-
     private fun dismissDownloadNotification(downloadId: Long) {
-        notificationManagerCompat.cancel(getNotificationIdForDownloadItem(downloadId))
+        notificationManagerCompat.cancel(notificationIdOfDownload(downloadId))
     }
 
 
@@ -218,30 +213,15 @@ class DatloadServiceNotificationManager(
             .setPriority(NotificationCompat.PRIORITY_LOW)
             // prevent delete by user until we are active
             .setDeleteIntent(
-                PendingIntent.getBroadcast(
-                    context,
-                    AndroidConstants.SERVICE_NOTIFICATION_ID,
-                    Intent(AndroidConstants.Intents.NOTIFICATION_DELETED),
-                    flagOfPendingIntent,
-                )
+                notificationActionIntent(context, AndroidConstants.Intents.NOTIFICATION_DELETED)
             )
             // actions
             .setContentIntent(openMainActivityIntent)
             .addAction(
-                0, exit, PendingIntent.getBroadcast(
-                    context,
-                    AndroidConstants.SERVICE_NOTIFICATION_ID,
-                    Intent(AndroidConstants.Intents.EXIT_ACTION),
-                    flagOfPendingIntent,
-                )
+                0, exit, notificationActionIntent(context, AndroidConstants.Intents.EXIT_ACTION)
             )
             .addAction(
-                0, stopAll, PendingIntent.getBroadcast(
-                    context,
-                    AndroidConstants.SERVICE_NOTIFICATION_ID,
-                    Intent(AndroidConstants.Intents.STOP_ALL_ACTION),
-                    flagOfPendingIntent,
-                )
+                0, stopAll, notificationActionIntent(context, AndroidConstants.Intents.STOP_ALL_ACTION)
             )
             .build()
     }
@@ -249,8 +229,6 @@ class DatloadServiceNotificationManager(
     fun createDownloadItemNotification(
         downloadItemState: ProcessingDownloadItemState
     ): Notification {
-        val flagOfPendingIntent = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-
         val title = downloadItemState.name
 
         val speedUnit = sizeAndSpeedUnitProvider.speedUnit.value
@@ -264,14 +242,7 @@ class DatloadServiceNotificationManager(
             .takeIf { it.isNotEmpty() }
 
 
-        val openSingleDownloadActivityIntent = PendingIntent.getActivity(
-            context,
-            AndroidConstants.SERVICE_NOTIFICATION_ID,
-            SingleDownloadPageActivity.createIntent(
-                context, downloadItemState.id, true
-            ),
-            flagOfPendingIntent
-        )
+        val openSingleDownloadActivityIntent = openDownloadIntent(context, downloadItemState.id)
         val status = downloadItemState.status
         return NotificationCompat
             .Builder(context, AndroidConstants.NOTIFICATION_DOWNLOAD_CHANEL_ID)
@@ -292,32 +263,16 @@ class DatloadServiceNotificationManager(
                     addAction(
                         0,
                         Res.string.pause.asStringSource().getString(),
-                        PendingIntent.getBroadcast(
-                            context,
-                            AndroidConstants.SERVICE_NOTIFICATION_ID,
-                            Intent(AndroidConstants.Intents.STOP_ACTION).apply {
-                                putExtra(
-                                    AndroidConstants.Intents.TOGGLE_DOWNLOAD_ACTION_DOWNLOAD_ID,
-                                    downloadItemState.id
-                                )
-                            },
-                            flagOfPendingIntent,
+                        notificationActionIntent(
+                            context, AndroidConstants.Intents.STOP_ACTION, downloadItemState.id
                         )
                     )
                 } else if (status is DownloadJobStatus.CanBeResumed) {
                     addAction(
                         0,
                         Res.string.resume.asStringSource().getString(),
-                        PendingIntent.getBroadcast(
-                            context,
-                            AndroidConstants.SERVICE_NOTIFICATION_ID,
-                            Intent(AndroidConstants.Intents.RESUME_ACTION).apply {
-                                putExtra(
-                                    AndroidConstants.Intents.TOGGLE_DOWNLOAD_ACTION_DOWNLOAD_ID,
-                                    downloadItemState.id
-                                )
-                            },
-                            flagOfPendingIntent,
+                        notificationActionIntent(
+                            context, AndroidConstants.Intents.RESUME_ACTION, downloadItemState.id
                         )
                     )
                 }
@@ -329,19 +284,10 @@ class DatloadServiceNotificationManager(
     fun createFinishedDownloadItemNotification(
         downloadItemState: IDownloadItem
     ): Notification {
-        val flagOfPendingIntent = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-
         val title = downloadItemState.name
 
         val statusString = Res.string.download_page_download_completed.asStringSource().getString()
-        val openSingleDownloadActivityIntent = PendingIntent.getActivity(
-            context,
-            AndroidConstants.SERVICE_NOTIFICATION_ID,
-            SingleDownloadPageActivity.createIntent(
-                context, downloadItemState.id, true
-            ),
-            flagOfPendingIntent
-        )
+        val openSingleDownloadActivityIntent = openDownloadIntent(context, downloadItemState.id)
         return NotificationCompat
             .Builder(context, AndroidConstants.NOTIFICATION_DOWNLOAD_CHANEL_ID)
             .setContentTitle(title)
@@ -435,7 +381,7 @@ class DatloadServiceNotificationManager(
             @SuppressLint("MissingPermission")
             runCatching {
                 notificationManagerCompat.notify(
-                    getNotificationIdForDownloadItem(iDownloadItemState.id),
+                    notificationIdOfDownload(iDownloadItemState.id),
                     createDownloadItemNotification(iDownloadItemState)
                 )
             }.onFailure {

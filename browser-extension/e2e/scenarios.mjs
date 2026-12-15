@@ -1,0 +1,235 @@
+import assert from "node:assert/strict";
+import {findInOverlay, sleep, waitFor, waitForButtons, waitForMessage} from "./overlay.mjs";
+
+const PLAYER_HEADERS = ["cookie", "referer", "user-agent"]
+
+/** Downloads like the app does, to prove that the headers are enough for the video server. */
+async function downloadLikeTheApp({link, headers}) {
+    const response = await fetch(link, {headers})
+    assert.equal(response.status, 200, `${link} answered ${response.status}`)
+    return response
+}
+
+function lowerCaseKeys(headers) {
+    return Object.fromEntries(Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value]))
+}
+
+async function getFrameSession(browser, urlPart) {
+    const target = await browser.waitForTarget(candidate => candidate.url().includes(urlPart) && candidate.type() !== "page")
+    return target.createCDPSession()
+}
+
+async function clickInFrame(page, session, position) {
+    const frame = await (await page.$("iframe")).boundingBox()
+    await page.mouse.click(frame.x + position.x, frame.y + position.y)
+}
+
+async function waitForChoice(session) {
+    return waitFor("a button that offers a choice", async () => {
+        const [button] = await findInOverlay(session, ".trigger")
+        return button && /(choisir|choose)/.test(button.label) && button
+    })
+}
+
+async function waitForQualities(session) {
+    return waitFor("the named qualities", async () => {
+        const items = await findInOverlay(session, "[role=menuitem]")
+        return items.length === 2 && items.every(({text}) => /^\d+p/.test(text)) && items
+    })
+}
+
+export const scenarios = {
+    "sends a video file with the headers of the player": async ({page, session, origins, getDownload, screenshot}) => {
+        await page.goto(`${origins.site}/file`)
+        const [button] = await waitForButtons(session, 1)
+        assert.match(button.label, /^(Télécharger|Download)/)
+        await screenshot("file")
+        await page.mouse.click(button.x, button.y)
+        await waitForMessage(session, "Datload")
+        const {items: [item]} = await getDownload()
+        await screenshot("file-sent")
+        assert.equal(item.link, `${origins.cdn}/film.mp4`)
+        assert.equal(item.type, "http")
+        assert.equal(item.downloadPage, `${origins.site}/file`)
+        const headers = lowerCaseKeys(item.headers)
+        PLAYER_HEADERS.forEach(name => assert.ok(headers[name], `${name} is missing`))
+        assert.equal(headers.range, undefined)
+        await downloadLikeTheApp(item)
+    },
+    "offers every quality of a stream played with hls.js": async ({page, session, origins, getDownload, screenshot}) => {
+        await page.goto(`${origins.site}/stream`)
+        const button = await waitForChoice(session)
+        await page.mouse.click(button.x, button.y)
+        const items = await waitForQualities(session)
+        await screenshot("stream-menu")
+        assert.deepEqual(items.map(({text}) => text.slice(0, 4)), ["720p", "360p"])
+        await page.mouse.click(items[0].x, items[0].y)
+        const {items: [item]} = await getDownload()
+        assert.equal(item.link, `${origins.cdn}/720/index.m3u8`)
+        assert.equal(item.type, "hls")
+        assert.match(item.suggestedName, /^Film d’été _ essai-[a-z]{6}-720p\.ts$/)
+        const playlist = await (await downloadLikeTheApp(item)).text()
+        assert.match(playlist, /part0\.ts/)
+    },
+    "finds streams played by the browser itself": async ({page, session, origins, screenshot}) => {
+        await page.goto(`${origins.site}/native-stream`)
+        const canPlay = await page.evaluate(() =>
+            document.createElement("video").canPlayType("application/vnd.apple.mpegurl") !== "")
+        if (!canPlay) {
+            return
+        }
+        await waitForButtons(session, 1)
+        await screenshot("native-stream")
+    },
+    "works in a player embedded from another website": async ({browser, page, origins, getDownload}) => {
+        await page.goto(`${origins.site}/embedded`)
+        const session = await getFrameSession(browser, `${origins.embed}/file`)
+        const [button] = await waitForButtons(session, 1)
+        await clickInFrame(page, session, button)
+        const {items: [item]} = await getDownload()
+        assert.equal(item.link, `${origins.cdn}/film.mp4`)
+        assert.equal(item.downloadPage, `${origins.site}/embedded`)
+        assert.ok(lowerCaseKeys(item.headers).referer.startsWith(origins.embed))
+    },
+    "works in a sandboxed player": async ({browser, page, origins}) => {
+        await page.goto(`${origins.site}/sandboxed`)
+        const session = await getFrameSession(browser, `${origins.embed}/stream`)
+        await waitForButtons(session, 1)
+    },
+    "works in a frame without address": async ({page, session, origins}) => {
+        await page.goto(`${origins.site}/blank-frame`)
+        await waitForButtons(session, 1)
+    },
+    "finds videos added later inside a closed web component": async ({page, session, origins}) => {
+        await page.goto(`${origins.site}/component`)
+        await waitForButtons(session, 1)
+    },
+    "follows the videos when the page scrolls": async ({page, session, origins}) => {
+        await page.goto(`${origins.site}/two`)
+        const [first] = await waitForButtons(session, 2)
+        await page.evaluate(() => {
+            document.body.style.height = "3000px"
+            scrollTo(0, 100)
+        })
+        await waitFor("the button to follow", async () => {
+            const [moved] = await findInOverlay(session, ".trigger")
+            return moved && Math.abs(first.y - 100 - moved.y) <= 60 && moved.y !== first.y
+        })
+        await page.evaluate(() => scrollTo(0, 2000))
+        await waitForButtons(session, 0)
+    },
+    "cannot be hidden, clicked or watched by the page": async ({page, session, origins, app, getDownload}) => {
+        await page.goto(`${origins.site}/hostile`)
+        const [button] = await waitForButtons(session, 1)
+        await sleep(500)
+        assert.equal(app.received.length, 0)
+        await page.mouse.click(button.x, button.y)
+        await getDownload()
+    },
+    "can be used with the keyboard": async ({page, session, origins, app, getDownload}) => {
+        await page.goto(`${origins.site}/stream`)
+        await waitForChoice(session)
+        await page.keyboard.press("Tab")
+        await page.keyboard.press("Enter")
+        await waitForQualities(session)
+        await page.keyboard.press("Escape")
+        await waitFor("the menu to close", async () => (await findInOverlay(session, "[role=menuitem]")).length === 0)
+        assert.equal(app.received.length, 0)
+        await page.keyboard.press("Enter")
+        await waitForQualities(session)
+        await page.keyboard.press("Home")
+        await page.keyboard.press("ArrowDown")
+        await page.keyboard.press("Enter")
+        const {items: [item]} = await getDownload()
+        assert.equal(item.link, `${origins.cdn}/360/index.m3u8`)
+    },
+    "explains what to do when the app is closed": async ({page, session, origins, app, setSettings, screenshot}) => {
+        await setSettings({port: 1024})
+        try {
+            await page.goto(`${origins.site}/file`)
+            const [button] = await waitForButtons(session, 1)
+            await page.mouse.click(button.x, button.y)
+            await waitFor("an explanation", async () => {
+                const [message] = await findInOverlay(session, "[role=status]")
+                return /(Ouvrez|Open)/.test(message?.text ?? "")
+            }, 20_000)
+            await screenshot("app-closed")
+        } finally {
+            await setSettings({port: app.port})
+        }
+    },
+    "disappears when it is turned off, without reloading": async ({page, session, origins, setSettings}) => {
+        await page.goto(`${origins.site}/file`)
+        await waitForButtons(session, 1)
+        await setSettings({videoButtonEnabled: false})
+        await waitForButtons(session, 0)
+        await setSettings({videoButtonEnabled: true, blacklistedUrls: ["127.0.0.1"]})
+        await sleep(1_500)
+        await waitForButtons(session, 0)
+        await setSettings({blacklistedUrls: []})
+        await waitForButtons(session, 1)
+    },
+    "still sends the headers after the page was reloaded": async ({page, session, origins, getDownload}) => {
+        await page.goto(`${origins.site}/file`)
+        await waitForButtons(session, 1)
+        await page.reload()
+        const [button] = await waitForButtons(session, 1)
+        await page.mouse.click(button.x, button.y)
+        const {items: [item]} = await getDownload()
+        const headers = lowerCaseKeys(item.headers)
+        PLAYER_HEADERS.forEach(name => assert.ok(headers[name], `${name} is missing`))
+        await downloadLikeTheApp(item)
+    },
+    "finds the streams again when the user goes back to the page": async ({page, session, origins, getDownload}) => {
+        await page.goto(`${origins.site}/stream`)
+        await waitForChoice(session)
+        await page.evaluate(() => addEventListener("pageshow", event => { window.wasKept = event.persisted }))
+        await page.goto(`${origins.site}/two`)
+        await waitForButtons(session, 2)
+        await page.goBack()
+        assert.equal(await page.evaluate(() => window.wasKept), true, "the browser did not keep the page, nothing is proved")
+        await waitForButtons(session, 1)
+        const button = await waitForChoice(session)
+        await page.mouse.click(button.x, button.y)
+        const items = await waitForQualities(session)
+        await page.mouse.click(items[0].x, items[0].y)
+        const {items: [item]} = await getDownload()
+        assert.equal(item.link, `${origins.cdn}/720/index.m3u8`)
+    },
+    "opens the menu above the button at the bottom of the window": async ({page, session, origins, getDownload, screenshot}) => {
+        await page.goto(`${origins.site}/stream`)
+        await waitForChoice(session)
+        await page.evaluate(() => {
+            document.body.style.paddingTop = `${innerHeight - 120}px`
+        })
+        const button = await waitFor("the button at the bottom", async () => {
+            const [found] = await findInOverlay(session, ".trigger")
+            return found?.y > 700 && found
+        })
+        await page.mouse.click(button.x, button.y)
+        const items = await waitForQualities(session)
+        await screenshot("menu-above")
+        assert.ok(items.every(({y}) => y > 0 && y < button.y), "the qualities must be above the button")
+        await page.mouse.click(items[1].x, items[1].y)
+        const {items: [item]} = await getDownload()
+        assert.equal(item.link, `${origins.cdn}/360/index.m3u8`)
+    },
+    "leaves pages without video untouched": async ({page, origins}) => {
+        await page.goto(`${origins.site}/empty`)
+        await sleep(1_500)
+        assert.equal(await page.$("datload-video-overlay"), null)
+    },
+    "shows the settings, with the signature": async ({page, screenshot}) => {
+        const root = "chrome-extension://olldjghhmikjjinkpcfbdhfoneocclhh/src/entrypoint"
+        for (const name of ["OptionUi", "BrowserAction"]) {
+            await page.goto(`${root}/${name}/index.html`)
+            const link = await page.waitForSelector('a[href="https://svdatcore.com"][rel=noopener]::-p-text(SV)')
+            const signature = await link.evaluate(element => ({
+                text: element.parentElement.textContent, line: getComputedStyle(element).textDecorationLine,
+            }))
+            assert.deepEqual(signature, {text: "Powered by SV\u00a0DATCORE", line: "none"})
+            await page.evaluate(() => scrollTo(0, 0))
+            await screenshot(name)
+        }
+    },
+}

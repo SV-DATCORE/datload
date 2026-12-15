@@ -11,4 +11,12 @@ dependencies {
     implementation(libs.ktor.server.auth.apiKey)
     implementation(project(":shared:utils"))
     api(project(":integration:core"))
+
+    testImplementation(libs.kotest.runner)
+    testImplementation(libs.kotest.assertions)
+    testImplementation(libs.okhttp.okhttp)
+}
+
+tasks.test {
+    useJUnitPlatform()
 }

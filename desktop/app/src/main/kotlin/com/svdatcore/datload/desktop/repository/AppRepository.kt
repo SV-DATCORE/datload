@@ -7,6 +7,7 @@ import com.svdatcore.datload.integration.IntegrationResult
 import com.svdatcore.datload.integration.IntegrationSettings
 import com.svdatcore.datload.shared.IApplicationBackgroundTracker
 import com.svdatcore.datload.shared.repository.BaseAppRepository
+import com.svdatcore.datload.shared.util.SharedConstants
 import com.svdatcore.datload.shared.storage.appsettings.BaseAppSettingsStorage
 import com.svdatcore.datload.shared.util.ApiKeyUtil
 import com.svdatcore.datload.shared.util.autoremove.RemovedDownloadsFromDiskTracker
@@ -54,6 +55,7 @@ class AppRepository(
                 apiKey = apiAuthKey
                     .takeIf { ApiKeyUtil.isValidKey(apiAuthKey) },
                 apiKeyEnforced = apiAuthEnabled,
+                extensionOrigins = SharedConstants.chromeExtensionOrigins,
             )
         }
             .debounce(500.milliseconds)

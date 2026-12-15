@@ -13,11 +13,9 @@ object AndroidConstants {
         const val STOP_ALL_ACTION = prefix + "STOP_ALL"
         const val STOP_ACTION = prefix + "STOP"
         const val RESUME_ACTION = prefix + "RESUME"
-        const val TOGGLE_ACTION = prefix + "TOGGLE"
         const val NOTIFICATION_DELETED = prefix + "NOTIFICATION_DELETED"
 
-        // download id
-        const val TOGGLE_DOWNLOAD_ACTION_DOWNLOAD_ID = "downloadId"
+        const val DOWNLOAD_ID = "downloadId"
         const val EXIT_ACTION = prefix + "EXIT"
     }
 

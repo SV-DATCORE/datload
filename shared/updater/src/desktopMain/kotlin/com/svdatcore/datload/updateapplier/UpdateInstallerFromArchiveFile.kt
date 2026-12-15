@@ -7,6 +7,7 @@ import okio.Path.Companion.toPath
 import okio.buffer
 import okio.use
 import java.io.File
+import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 
@@ -26,6 +27,11 @@ class UpdateInstallerFromArchiveFile(
     private val appFolderInArchive: String,
     private val logDir: String,
 ) : UpdateInstaller {
+    // only this user can write in it, a fixed name in the shared temporary folder could be prepared by somebody else
+    private val scriptFolder by lazy {
+        Files.createTempDirectory("datload-updater").toFile()
+    }
+
     private fun getScriptPath(logFile: String): String {
         val platform = Platform.getCurrentPlatform()
         val updaterPath = "com/svdatcore/datload/updater"
@@ -45,11 +51,9 @@ class UpdateInstallerFromArchiveFile(
         val scriptContent = FileSystem.RESOURCES.source(scriptForPlatform).buffer().use {
             it.readUtf8()
         }
-        val scriptPathInTempFolder = FileSystem.SYSTEM_TEMPORARY_DIRECTORY.resolve(
-            "datload-updater.$scriptExtension"
-        )
-        scriptPathInTempFolder.toFile().writeText(scriptContent)
-        val scriptContentFile = scriptPathInTempFolder.toString()
+        val scriptPathInTempFolder = scriptFolder.resolve("datload-updater.$scriptExtension")
+        scriptPathInTempFolder.writeText(scriptContent)
+        val scriptContentFile = scriptPathInTempFolder.path
         val commandToRun = when (platform) {
             Platform.Desktop.Linux -> execInBash(
                 scriptPath = scriptContentFile,
@@ -74,10 +78,9 @@ class UpdateInstallerFromArchiveFile(
 
             else -> error("platform $platform not supported")
         }
-        val scriptToRun =
-            FileSystem.SYSTEM_TEMPORARY_DIRECTORY.resolve("datload-updater.run.$scriptExtension")
-        scriptToRun.toFile().writeText(commandToRun)
-        return scriptToRun.toString()
+        val scriptToRun = scriptFolder.resolve("datload-updater.run.$scriptExtension")
+        scriptToRun.writeText(commandToRun)
+        return scriptToRun.path
     }
 
     private fun executeScript() {
@@ -128,7 +131,7 @@ class UpdateInstallerFromArchiveFile(
     }
 }
 
-private fun extractTo(archiveFile: File, destinationFolder: File) {
+internal fun extractTo(archiveFile: File, destinationFolder: File) {
     val name = archiveFile.name
     require(!destinationFolder.isFile) {
         "destination folder is a file!"
@@ -151,6 +154,9 @@ private fun extractZip(zipFile: File, outputDirPath: File) {
             entry = zis.nextEntry
             if (entry == null) break
             val outputFile = outputDirPath.resolve(entry.name)
+            require(outputFile.canonicalFile.startsWith(outputDirPath.canonicalFile)) {
+                "the update contains a file that does not belong to it: ${entry.name}"
+            }
             if (entry.isDirectory) {
                 outputFile.mkdirs()
             } else {
@@ -165,17 +171,11 @@ private fun extractZip(zipFile: File, outputDirPath: File) {
 
 private fun extractTarGzUsingTar(tarGzFilePath: File, outputDirPath: File) {
     val tarCommand = listOf("tar", "-xzvf", tarGzFilePath.path, "-C", outputDirPath.path)
-    try {
-        val process = ProcessBuilder(tarCommand)
-            .start()
-
-        val exitCode = process.waitFor()
-        if (exitCode == 0) {
-            println("Extraction completed successfully.")
-        } else {
-            println("Error during extraction. Exit code: $exitCode")
-        }
-    } catch (e: Exception) {
-        println("Failed to execute tar command: ${e.message}")
-    }
+    val process = ProcessBuilder(tarCommand)
+        // nobody reads the output: without this, tar stops when the pipe is full
+        .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+        .redirectError(ProcessBuilder.Redirect.DISCARD)
+        .start()
+    val exitCode = process.waitFor()
+    check(exitCode == 0) { "can't extract the update, tar exit code: $exitCode" }
 }

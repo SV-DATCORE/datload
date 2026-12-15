@@ -7,13 +7,10 @@ import com.svdatcore.datload.android.action.createOpenBrowserAction
 import com.svdatcore.datload.android.pages.enterurl.AndroidEnterNewURLComponent
 import com.svdatcore.datload.android.pages.home.sections.sort.DownloadSortBy
 import com.svdatcore.datload.android.storage.HomePageStorage
-import com.svdatcore.datload.android.util.AppInfo
 import com.svdatcore.datload.android.util.pagemanager.IBrowserPageManager
 import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.action.createCheckForUpdateAction
 import com.svdatcore.datload.shared.action.createDownloadFromClipboardAction
-import com.svdatcore.datload.shared.action.createDummyExceptionAction
-import com.svdatcore.datload.shared.action.createDummyMessageAction
 import com.svdatcore.datload.shared.action.createNewDownloadAction
 import com.svdatcore.datload.shared.action.createOpenAboutPage
 import com.svdatcore.datload.shared.action.createOpenBatchDownloadAction
@@ -52,7 +49,6 @@ import com.svdatcore.datload.shared.util.FileIconProvider
 import com.svdatcore.datload.shared.util.category.Category
 import com.svdatcore.datload.shared.util.category.CategoryManager
 import com.svdatcore.datload.shared.util.category.DefaultCategories
-import com.svdatcore.datload.shared.util.extractors.linkextractor.DefaultDownloadCredentialsExtractor
 import com.svdatcore.datload.shared.util.subscribeAsStateFlow
 import com.svdatcore.datload.shared.util.ui.icon.MyIcons
 import com.arkivanov.decompose.ComponentContext
@@ -96,7 +92,7 @@ class HomeComponent(
     queueManager: QueueManager,
     openSourceLibrariesPageManager: OpenSourceLibrariesPageManager,
     translatorsPageManager: TranslatorsPageManager,
-    settingsPageManager: SettingsPageManager,
+    private val settingsPageManager: SettingsPageManager,
     perHostSettingsPageManager: PerHostSettingsPageManager,
     browserPageManager: IBrowserPageManager,
     aboutPageManager: AboutPageManager,
@@ -354,11 +350,6 @@ class HomeComponent(
         separator()
         +createStartQueueGroupAction(scope, queueManager)
         +createStopQueueGroupAction(scope, activeQueuesFlow)
-        if (AppInfo.isInDebugMode) {
-            separator()
-            +createDummyMessageAction(notificationSender)
-            +createDummyExceptionAction()
-        }
         separator()
         +createPerHostSettingsPage(perHostSettingsPageManager = perHostSettingsPageManager)
         +createOpenSettingsAction(settingsPageManager = settingsPageManager)
@@ -377,15 +368,30 @@ class HomeComponent(
     }
 
     fun onQRCodeScanned(scannedContent: String) {
-        val items = DefaultDownloadCredentialsExtractor
-            .extract(scannedContent)
-        if (items.isNotEmpty()) {
-            addDownloadDialogManager.openAddDownloadDialog(
-                items.map {
-                    AddDownloadCredentialsInUiProps(it)
-                }
-            )
+        openAddDialogForLinksIn(scannedContent)
+    }
+
+    /**
+     * Called with the content of the link bar. An empty one asks for the link in a dialog.
+     * Returns false when there is text but no link in it.
+     */
+    fun onLinkSubmitted(text: String): Boolean {
+        if (text.isBlank()) {
+            openEnterNewURLWindow()
+            return true
         }
+        return openAddDialogForLinksIn(text)
+    }
+
+    private fun openAddDialogForLinksIn(text: String): Boolean {
+        val links = findPastedLinks(text)
+        if (links.isEmpty()) return false
+        addDownloadDialogManager.openAddDownloadDialog(links)
+        return true
+    }
+
+    fun openSettings() {
+        settingsPageManager.openSettings()
     }
 
     val addMenu = buildMenu {

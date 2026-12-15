@@ -191,7 +191,7 @@ class DatloadAppManager(
                 when (intent.action) {
                     AndroidConstants.Intents.STOP_ACTION -> {
                         intent
-                            .getLongExtra(AndroidConstants.Intents.TOGGLE_DOWNLOAD_ACTION_DOWNLOAD_ID, -1)
+                            .getLongExtra(AndroidConstants.Intents.DOWNLOAD_ID, -1)
                             .takeIf { it > -1 }
                             ?.let {
                                 scope.launch {
@@ -202,22 +202,11 @@ class DatloadAppManager(
 
                     AndroidConstants.Intents.RESUME_ACTION -> {
                         intent
-                            .getLongExtra(AndroidConstants.Intents.TOGGLE_DOWNLOAD_ACTION_DOWNLOAD_ID, -1)
+                            .getLongExtra(AndroidConstants.Intents.DOWNLOAD_ID, -1)
                             .takeIf { it > -1 }
                             ?.let {
                                 scope.launch {
                                     downloadSystem.userManualResume(it)
-                                }
-                            }
-                    }
-
-                    AndroidConstants.Intents.TOGGLE_ACTION -> {
-                        intent
-                            .getLongExtra(AndroidConstants.Intents.TOGGLE_DOWNLOAD_ACTION_DOWNLOAD_ID, -1)
-                            .takeIf { it > -1 }
-                            ?.let {
-                                scope.launch {
-                                    TODO("Toggle action not implemented yet")
                                 }
                             }
                     }
@@ -244,13 +233,12 @@ class DatloadAppManager(
             context,
             receiver,
             IntentFilter().apply {
-                addAction(AndroidConstants.Intents.TOGGLE_ACTION)
                 addAction(AndroidConstants.Intents.RESUME_ACTION)
                 addAction(AndroidConstants.Intents.STOP_ACTION)
                 addAction(AndroidConstants.Intents.STOP_ALL_ACTION)
                 addAction(AndroidConstants.Intents.EXIT_ACTION)
             },
-            ContextCompat.RECEIVER_EXPORTED,
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         return {
             for (receiver in listOf(receiver)) {

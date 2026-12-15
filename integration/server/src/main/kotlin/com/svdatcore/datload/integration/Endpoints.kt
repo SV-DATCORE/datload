@@ -26,6 +26,7 @@ internal fun Application.setupRouting(
     integrationHandler: IntegrationHandler,
     settings: IntegrationSettings,
 ) {
+    refuseWebsites { origin -> isExtensionOrigin(origin, settings.extensionOrigins) }
     val apiKey = settings.apiKey
     install(Authentication) {
         apiKey(AuthOptional) {

@@ -1,0 +1,273 @@
+{
+  "extension_description": {
+    "message": "Téléchargez les vidéos, liens et fichiers de votre navigateur avec l'application Datload."
+  },
+  "selection_popup_download_selected": {
+    "message": "Télécharger la sélection"
+  },
+  "popup_alert_no_link_detected": {
+    "message": "Aucun lien trouvé"
+  },
+  "popup_alert_nothing_selected": {
+    "message": "Sélectionnez d'abord du texte"
+  },
+  "context_menu_download_with_datload": {
+    "message": "Télécharger avec Datload"
+  },
+  "context_menu_download_selected_links_with_datload": {
+    "message": "Télécharger les liens sélectionnés avec Datload"
+  },
+  "browser_action_popup_title": {
+    "message": "Datload"
+  },
+  "option_ui_title": {
+    "message": "Extension Datload"
+  },
+  "connection_connected": {
+    "message": "Connecté"
+  },
+  "connection_not_connected": {
+    "message": "Non connecté"
+  },
+  "connection_checking": {
+    "message": "Vérification"
+  },
+  "config_auto_capture_links": {
+    "message": "Capturer les liens"
+  },
+  "config_auto_capture_links_description": {
+    "message": "Quand vous cliquez sur un lien de téléchargement, il est envoyé à Datload"
+  },
+  "reset_to_default": {
+    "message": "Rétablir les valeurs d'origine"
+  },
+  "config_auto_capture_links_file_extensions_description": {
+    "message": "Extensions de fichiers à capturer, séparées par un espace"
+  },
+  "config_blacklisted_urls_description": {
+    "message": "Sites et adresses à ignorer, un par ligne. Exemples : exemple.com, *.exemple.com, https://exemple.com/videos/*"
+  },
+  "config_silent_add_download": {
+    "message": "Ajouter sans demander"
+  },
+  "config_silent_add_download_description": {
+    "message": "Ajoute les téléchargements à la liste sans ouvrir la fenêtre « Ajouter un téléchargement »"
+  },
+  "config_silent_start_download": {
+    "message": "Démarrer sans demander"
+  },
+  "config_silent_start_download_description": {
+    "message": "Démarre les téléchargements sans ouvrir la fenêtre « Ajouter un téléchargement »"
+  },
+  "config_show_popups": {
+    "message": "Bouton sur les liens sélectionnés"
+  },
+  "config_show_popups_description": {
+    "message": "Affiche un bouton quand le texte sélectionné contient des liens"
+  },
+  "config_context_menu": {
+    "message": "Menu du clic droit"
+  },
+  "config_context_menu_description": {
+    "message": "Ajoute « Télécharger avec Datload » au menu du clic droit"
+  },
+  "config_native_messaging_host": {
+    "message": "Connexion directe à l'application"
+  },
+  "config_native_messaging_host_description": {
+    "message": "L'extension peut ouvrir Datload quand l'application est fermée."
+  },
+  "config_native_messaging_host_reachable": {
+    "message": "Application trouvée"
+  },
+  "config_native_messaging_host_not_reachable": {
+    "message": "Application introuvable"
+  },
+  "config_native_messaging_grant_permission": {
+    "message": "Autoriser"
+  },
+  "config_port": {
+    "message": "Port"
+  },
+  "config_port_description": {
+    "message": "Ce numéro doit être le même dans l'extension et dans Datload"
+  },
+  "config_api_key": {
+    "message": "Clé API"
+  },
+  "config_api_key_description": {
+    "message": "Si vous avez activé la clé API dans les réglages de Datload, collez-la ici."
+  },
+  "config_port_connection_success": {
+    "message": "Connexion réussie\nDatload répond sur le port $port$",
+    "placeholders": {
+      "port": {
+        "content": "$1",
+        "example": "15151"
+      }
+    }
+  },
+  "config_port_connection_fail": {
+    "message": "Échec de la connexion\nDatload ne répond pas sur le port $port$",
+    "placeholders": {
+      "port": {
+        "content": "$1",
+        "example": "15151"
+      }
+    }
+  },
+  "config_use_deeplink": {
+    "message": "Envoyer par lien datload://"
+  },
+  "config_use_deeplink_description": {
+    "message": "Envoie les téléchargements par un lien datload:// au lieu d'une connexion à l'application. Utile sur Android."
+  },
+  "config_use_deeplink_as_fallback": {
+    "message": "Lien datload:// en secours"
+  },
+  "config_use_deeplink_as_fallback_description": {
+    "message": "Si l'application ne répond pas, l'extension essaie de l'ouvrir par un lien datload://."
+  },
+  "config_use_deeplink_choice_page": {
+    "message": "Demander avant d'ouvrir un lien datload://"
+  },
+  "config_use_deeplink_choice_page_description": {
+    "message": "Affiche une page avec un bouton pour ouvrir Datload. Certains navigateurs bloquent ces liens quand ils ne viennent pas d'un clic."
+  },
+  "deeplink_page_title": {
+    "message": "Ouvrir Datload"
+  },
+  "deeplink_page_open_app": {
+    "message": "Télécharger avec Datload"
+  },
+  "deeplink_page_description": {
+    "message": "Cliquez sur le bouton pour envoyer ce téléchargement à Datload. Votre navigateur peut demander une autorisation."
+  },
+  "deeplink_page_close": {
+    "message": "Fermer"
+  },
+  "deeplink_page_unavailable": {
+    "message": "Ce téléchargement n'est plus disponible. Relancez-le depuis la page d'origine."
+  },
+  "config_send_cookies": {
+    "message": "Envoyer les cookies"
+  },
+  "config_send_cookies_descrption": {
+    "message": "Nécessaire pour les fichiers qui demandent une connexion. À désactiver sur un ordinateur partagé."
+  },
+  "browser_action_more_settings": {
+    "message": "Tous les réglages"
+  },
+  "connection_error_api_error": {
+    "message": "Datload a refusé la demande. Mettez à jour l'application et l'extension."
+  },
+  "connection_error_network_error": {
+    "message": "Datload ne répond pas. Vérifiez que l'application est ouverte et que l'intégration au navigateur est activée dans ses réglages."
+  },
+  "settings": {
+    "message": "Réglages"
+  },
+  "test": {
+    "message": "Tester"
+  },
+  "note_about_app_must_be_installed_first": {
+    "message": "Cette extension a besoin de l'application Datload sur cet ordinateur."
+  },
+  "download_datload_app": {
+    "message": "Obtenir Datload"
+  },
+  "project_website": {
+    "message": "Site web"
+  },
+  "support_by_rating": {
+    "message": "Datload vous plaît ? Laissez un avis et parlez-en autour de vous"
+  },
+  "project_source_code": {
+    "message": "Code source"
+  },
+  "datload_notification_title": {
+    "message": "Datload"
+  },
+  "datload_notification_download_captured_silently": {
+    "message": "Téléchargement ajouté"
+  },
+  "config_capture_file_size_limit_kb": {
+    "message": "Taille minimale à capturer (Ko)"
+  },
+  "config_capture_file_size_limit_kb_description": {
+    "message": "Ignore les fichiers plus petits que cette taille. 0 = tout capturer."
+  },
+  "config_bypass_shortcut": {
+    "message": "Touche pour ne pas capturer"
+  },
+  "config_press_a_key": {
+    "message": "Appuyez sur une touche ou une combinaison…"
+  },
+  "config_bypass_shortcut_control_mac_warning": {
+    "message": "Sur macOS, Contrôle + clic est le clic secondaire : choisissez une autre touche."
+  },
+  "config_bypass_shortcut_description": {
+    "message": "Maintenez cette touche en cliquant sur un lien pour le télécharger avec le navigateur au lieu de Datload."
+  },
+  "video_button_download": {
+    "message": "Télécharger cette vidéo avec Datload"
+  },
+  "video_button_choose": {
+    "message": "Télécharger cette vidéo avec Datload : choisir une qualité"
+  },
+  "video_button_sending": {
+    "message": "Envoi à Datload…"
+  },
+  "video_button_sent": {
+    "message": "Envoyé à Datload"
+  },
+  "video_button_error_unreachable": {
+    "message": "Datload ne répond pas. Ouvrez l'application, puis cliquez à nouveau."
+  },
+  "video_button_error_rejected": {
+    "message": "Datload a refusé cette vidéo. Mettez à jour l'application et l'extension, puis cliquez à nouveau."
+  },
+  "video_button_error_gone": {
+    "message": "Cette vidéo n'est plus disponible. Rechargez la page, puis réessayez."
+  },
+  "video_button_error_reload": {
+    "message": "L'extension a été mise à jour. Rechargez la page, puis réessayez."
+  },
+  "video_menu_title": {
+    "message": "Choisir une qualité"
+  },
+  "video_menu_file": {
+    "message": "Fichier vidéo"
+  },
+  "video_menu_stream": {
+    "message": "Flux vidéo"
+  },
+  "config_video_button": {
+    "message": "Bouton sur les vidéos"
+  },
+  "config_video_button_description": {
+    "message": "Affiche un bouton de téléchargement sur les vidéos que Datload peut télécharger"
+  },
+  "config_blacklisted_urls_title": {
+    "message": "Adresses ignorées"
+  },
+  "config_size_no_limit": {
+    "message": "Personnalisé / sans limite"
+  },
+  "config_size_custom_value": {
+    "message": "Valeur personnalisée :"
+  },
+  "unit_kilobyte": {
+    "message": "Ko"
+  },
+  "config_size_enter_kb": {
+    "message": "Taille en Ko"
+  },
+  "video_menu_no_sound": {
+    "message": "Sans le son"
+  },
+  "language_code": {
+    "message": "fr",
+    "description": "Language of the texts of this file, for screen readers"
+  }
+}

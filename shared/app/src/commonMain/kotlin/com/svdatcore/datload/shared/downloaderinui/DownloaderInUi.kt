@@ -54,6 +54,20 @@ abstract class DownloaderInUi<
     abstract fun acceptDownloadCredentials(item: IDownloadCredentials): Boolean
     abstract fun supportsThisLink(link: String): Boolean
     abstract fun createMinimumCredentials(link: String): TCredentials
+
+    /**
+     * Credentials received from elsewhere, the browser for example, may belong to another downloader.
+     * Null when they are of no use here.
+     */
+    fun adaptCredentials(credentials: IDownloadCredentials): TCredentials? {
+        @Suppress("UNCHECKED_CAST")
+        return when {
+            acceptDownloadCredentials(credentials) -> credentials as TCredentials
+            supportsThisLink(credentials.link) -> createMinimumCredentials(credentials.link)
+            else -> null
+        }
+    }
+
     abstract fun createBareDownloadItem(
         credentials: TCredentials,
         basicDownloadItem: BasicDownloadItem

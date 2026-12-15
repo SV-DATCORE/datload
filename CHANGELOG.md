@@ -6,5 +6,20 @@
 
 - Première version de Datload : nouveau nom, nouvelle icône et nouvelles images d'installation.
 - Nouvel écran d'accueil sur ordinateur : barre latérale de navigation, grande barre « colle un lien » et vue en cartes avec une vignette colorée par type de fichier (films, musique, jeux et logiciels, YouTube…).
+- Même écran d'accueil sur Android, adapté au téléphone et à la tablette : barre latérale avec les filtres, les catégories et les files d'attente, barre « colle un lien » et téléchargements en cartes.
 - Bouton pour passer de la vue en cartes à la vue en tableau ; le choix est gardé entre deux lancements.
 - Thème Datload (violet et lavande), en version sombre et claire, appliqué par défaut.
+- Extension Datload pour Chrome, Edge, Opera, Brave, Vivaldi et Firefox, avec un bouton de téléchargement sur les vidéos et le choix de la qualité pour les vidéos en streaming.
+- YouTube sur ordinateur : collez le lien d'une vidéo, choisissez le format et la qualité, puis téléchargez avec la file d'attente, la pause et la reprise habituelles. En vidéo : MP4, MKV, WebM, MOV, AVI et FLV, jusqu'à la meilleure qualité proposée. En audio, pour la musique : MP3, M4A, Opus, FLAC, WAV, OGG, AAC et ALAC.
+
+### Fixed
+
+- Ajout de plusieurs liens : la taille totale de la sélection ne compte plus deux fois le premier fichier.
+- Vidéos en streaming (HLS) : les segments sont demandés avec les mêmes en-têtes que la liste de lecture, ce que beaucoup de sites exigent.
+- Vidéos en streaming (HLS) : un segment refusé par le serveur est retenté puis signalé, au lieu de laisser le téléchargement bloqué.
+- Les cookies d'un site ne suivent plus une redirection vers un autre site pendant un téléchargement.
+- Un site web ouvert dans le navigateur ne peut plus envoyer de téléchargement à l'application ni la commander : seuls l'extension Datload et les programmes de l'ordinateur y ont accès.
+- Un lien `datload://` montre toujours la fenêtre d'ajout, même s'il demande un téléchargement silencieux.
+- Mise à jour automatique : le fichier téléchargé est comparé à l'empreinte publiée par GitHub, et refusé s'il ne correspond pas.
+- Android : les boutons d'une notification agissent sur le bon téléchargement quand il y en a plusieurs.
+- Android : les autres applications du téléphone ne peuvent plus arrêter Datload ni ses téléchargements.

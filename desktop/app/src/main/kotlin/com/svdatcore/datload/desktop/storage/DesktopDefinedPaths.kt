@@ -17,4 +17,7 @@ class DesktopDefinedPaths(
 
     // cached binaries or dlls should be saved here
     val nativeCacheDir: Path = systemDir.resolve("native-cache")
+
+    // yt-dlp, ffmpeg and Deno, installed when the user asks for them
+    val youtubeToolsDir: Path = systemDir.resolve("youtube-tools")
 }

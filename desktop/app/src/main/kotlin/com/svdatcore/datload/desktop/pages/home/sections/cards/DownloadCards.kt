@@ -27,6 +27,7 @@ import com.svdatcore.datload.desktop.pages.home.sections.DownloadItemProperties
 import com.svdatcore.datload.desktop.pages.home.sections.LocalDownloadItemProperties
 import com.svdatcore.datload.desktop.pages.home.sections.ShowDownloadOptions
 import com.svdatcore.datload.desktop.pages.home.sections.StatusCell
+import com.svdatcore.datload.shared.pages.home.DownloadKind
 import com.svdatcore.datload.shared.ui.widget.Text
 import com.svdatcore.datload.shared.util.*
 import com.svdatcore.datload.shared.util.downloaderror.DownloadErrorReason

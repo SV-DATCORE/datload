@@ -1,11 +1,13 @@
 package com.svdatcore.datload.android.ui.page
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -66,16 +68,40 @@ fun BoxScope.FooterFade(
 fun rememberHeaderAlpha(
     listState: LazyListState,
     headerHeightPx: Float,
+): State<Float> = rememberHeaderAlpha(
+    scrollableState = listState,
+    headerHeightPx = headerHeightPx,
+    firstVisibleItemIndex = { listState.firstVisibleItemIndex },
+    firstVisibleItemScrollOffset = { listState.firstVisibleItemScrollOffset },
+)
+
+@Composable
+fun rememberHeaderAlpha(
+    gridState: LazyGridState,
+    headerHeightPx: Float,
+): State<Float> = rememberHeaderAlpha(
+    scrollableState = gridState,
+    headerHeightPx = headerHeightPx,
+    firstVisibleItemIndex = { gridState.firstVisibleItemIndex },
+    firstVisibleItemScrollOffset = { gridState.firstVisibleItemScrollOffset },
+)
+
+@Composable
+private fun rememberHeaderAlpha(
+    scrollableState: ScrollableState,
+    headerHeightPx: Float,
+    firstVisibleItemIndex: () -> Int,
+    firstVisibleItemScrollOffset: () -> Int,
 ): State<Float> {
-    val headerHeightPx by rememberUpdatedState(headerHeightPx)
-    return remember {
+    val currentHeaderHeightPx by rememberUpdatedState(headerHeightPx)
+    return remember(scrollableState) {
         derivedStateOf {
             when {
-                listState.firstVisibleItemIndex > 0 -> 1f
-                headerHeightPx == 0f -> 1f
+                firstVisibleItemIndex() > 0 -> 1f
+                currentHeaderHeightPx == 0f -> 1f
                 else -> {
-                    val scrolled = listState.firstVisibleItemScrollOffset.toFloat()
-                    (scrolled / headerHeightPx).coerceIn(0f, 1f)
+                    val scrolled = firstVisibleItemScrollOffset().toFloat()
+                    (scrolled / currentHeaderHeightPx).coerceIn(0f, 1f)
                 }
             }
         }

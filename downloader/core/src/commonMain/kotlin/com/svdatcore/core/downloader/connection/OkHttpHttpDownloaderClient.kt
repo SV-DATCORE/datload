@@ -11,12 +11,16 @@ import java.net.Proxy
 import java.net.ProxySelector
 
 class OkHttpHttpDownloaderClient(
-    private val okHttpClient: OkHttpClient,
+    okHttpClient: OkHttpClient,
     private val customUserAgentProvider: UserAgentProvider,
     private val proxyStrategyProvider: ProxyStrategyProvider,
     private val systemProxySelectorProvider: SystemProxySelectorProvider,
     private val autoConfigurableProxyProvider: AutoConfigurableProxyProvider,
 ) : HttpDownloaderClient() {
+    private val okHttpClient = okHttpClient.newBuilder()
+        .addNetworkInterceptor(CrossSiteCookieInterceptor)
+        .build()
+
     private fun newCall(
         downloadCredentials: IHttpBasedDownloadCredentials,
         start: Long?,

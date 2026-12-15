@@ -9,7 +9,6 @@ body:
         Thank you for taking the time to report a bug!
         ### Before submitting
         - Search the existing [issues](./issues) to check whether this has already been reported.
-        - Read the [Contributing guidelines](./blob/master/CONTRIBUTING.md#bug-reports) for bug reporting requirements.
   - type: textarea
     id: description
     attributes:

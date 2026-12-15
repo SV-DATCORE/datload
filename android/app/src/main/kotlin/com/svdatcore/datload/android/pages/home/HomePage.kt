@@ -1,7 +1,6 @@
 package com.svdatcore.datload.android.pages.home
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandIn
 import androidx.compose.animation.fadeIn
@@ -10,20 +9,12 @@ import androidx.compose.animation.shrinkOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,12 +25,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -51,11 +38,6 @@ import com.svdatcore.datload.android.pages.home.sections.DownloadQRDialog
 import com.svdatcore.datload.android.pages.home.sections.sort.RenderSortMenu
 import com.svdatcore.datload.android.pages.qrcode.rememberQrCodeScannerLauncher
 import com.svdatcore.datload.android.ui.menu.RenderMenuInSinglePage
-import com.svdatcore.datload.android.ui.page.PageFooter
-import com.svdatcore.datload.android.ui.page.PageUi
-import com.svdatcore.datload.android.ui.page.PageHeader
-import com.svdatcore.datload.android.ui.page.PageTitle
-import com.svdatcore.datload.android.ui.page.rememberHeaderAlpha
 import com.svdatcore.datload.android.util.AndroidIntentUtils
 import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.pages.home.BaseHomeComponent
@@ -68,25 +50,12 @@ import com.svdatcore.datload.shared.util.ResponsiveDialog
 import com.svdatcore.datload.shared.util.mvi.HandleEffects
 import com.svdatcore.datload.shared.util.rememberChild
 import com.svdatcore.datload.shared.util.rememberResponsiveDialogState
-import com.svdatcore.datload.shared.util.ui.icon.MyIcons
-import com.svdatcore.datload.shared.util.ui.myColors
-import com.svdatcore.datload.shared.util.ui.theme.mySpacings
-import com.svdatcore.datload.shared.util.ui.widget.MyIcon
 import com.svdatcore.core.util.compose.asStringSource
-import com.svdatcore.core.util.compose.modifiers.silentClickable
-import com.svdatcore.core.util.compose.resources.myStringResource
 import kotlinx.coroutines.launch
 
 
 @Composable
 fun HomePage(component: HomeComponent) {
-    val selectionList by component.selectionList.collectAsState()
-    val density = LocalDensity.current
-    var contentPaddingValues by remember {
-        mutableStateOf(PaddingValues.Zero)
-    }
-    val topPaddingInDp = contentPaddingValues.calculateTopPadding()
-    val bottomPaddingInDp = contentPaddingValues.calculateBottomPadding()
     var showDeletePromptState by remember {
         mutableStateOf(null as DeletePromptState?)
     }
@@ -96,11 +65,10 @@ fun HomePage(component: HomeComponent) {
     var showConfirmPrompt by remember {
         mutableStateOf(null as ConfirmPromptState?)
     }
-    val lazyListState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
     val downloadList by component.sortedDownloadList.collectAsState()
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
-    val direction = LocalLayoutDirection.current
     val qrCodeScannerLaunch = rememberQrCodeScannerLauncher {
         component.onQRCodeScanned(it)
     }
@@ -146,7 +114,7 @@ fun HomePage(component: HomeComponent) {
 
                         positionOrNull?.let { index ->
                             if (effect.skipIfVisible) {
-                                val isVisible = lazyListState.layoutInfo.visibleItemsInfo.any {
+                                val isVisible = gridState.layoutInfo.visibleItemsInfo.any {
                                     it.index == index
                                 }
                                 if (isVisible) {
@@ -154,7 +122,7 @@ fun HomePage(component: HomeComponent) {
                                 }
                             }
                             coroutineScope.launch {
-                                lazyListState.scrollToItem(index)
+                                gridState.scrollToItem(index)
                             }
                         }
                     }
@@ -174,123 +142,7 @@ fun HomePage(component: HomeComponent) {
             else -> {}
         }
     }
-    val isOverlayVisible by component.isOverlayVisible.collectAsState()
-    Box(
-        Modifier.fillMaxSize()
-    ) {
-        PageUi(
-            header = {
-                val headerAlpha = rememberHeaderAlpha(
-                    lazyListState,
-                    density.run {
-                        topPaddingInDp.toPx()
-                    },
-                ).value * 0.75f
-                PageHeader(
-                    modifier = Modifier
-                        .background(
-                            myColors.background.copy(
-                                alpha = headerAlpha
-                            )
-                        )
-                        .statusBarsPadding()
-                        .padding(horizontal = mySpacings.largeSpace),
-                    leadingIcon = {
-                        MyIcon(
-                            MyIcons.appIcon,
-                            null,
-                            Modifier.size(mySpacings.iconSize),
-                        )
-                    },
-                    headerTitle = {
-                        PageTitle(
-                            myStringResource(Res.string.app_title)
-                        )
-                    }
-                )
-            },
-            footer = {
-                PageFooter {
-                    Footer(
-                        Modifier,
-                        component,
-                    )
-                }
-            },
-        ) { params ->
-            contentPaddingValues = params.paddingValues
-            Box {
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .background(myColors.background),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    DownloadList(
-                        downloadList = downloadList,
-                        selectionList = selectionList,
-                        onItemSelectionChange = { id, checked ->
-                            component.onItemSelectionChange(id, checked)
-                        },
-                        onItemClicked = {
-                            component.onItemClicked(it)
-                        },
-                        fileIconProvider = component.fileIconProvider,
-                        onNewSelection = {
-                            component.newSelection(ids = it)
-                        },
-                        lazyListState = lazyListState,
-                        modifier = Modifier
-                            .weight(1f),
-                        contentPadding = params.paddingValues,
-                        downloadErrorReasons = component.failedDownloads.collectAsState().value,
-                    )
-                }
-                AnimatedVisibility(
-                    isOverlayVisible,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                ) {
-                    Box(
-                        Modifier
-                            .align(Alignment.Center)
-                            .fillMaxSize()
-                            .background(
-                                Color.Black.copy(alpha = 0.5f),
-                            )
-                            .silentClickable {
-                                component.onOverlayClicked()
-                            }
-                    )
-                }
-                Box(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(bottomPaddingInDp)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color.Transparent,
-                                    myColors.background,
-                                )
-                            )
-                        )
-                )
-            }
-        }
-        RenderAboveBottonNavigation(
-            component, Modifier
-                .align(Alignment.BottomCenter)
-                .padding(
-                    start = contentPaddingValues.calculateLeftPadding(direction),
-                    end = contentPaddingValues.calculateRightPadding(direction),
-                )
-                .padding(horizontal = 16.dp)
-                .statusBarsPadding()
-                .padding(bottom = bottomPaddingInDp)
-        )
-    }
+    HomeContent(component, gridState)
 
     val enterNewURLComponent = component.enterNewLinkSlot.rememberChild()
     val state = rememberResponsiveDialogState(false)

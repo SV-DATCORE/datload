@@ -12,6 +12,7 @@ import com.svdatcore.datload.shared.downloaderinui.DownloaderInUiRegistry
 import com.svdatcore.datload.shared.downloaderinui.add.NewDownloadInputs
 import com.svdatcore.datload.shared.downloaderinui.add.NewDownloadInputsUniqueIdType
 import com.svdatcore.datload.shared.downloaderinui.add.TANewDownloadInputs
+import com.svdatcore.datload.shared.downloaderinui.totals
 import com.svdatcore.datload.shared.pages.adddownload.AddDownloadComponent
 import com.svdatcore.datload.shared.pages.adddownload.AddDownloadCredentialsInUiProps
 import com.svdatcore.datload.shared.pages.adddownload.FolderChangeResult
@@ -428,13 +429,7 @@ abstract class BaseAddMultiDownloadComponent(
     ) { selection, list ->
         list.filter { it.id in selection }
             .mapNotNull { it.size }
-            .groupBy { it::class }
-            .values
-            .map {
-                it.fold(it.first()) { acc, item ->
-                    acc.plus(item)
-                }
-            }
+            .totals()
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     val isAllFilteredSelected = combine(

@@ -73,6 +73,13 @@ sealed class DownloadSize : Comparable<DownloadSize> {
     }
 }
 
+/**
+ * One total for each kind of size, a duration can't be added to a number of bytes.
+ */
+fun List<DownloadSize>.totals(): List<DownloadSize> {
+    return groupBy { it::class }.values.map { it.reduce { acc, item -> acc.plus(item) } }
+}
+
 @Composable
 fun DownloadSize.rememberString(): String {
     return when (this) {

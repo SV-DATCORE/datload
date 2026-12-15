@@ -207,12 +207,6 @@ class HomeComponent(
             }
         }
         subMenu(Res.string.tools.asStringSource()) {
-            if (AppInfo.isInDebugMode()) {
-                +dummyException
-                +dummyMessage
-                +shutdown
-                separator()
-            }
             +browserIntegrations
             if (Platform.isLinux()) {
                 +createDesktopEntryAction

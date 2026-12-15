@@ -21,6 +21,8 @@ import com.svdatcore.datload.shared.pages.adddownload.single.BaseAddSingleDownlo
 import com.svdatcore.datload.desktop.window.custom.CustomWindow
 import com.svdatcore.datload.desktop.window.custom.WindowIcon
 import com.svdatcore.datload.desktop.window.custom.rememberWindowController
+import com.svdatcore.datload.desktop.youtube.tools.ToolboxState
+import com.svdatcore.datload.desktop.youtube.ui.YouTubeNewDownloadInputs
 import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.pages.adddownload.AddDownloadComponent
 import com.svdatcore.datload.shared.util.ui.icon.MyIcons
@@ -54,7 +56,7 @@ private fun AddDownloadWindow(
     val uiScale = LocalUiScale.current
     when (addDownloadComponent) {
         is BaseAddSingleDownloadComponent -> {
-            val h = 265.applyUiScale(uiScale)
+            val h = addDownloadComponent.windowHeight().applyUiScale(uiScale)
             val w = 500.applyUiScale(uiScale)
             val size = remember {
                 DpSize(
@@ -120,6 +122,24 @@ private fun AddDownloadWindow(
         }
     }
 }
+
+/**
+ * The window grows when its minimum height does, for example when the installation panel of YouTube appears.
+ */
+@Composable
+private fun BaseAddSingleDownloadComponent.windowHeight(): Int {
+    val inputs = downloadInputsComponent as? YouTubeNewDownloadInputs ?: return SINGLE_WINDOW_HEIGHT
+    val components by inputs.components.state.collectAsState()
+    val panelHeight = when (components) {
+        is ToolboxState.Missing, is ToolboxState.Installing -> YOUTUBE_PANEL_HEIGHT
+        is ToolboxState.Ready, ToolboxState.Unknown -> 0
+    }
+    return SINGLE_WINDOW_HEIGHT + YOUTUBE_FORMAT_HEIGHT + panelHeight
+}
+
+private const val SINGLE_WINDOW_HEIGHT = 265
+private const val YOUTUBE_FORMAT_HEIGHT = 44
+private const val YOUTUBE_PANEL_HEIGHT = 80
 
 //it seems not affect at all
 //@Composable

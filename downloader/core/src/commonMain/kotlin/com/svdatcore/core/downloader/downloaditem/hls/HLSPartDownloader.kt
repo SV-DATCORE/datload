@@ -4,7 +4,6 @@ import com.svdatcore.core.downloader.connection.Connection
 import com.svdatcore.core.downloader.connection.HttpDownloaderClient
 import com.svdatcore.core.downloader.connection.response.HttpResponseInfo
 import com.svdatcore.core.downloader.destination.DestWriter
-import com.svdatcore.core.downloader.downloaditem.http.HttpDownloadCredentials
 import com.svdatcore.core.downloader.part.MediaSegment
 import com.svdatcore.core.downloader.part.PartDownloader
 import com.svdatcore.core.util.HttpUrlUtils
@@ -16,7 +15,7 @@ import kotlin.coroutines.cancellation.CancellationException
 class HLSPartDownloader(
     part: MediaSegment,
     getDestWriter: () -> DestWriter,
-    private val baseURL: String,
+    private val credentials: IHLSCredentials,
     private val client: HttpDownloaderClient,
     private val speedLimiters: List<SpeedLimiter>,
 ) : PartDownloader<
@@ -33,21 +32,22 @@ class HLSPartDownloader(
         val fullLink = part.link
             .takeIf { HttpUrlUtils.isValidUrl(it) }
             ?.let(HttpUrlUtils::createURL)
-            ?: HttpUrlUtils.createURL(baseURL).resolve(part.link)
+            ?: HttpUrlUtils.createURL(credentials.link).resolve(part.link)
         requireNotNull(fullLink) {
             "link is incorrect! ${part.link}"
         }
         val connect = client.connect(
-            HttpDownloadCredentials(fullLink.toString()),
+            credentials.forPlaylistResource(fullLink),
             null, null,
         )
         if (stop || !currentCoroutineContext().isActive) {
             connect.close()
             throw CancellationException()
         }
-        if (!connect.responseInfo.isSuccessFul) {
+        // a refused segment is an error: as a cancellation it would never be retried nor reported
+        connect.responseInfo.unsuccessFullException?.let {
             connect.close()
-            throw CancellationException()
+            throw it
         }
         part.length = connect.responseInfo.contentLength
         return connect.let {

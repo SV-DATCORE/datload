@@ -305,7 +305,8 @@ abstract class BaseSingleDownloadComponent<
                             )
                         })
                 )
-                if (it is DurationBasedProcessingDownloadItemState) {
+                // the duration only stands in for a size that is not known yet
+                if (it is DurationBasedProcessingDownloadItemState && it.contentLength <= 0) {
                     add(
                         SingleDownloadPagePropertyItem(
                             Res.string.size.asStringSource(),

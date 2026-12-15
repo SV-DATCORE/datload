@@ -8,8 +8,9 @@
 
 - Téléchargements accélérés (plusieurs connexions par fichier) et reprise après coupure
 - Capture des vidéos en streaming (HLS) depuis le navigateur
+- Vidéos et musique de YouTube sur ordinateur, au format de votre choix (MP4, MKV, WebM, MP3, M4A, FLAC…)
 - Files d'attente et planificateur
-- Intégration à Chrome, Edge et Firefox
+- [Extension](browser-extension/README.md) pour Chrome, Edge, Opera, Brave, Vivaldi et Firefox, avec un bouton de téléchargement sur les vidéos
 - Thèmes clair et sombre
 
 ## Compiler le projet

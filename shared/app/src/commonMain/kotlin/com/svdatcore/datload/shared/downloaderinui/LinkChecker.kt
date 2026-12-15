@@ -4,6 +4,8 @@ import com.svdatcore.core.downloader.connection.IResponseInfo
 import com.svdatcore.core.downloader.downloaditem.IDownloadCredentials
 import com.svdatcore.core.util.HttpUrlUtils
 import com.svdatcore.core.util.flow.mapStateFlow
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,15 +59,17 @@ abstract class LinkChecker<
     suspend fun check() {
         val downloadCredentials = credentials.value
         val link = downloadCredentials.link
-        val isValidUrl = HttpUrlUtils.isValidUrl(link)
+        val canCheck = link.isNotBlank() && HttpUrlUtils.isValidUrl(link)
         setResult(null)
-        if (link.isBlank() || !isValidUrl) {
+        _isLoading.update { canCheck }
+        if (!canCheck) {
             return
         }
-        _isLoading.update { true }
         val result = runCatching {
             actualCheck(downloadCredentials)
         }
+        // a cancelled check is followed by another one: being replaced is not a failure to show
+        currentCoroutineContext().ensureActive()
         _isLoading.update { false }
         setResult(result)
     }

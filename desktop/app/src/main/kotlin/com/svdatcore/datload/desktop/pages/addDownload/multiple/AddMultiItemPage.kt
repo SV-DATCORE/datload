@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.svdatcore.datload.desktop.pages.addDownload.shared.*
 import com.svdatcore.datload.desktop.pages.home.sections.SearchBox
+import com.svdatcore.datload.desktop.youtube.ui.YouTubeNewDownloadInputs
 import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.downloaderinui.DownloadSize
 import com.svdatcore.datload.shared.downloaderinui.rememberString
@@ -87,6 +88,10 @@ fun Footer(
                 .fillMaxWidth()
                 .background(myColors.surface / 0.5f)
         ) {
+            YouTubeFormatForAll(
+                videos = component.totalList.filterIsInstance<YouTubeNewDownloadInputs>(),
+                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 16.dp),
+            )
             Row(
                 Modifier
                     .padding(horizontal = 16.dp)

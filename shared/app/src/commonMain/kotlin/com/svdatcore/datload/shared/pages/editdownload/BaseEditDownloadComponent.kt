@@ -2,6 +2,7 @@ package com.svdatcore.datload.shared.pages.editdownload
 
 import arrow.core.identity
 import com.svdatcore.datload.shared.downloaderinui.DownloaderInUiRegistry
+import com.svdatcore.datload.shared.downloaderinui.TADownloaderInUI
 import com.svdatcore.datload.shared.downloaderinui.edit.DownloadConflictDetector
 import com.svdatcore.datload.shared.downloaderinui.edit.EditDownloadInputs
 import com.svdatcore.datload.shared.pagemanager.DownloadErrorDialogManager
@@ -40,15 +41,23 @@ open class BaseEditDownloadComponent(
         }
     }
 
+    private var downloaderInUi: TADownloaderInUI? = null
     private var pendingCredential: IDownloadCredentials? = null
     private val _credentialsImportedFromExternal = MutableStateFlow(false)
     val credentialsImportedFromExternal = _credentialsImportedFromExternal.asStateFlow()
     fun importCredential(credentials: IDownloadCredentials) {
-        editDownloadInputsFlow.value?.let {
-            it.importCredentials(credentials)
-        } ?: run {
+        val inputs = editDownloadInputsFlow.value
+        val downloader = downloaderInUi
+        if (inputs == null || downloader == null) {
             pendingCredential = credentials
+            return
         }
+        val usableCredentials = downloader.adaptCredentials(credentials)
+        if (usableCredentials == null) {
+            println("the received link can't be used by this download")
+            return
+        }
+        inputs.importCredentials(usableCredentials)
         _credentialsImportedFromExternal.value = true
     }
 
@@ -71,10 +80,11 @@ open class BaseEditDownloadComponent(
             conflictDetector = DownloadConflictDetector(downloadSystem),
             scope = scope,
         )
+        downloaderInUi = downloader
         editDownloadInputsFlow.value = editDownloadInputs
         pendingCredential?.let { credentials ->
-            editDownloadInputs.importCredentials(credentials)
             pendingCredential = null
+            importCredential(credentials)
         }
         editDownloadInputs.responseResult.onEach { result ->
             _lastErrorReason.value = result?.fold(

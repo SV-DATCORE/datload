@@ -77,7 +77,17 @@ kotlin {
         desktopMain.dependencies {
             implementation(libs.nucleus.darkmodeDetector)
         }
+        getByName("desktopTest") {
+            dependencies {
+                implementation(libs.kotest.runner)
+                implementation(libs.kotest.assertions)
+            }
+        }
     }
+}
+
+tasks.named<Test>("desktopTest") {
+    useJUnitPlatform()
 }
 
 
@@ -169,10 +179,15 @@ buildConfig {
             "firefox-integration@svdatcore.com"
         }
     )
+    // Extensions that may talk to the app (Chrome, Edge, Opera, Brave, Vivaldi): any other one is refused.
+    // The first one is browser-extension/ installed by hand, see ExtensionIdentity.ts.
+    // Chrome Web Store and Edge Add-ons give their own ids: add them here after publishing.
     buildConfigField(
-        "INTEGRATION_CHROME_EXTENSION_ID",
+        "INTEGRATION_CHROME_EXTENSION_ORIGINS",
         provider {
-            "chrome-extension://bbobopahenonfdgjgaleledndnnfhooj/"
+            listOf(
+                "chrome-extension://olldjghhmikjjinkpcfbdhfoneocclhh/",
+            )
         }
     )
     buildConfigField(

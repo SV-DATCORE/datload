@@ -29,9 +29,16 @@ abstract class UpdateDownloader : UpdatePreparer {
     }
 
     override suspend fun prepareUpdate(source: UpdateSource): UpdatePreparer.PreparedUpdate {
-        return PreparedUpdateFile(
-            downloadUpdateFile(source as UpdateSource.DirectDownloadLink)
-        )
+        val link = source as UpdateSource.DirectDownloadLink
+        val file = downloadUpdateFile(link)
+        try {
+            requirePublishedFile(file, link.hash)
+        } catch (e: IllegalArgumentException) {
+            // otherwise the next try would find the same bad file
+            removeUpdateFiles(link)
+            throw e
+        }
+        return PreparedUpdateFile(file)
     }
 
     override suspend fun disposeUpdate(updateSource: UpdateSource) {

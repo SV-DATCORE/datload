@@ -466,7 +466,7 @@ class MainComponent(
     }
 
     override fun closeDownloadDialog() {
-        TODO("Not yet implemented")
+        // this page is an activity: it closes itself
     }
 
     override fun openEditDownloadDialog(id: Long) {
@@ -482,7 +482,7 @@ class MainComponent(
     }
 
     override fun closeAddDownloadDialog() {
-        TODO("Not yet implemented")
+        // this page is an activity: it closes itself
     }
 
     override fun openAddDownloadDialog(

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64">
+  <title>Datload</title>
+  <rect width="64" height="64" rx="14" fill="#3C3489"/>
+  <path d="M17 13H29A19 19 0 0 1 29 51H17Z" fill="none" stroke="#AFA9EC" stroke-width="5" stroke-linejoin="round"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 21V40"/>
+    <path d="M23 33L30 40L37 33"/>
+  </g>
+</svg>
