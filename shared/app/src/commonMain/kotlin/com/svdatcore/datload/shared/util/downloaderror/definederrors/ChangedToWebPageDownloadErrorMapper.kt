@@ -1,0 +1,26 @@
+package com.svdatcore.datload.shared.util.downloaderror.definederrors
+
+import com.svdatcore.datload.resources.Res
+import com.svdatcore.datload.shared.util.SizeAndSpeedUnitProvider
+import com.svdatcore.datload.shared.util.convertPositiveSizeToHumanReadable
+import com.svdatcore.datload.shared.util.downloaderror.DownloadErrorMapper
+import com.svdatcore.datload.shared.util.downloaderror.DownloadErrorMapper.Companion.createErrorReason
+import com.svdatcore.datload.shared.util.downloaderror.DownloadErrorReason
+import com.svdatcore.core.downloader.exception.FileChangedException
+import com.svdatcore.core.util.compose.asStringSource
+import com.svdatcore.core.util.compose.asStringSourceWithARgs
+
+object ChangedToWebPageDownloadErrorMapper : DownloadErrorMapper {
+    override fun accept(throwable: Throwable): Boolean {
+        return throwable is FileChangedException.GotAWebPage
+    }
+
+    override fun getReason(throwable: Throwable): DownloadErrorReason {
+        return createErrorReason(
+            title = Res.string.download_error_reason_changed_web_title.asStringSource().getString(),
+            description = Res.string.download_error_reason_changed_web_description.asStringSource().getString(),
+            suggestion = Res.string.download_error_reason_changed_web_suggestion.asStringSource().getString(),
+            throwable = throwable,
+        )
+    }
+}

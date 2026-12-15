@@ -1,0 +1,123 @@
+package com.svdatcore.datload.android.pages.settings
+
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import com.svdatcore.datload.android.ui.page.FooterFade
+import com.svdatcore.datload.android.ui.page.PageUi
+import com.svdatcore.datload.android.ui.page.PageHeader
+import com.svdatcore.datload.android.ui.page.PageTitle
+import com.svdatcore.datload.android.ui.page.createAlphaForHeader
+import com.svdatcore.datload.resources.Res
+import com.svdatcore.datload.shared.ui.configurable.RenderConfigurableGroup
+import com.svdatcore.datload.shared.ui.widget.TransparentIconActionButton
+import com.svdatcore.datload.shared.util.ui.VerticalScrollableContent
+import com.svdatcore.datload.shared.util.ui.icon.MyIcons
+import com.svdatcore.datload.shared.util.ui.myColors
+import com.svdatcore.core.util.compose.asStringSource
+import com.svdatcore.core.util.compose.resources.myStringResource
+
+
+@Composable
+fun SettingsPage(
+    settingsComponent: AndroidSettingsComponent,
+) {
+//    WindowIcon(MyIcons.settings)
+//    WindowIcon(MyIcons.appIcon)
+    val scrollState = rememberScrollState()
+    var pageContentPaddingValues by remember {
+        mutableStateOf(PaddingValues())
+    }
+    val topPadding = pageContentPaddingValues.calculateTopPadding()
+    val bottomPadding = pageContentPaddingValues.calculateBottomPadding()
+    val density = LocalDensity.current
+    PageUi(
+        header = {
+            val backDispatcher = LocalOnBackPressedDispatcherOwner.current
+            PageHeader(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        myColors.background.copy(
+                            createAlphaForHeader(
+                                scrollState.value.toFloat(),
+                                density.run { topPadding.toPx() },
+                            ) * 0.75f
+                        )
+                    )
+                    .statusBarsPadding(),
+                leadingIcon = {
+                    TransparentIconActionButton(
+                        icon = MyIcons.back,
+                        contentDescription = Res.string.back.asStringSource(),
+                        onClick = {
+                            backDispatcher?.onBackPressedDispatcher?.onBackPressed()
+                        }
+                    )
+                },
+                headerTitle = {
+                    PageTitle(myStringResource(Res.string.settings))
+                },
+            )
+        },
+        footer = {
+            Spacer(Modifier.navigationBarsPadding())
+        }
+    ) { params ->
+        pageContentPaddingValues = params.paddingValues
+        Box {
+            VerticalScrollableContent(
+                scrollState,
+                Modifier.fillMaxSize()
+            ) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
+                        .navigationBarsPadding()
+                        .padding(bottom = 8.dp)
+                        .padding(
+                            horizontal = 8.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Spacer(Modifier.height(topPadding))
+                    val configurableGroups by settingsComponent.configurables.collectAsState()
+                    for (cfgGroup in configurableGroups) {
+                        RenderConfigurableGroup(
+                            cfgGroup,
+                            Modifier,
+                            itemPadding = PaddingValues(
+                                vertical = 8.dp,
+                                horizontal = 16.dp
+                            )
+                        )
+                    }
+                }
+            }
+            FooterFade(bottomPadding)
+        }
+    }
+}
+

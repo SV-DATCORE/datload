@@ -1,0 +1,14 @@
+package com.svdatcore.datload.desktop.pages.home
+
+import com.svdatcore.datload.shared.ui.widget.table.customtable.TableState
+import kotlinx.serialization.Serializable
+
+
+@Serializable
+data class HomePageStateToPersist(
+    val downloadListState: TableState.SerializableTableState? = null,
+    val windowSize: Pair<Float, Float> = 1000f to 500f,
+    val isMaximized: Boolean = false,
+    val categoriesWidth: Float = 185f,
+    val useCardView: Boolean = true,
+)
