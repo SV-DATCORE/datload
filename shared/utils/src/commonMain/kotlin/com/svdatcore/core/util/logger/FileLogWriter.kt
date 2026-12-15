@@ -5,8 +5,8 @@ package com.svdatcore.core.util.logger
 import co.touchlab.kermit.*
 import com.svdatcore.core.util.createParentDirectories
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.datetime.format
 import kotlinx.datetime.format.DateTimeComponents
 import okio.*
@@ -32,7 +32,11 @@ internal open class FileLogWriter(
                 },
     )
 
-    private val loggingChannel: Channel<Buffer> = Channel()
+    // a log must never block the app: when the file can't be written, the oldest messages are lost
+    private val loggingChannel: Channel<Buffer> = Channel(
+        capacity = WAITING_MESSAGES,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
 
     init {
         coroutineScope.launch {
@@ -62,7 +66,7 @@ internal open class FileLogWriter(
                 appendLine(throwable.stackTraceToString())
             }
         }
-        loggingChannel.trySendBlocking(Buffer().apply { writeUtf8(log) })
+        loggingChannel.trySend(Buffer().apply { writeUtf8(log) })
     }
 
     private fun formatMessage(severity: Severity, tag: Tag?, message: Message): String =
@@ -70,21 +74,56 @@ internal open class FileLogWriter(
 
     val logFilePath = config.logFile
 
-    fun createNewLogSink(): BufferedSink {
+    private fun openLogSink(): BufferedSink {
         logFilePath.createParentDirectories()
+        archiveBigLog()
         return fileSystem
-            .sink(logFilePath, mustCreate = false)
+            .appendingSink(logFilePath)
             .buffer()
     }
 
+    /** the messages of the previous sessions stay in the file, they can explain why the app was closed */
+    private fun archiveBigLog() {
+        val size = fileSystem.metadataOrNull(logFilePath)?.size ?: return
+        if (size < config.maxSize) return
+        val archive = logFilePath.parent?.resolve("${logFilePath.name}.old") ?: return
+        try {
+            fileSystem.atomicMove(logFilePath, archive)
+        } catch (e: IOException) {
+            // another process can have the file open: a log that is too big is better than no log
+            println("FileLogWriter: can't archive $logFilePath: ${e.message}")
+        }
+    }
+
     private suspend fun writer() {
-        createNewLogSink().use {
-            while (currentCoroutineContext().isActive) {
-                val buffer = loggingChannel.receiveCatching().getOrNull() ?: break
-                it.write(buffer, buffer.size)
-                it.flush()
+        while (currentCoroutineContext().isActive) {
+            // the file is opened with the first message: a process that says nothing doesn't touch it
+            val firstMessage = loggingChannel.receive()
+            try {
+                writeToFile(firstMessage)
+            } catch (e: IOException) {
+                // the problem can be temporary, like a full disk: the next message opens the file again
+                println("FileLogWriter: can't write $logFilePath: ${e.message}")
             }
         }
+    }
+
+    private suspend fun writeToFile(firstMessage: Buffer) {
+        openLogSink().use {
+            it.writeMessage(firstMessage)
+            while (currentCoroutineContext().isActive) {
+                it.writeMessage(loggingChannel.receive())
+            }
+        }
+    }
+
+    private fun BufferedSink.writeMessage(message: Buffer) {
+        write(message, message.size)
+        flush()
+    }
+
+    private companion object {
+        const val WAITING_MESSAGES = 1_000
     }
 }
 
@@ -92,4 +131,6 @@ data class FileLogWriterConfig(
     val logFile: Path,
     val logTag: Boolean = true,
     val prependTimestamp: Boolean = true,
+    /** in bytes, a bigger file is archived when the app starts */
+    val maxSize: Long = 1024 * 1024,
 )

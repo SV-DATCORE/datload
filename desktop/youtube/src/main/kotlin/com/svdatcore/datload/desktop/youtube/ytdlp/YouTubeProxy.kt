@@ -16,8 +16,8 @@ import java.net.SocketAddress
 import java.net.URI
 
 /**
- * Applies the app's proxy settings to what goes online without the app's own client: yt-dlp, and the installation of
- * the tools. The settings are read at each use, they can change while the app runs.
+ * Applies the app's proxy settings to what goes online without the app's own client: yt-dlp, the installation of the
+ * tools, and the search for updates. The settings are read at each use, they can change while the app runs.
  */
 class YouTubeProxy(
     private val strategyProvider: ProxyStrategyProvider,

@@ -15,7 +15,7 @@ import com.github.ajalt.mordant.rendering.TextColors.*
 import com.github.ajalt.mordant.table.table
 
 class ShowDownload : SuspendingCliktCommand("show") {
-    override fun help(context: Context) = "Show download(s)"
+    override fun help(context: Context) = "Show download(s), all of them when there is no ID"
 
     private val ids by argument("ID").long().multiple()
     private val watch by option(

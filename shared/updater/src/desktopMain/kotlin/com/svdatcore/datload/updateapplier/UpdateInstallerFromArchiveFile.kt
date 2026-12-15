@@ -32,87 +32,62 @@ class UpdateInstallerFromArchiveFile(
         Files.createTempDirectory("datload-updater").toFile()
     }
 
-    private fun getScriptPath(logFile: String): String {
-        val platform = Platform.getCurrentPlatform()
-        val updaterPath = "com/svdatcore/datload/updater"
-        val scriptForPlatform = when (platform) {
-            Platform.Desktop.Linux -> "$updaterPath/updater_linux.sh"
-            Platform.Desktop.MacOS -> "$updaterPath/updater_macos.sh"
-            Platform.Desktop.Windows -> "$updaterPath/updater_windows.bat"
-
-            else -> error("script for this platform not found")
-        }.toPath()
+    private fun extractUpdate(): File {
         extractTo(archiveFile, folderToExtractUpdate)
         val updateFolder = folderToExtractUpdate.resolve(appFolderInArchive)
         require(updateFolder.exists()) {
             "Can't find required files for this update please update it manually"
         }
-        val scriptExtension = scriptForPlatform.toString().substringAfterLast('.', "")
-        val scriptContent = FileSystem.RESOURCES.source(scriptForPlatform).buffer().use {
+        return updateFolder
+    }
+
+    private fun readScript(name: String): String {
+        val script = "com/svdatcore/datload/updater/$name".toPath()
+        return FileSystem.RESOURCES.source(script).buffer().use {
             it.readUtf8()
         }
-        val scriptPathInTempFolder = scriptFolder.resolve("datload-updater.$scriptExtension")
-        scriptPathInTempFolder.writeText(scriptContent)
-        val scriptContentFile = scriptPathInTempFolder.path
-        val commandToRun = when (platform) {
-            Platform.Desktop.Linux -> execInBash(
-                scriptPath = scriptContentFile,
+    }
+
+    private fun windowsProcess(updateFolder: File, logFile: File): ProcessBuilder {
+        return WindowsUpdaterScript.prepare(
+            script = readScript("updater_windows.bat"),
+            scriptFolder = scriptFolder,
+            updateFolder = updateFolder,
+            installationFolder = File(installationFolder),
+            logFile = logFile,
+        )
+    }
+
+    private fun bashProcess(scriptName: String, updateFolder: File, logFile: File): ProcessBuilder {
+        val script = scriptFolder.resolve("datload-updater.sh")
+        script.writeText(readScript(scriptName))
+        val scriptToRun = scriptFolder.resolve("datload-updater.run.sh")
+        scriptToRun.writeText(
+            execInBash(
+                scriptPath = script.path,
                 updateFolder = updateFolder.path,
                 installationFolder = installationFolder,
-                logFile = logFile,
+                logFile = logFile.path,
             )
-
-            Platform.Desktop.MacOS -> execInBash(
-                scriptPath = scriptContentFile,
-                updateFolder = updateFolder.path,
-                installationFolder = installationFolder,
-                logFile = logFile,
-            )
-
-            Platform.Desktop.Windows -> execInCMD(
-                scriptPath = scriptContentFile,
-                updateFolder = updateFolder.path,
-                installationFolder = installationFolder,
-                logFile = logFile,
-            )
-
-            else -> error("platform $platform not supported")
-        }
-        val scriptToRun = scriptFolder.resolve("datload-updater.run.$scriptExtension")
-        scriptToRun.writeText(commandToRun)
-        return scriptToRun.path
+        )
+        return ProcessBuilder("bash", scriptToRun.path)
     }
 
     private fun executeScript() {
-        val logFile = File(logDir, "update_log.txt")
-            .apply {
-                parentFile.mkdirs()
-            }.path
-        val scriptPath = getScriptPath(logFile)
-
-
-        val command = when (val p = Platform.getCurrentPlatform()) {
-            Platform.Desktop.Linux -> arrayOf("bash", scriptPath)
-            Platform.Desktop.MacOS -> arrayOf("bash", scriptPath)
-            Platform.Desktop.Windows -> arrayOf("cmd", "/c", scriptPath)
-            else -> error("platform: $p not supported for updating by script")
+        val logFile = File(logDir, "update_log.txt").apply {
+            parentFile.mkdirs()
         }
-//        println("execute script $command")
-        ProcessBuilder()
-            .command(*command)
+        val platform = Platform.getCurrentPlatform()
+        require(platform is Platform.Desktop) { "platform: $platform not supported for updating by script" }
+        val updateFolder = extractUpdate()
+        val process = when (platform) {
+            Platform.Desktop.Linux -> bashProcess("updater_linux.sh", updateFolder, logFile)
+            Platform.Desktop.MacOS -> bashProcess("updater_macos.sh", updateFolder, logFile)
+            Platform.Desktop.Windows -> windowsProcess(updateFolder, logFile)
+        }
+        process
             .withoutJPackageEnvVariable()
             .start()
-    }
-
-    private fun execInCMD(
-        scriptPath: String,
-        updateFolder: String,
-        installationFolder: String,
-        logFile: String,
-    ): String {
-        return """
-            cmd /c ""$scriptPath" "$updateFolder" "$installationFolder" > "$logFile" 2>&1"
-        """.trimIndent()
     }
 
     private fun execInBash(

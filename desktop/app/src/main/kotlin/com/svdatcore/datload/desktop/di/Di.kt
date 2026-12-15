@@ -99,6 +99,7 @@ import com.svdatcore.datload.shared.util.autoremove.RemovedDownloadsFromDiskTrac
 import com.svdatcore.datload.shared.util.category.*
 import com.svdatcore.datload.shared.util.di.BaseOKHttpClientQualifier
 import com.svdatcore.datload.shared.util.dns.AppDns
+import com.svdatcore.datload.desktop.youtube.ytdlp.YouTubeProxy
 import com.svdatcore.datload.shared.util.dns.DnsOptionProvider
 import com.svdatcore.datload.shared.util.downloaderror.DownloadErrorMapperRegistryFactory
 import com.svdatcore.datload.shared.util.downloaderror.faileddownloads.FailedDownloadErrorStorageInMemory
@@ -466,8 +467,9 @@ val updaterModule = module {
             githubApi = GithubApi(
                 owner = SharedConstants.projectGithubOwner,
                 repo = SharedConstants.projectGithubRepo,
-                client = OkHttpClient
-                    .Builder()
+                client = get<YouTubeProxy>()
+                    .applyTo(OkHttpClient.Builder())
+                    .dns(get<AppDns>())
                     .build()
             )
         )

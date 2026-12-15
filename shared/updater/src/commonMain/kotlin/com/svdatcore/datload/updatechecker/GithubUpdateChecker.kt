@@ -10,12 +10,12 @@ class GithubUpdateChecker(
     currentVersion: Version,
     private val githubApi: GithubApi,
 ) : UpdateChecker(currentVersion) {
-    override suspend fun getMyPlatformLatestVersion(): UpdateInfo {
+    override suspend fun getMyPlatformLatestVersion(): UpdateInfo? {
         return getLatestVersionsForThisDevice()
     }
 
-    private suspend fun getLatestVersionsForThisDevice(): UpdateInfo {
-        val release = githubApi.getLatestReleases()
+    private suspend fun getLatestVersionsForThisDevice(): UpdateInfo? {
+        val release = githubApi.getLatestReleases() ?: return null
         val currentPlatform = Platform.getCurrentPlatform()
         val currentArch = Arch.getCurrentArch()
         val updateSources = mutableListOf<UpdateSource>()

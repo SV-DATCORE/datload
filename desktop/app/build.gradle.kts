@@ -220,6 +220,7 @@ installerPlugin {
             "native_messaging_host_binary_name" to nativeMessagingHostBinaryName,
             "cli_binary_name" to cliBinaryName,
             "app_publisher" to "SV DATCORE",
+            "app_package_name" to getApplicationPackageName(),
             "app_version_with_build" to "${getAppVersionStringForPackaging(TargetFormat.Exe)}.0",
             "source_code_url" to "https://github.com/SV-DATCORE/datload",
             "project_website" to "svdatcore.com",

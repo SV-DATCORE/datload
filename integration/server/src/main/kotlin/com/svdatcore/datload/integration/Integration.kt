@@ -4,8 +4,11 @@ import io.ktor.server.cio.*
 import io.ktor.server.engine.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 sealed interface IntegrationResult {
     data object Inactive : IntegrationResult
@@ -18,6 +21,7 @@ class Integration(
     val scope: CoroutineScope,
     private val json: Json,
     val debugMode: Boolean,
+    private val retryDelay: Duration = 30.seconds,
 ) {
 
     private val portFlow = MutableStateFlow<IntegrationSettings?>(null)
@@ -33,51 +37,69 @@ class Integration(
 
     fun boot() {
         scope.launch {
-            kotlin.runCatching {
-                portFlow.collect { settings ->
-                    runCatching {
-                        if (settings != null) {
-                            startServer(settings)
-                            integrationStatus.update { IntegrationResult.Success(settings.port) }
-                        } else {
-                            stopServer()
-                            integrationStatus.update { IntegrationResult.Inactive }
-                        }
-                    }.onFailure { throwable ->
-                        integrationStatus.update {
-                            IntegrationResult.Fail(throwable)
-                        }
-                        kotlin.runCatching {
-                            disable()
-                        }
+            try {
+                portFlow.collectLatest { settings ->
+                    if (settings == null) {
+                        releaseServer()
+                        integrationStatus.value = IntegrationResult.Inactive
+                    } else {
+                        startUntilSuccess(settings)
                     }
                 }
+            } finally {
+                releaseServer()
             }
+        }
+    }
+
+    /**
+     * Another program can use the port for a moment, for example when the computer starts: so the app tries again until
+     * the port is free, or until the settings change. Only the first failure is reported.
+     */
+    private suspend fun startUntilSuccess(settings: IntegrationSettings) {
+        var isFailureReported = false
+        while (true) {
+            val failure = tryToStartServer(settings)
+            if (failure == null) {
+                integrationStatus.value = IntegrationResult.Success(settings.port)
+                return
+            }
+            if (!isFailureReported) {
+                integrationStatus.value = IntegrationResult.Fail(failure)
+                isFailureReported = true
+            }
+            delay(retryDelay)
+        }
+    }
+
+    /** @return why the server can't start, or null when it is started */
+    private suspend fun tryToStartServer(settings: IntegrationSettings): Throwable? {
+        releaseServer()
+        return try {
+            val newServer = createServer(settings)
+            server = newServer
+            withContext(Dispatchers.IO) { newServer.startMyServer() }
+            null
+        } catch (e: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            // the server itself was cancelled because it can't start
+            e
+        } catch (e: Exception) {
+            e
         }
     }
 
     @Volatile
     private var server: MyServer? = null
-    private suspend fun startServer(settings: IntegrationSettings) {
-        stopServer()
-        val server = createServer(settings)
-        this.server = server
-        withContext(Dispatchers.IO) {
-//            println("start server")
-            server.startMyServer()
-        }
-    }
 
-    private suspend fun stopServer() {
-        server?.let {
-//            println("stop server")
-            withContext(Dispatchers.IO) {
-                it.stopMyServer()
-            }
-        }
+    private suspend fun releaseServer() {
+        val oldServer = server ?: return
         server = null
+        withContext(NonCancellable + Dispatchers.IO) {
+            // a server that never started can refuse to stop, there is nothing more to release
+            runCatching { oldServer.stopMyServer() }
+        }
     }
-
 
     private fun createServer(settings: IntegrationSettings): MyServer {
         val server = embeddedServer(

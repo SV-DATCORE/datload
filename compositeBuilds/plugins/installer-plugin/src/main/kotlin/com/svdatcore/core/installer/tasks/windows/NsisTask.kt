@@ -1,6 +1,7 @@
 package com.svdatcore.core.installer.tasks.windows
 
 import com.github.jknack.handlebars.Context
+import com.github.jknack.handlebars.EscapingStrategy
 import com.github.jknack.handlebars.Handlebars
 import com.svdatcore.core.installer.extensiion.WindowsConfig
 import org.gradle.api.DefaultTask
@@ -46,7 +47,9 @@ abstract class NsisTask : DefaultTask() {
 
     init {
         nsisExecutable.convention(
-            project.provider { File("C:\\Program Files (x86)\\NSIS\\makensis.exe") }
+            project.providers.environmentVariable("MAKENSIS")
+                .orElse("C:\\Program Files (x86)\\NSIS\\makensis.exe")
+                .map(::File)
         )
     }
 
@@ -61,8 +64,11 @@ abstract class NsisTask : DefaultTask() {
             "license_file" to commonParams.licenceFile!!,
             "icon_file" to commonParams.iconFile!!,
         )
+        val inputDir = sourceFolder.get().asFile
         val overrides = mapOf(
-            "input_dir" to sourceFolder.get().asFile.absolutePath,
+            "input_dir" to inputDir.absolutePath,
+            // the uninstaller removes them by name: the user can have other files in the installation folder
+            "root_files" to inputDir.listFiles { file -> file.isFile }.orEmpty().map { it.name }.sorted(),
             "output_file" to "${destFolder.file(outputFileName).get().asFile.path}.exe",
         )
         return Context.newContext(
@@ -77,7 +83,8 @@ abstract class NsisTask : DefaultTask() {
     fun run() {
         val executable = nsisExecutable.get()
         val scriptTemplate = nsisTemplate.get()
-        val handlebars = Handlebars()
+        // the result is not HTML
+        val handlebars = Handlebars().with(EscapingStrategy.NOOP)
         val context = createHandleBarContext()
         val script = handlebars.compileInline(
             scriptTemplate.readText()
@@ -88,7 +95,7 @@ abstract class NsisTask : DefaultTask() {
             executable(
                 executable,
             )
-            args("-")
+            args("/INPUTCHARSET", "UTF8", "-")
             standardInput = ByteArrayInputStream(script.toByteArray())
 
         }

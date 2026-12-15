@@ -22,5 +22,12 @@
 - Extension : quand « Envoyer les cookies » est désactivé, la capture automatique des liens ne les transmet plus à l'application.
 - Un lien `datload://` montre toujours la fenêtre d'ajout, même s'il demande un téléchargement silencieux.
 - Mise à jour automatique : le fichier téléchargé est comparé à l'empreinte publiée par GitHub, et refusé s'il ne correspond pas.
+- Mise à jour de la version zip sur Windows : elle fonctionne aussi quand le dossier contient des espaces, des accents ou des caractères comme `&`, et l'ancienne version est remise en place si la copie échoue.
+- Recherche de mises à jour : elle passe par le proxy choisi dans les réglages, et l'absence de version publiée n'est plus une erreur.
+- Désinstallation sur Windows : elle retire aussi le démarrage automatique, les bibliothèques et l'enregistrement dans les navigateurs. L'assistant existe en français.
+- Port de l'extension déjà pris au lancement : l'application réessaie jusqu'à ce qu'il soit libre, au lieu de désactiver la connexion.
+- Sur ordinateur, l'application ne s'ajoute plus elle-même au démarrage : c'est un choix dans les réglages.
+- L'application installée écrit un journal, `.datload/system/log/AppLog.log`, utile en cas de problème.
+- Ligne de commande : `download show` sans numéro montre tous les téléchargements.
 - Android : les boutons d'une notification agissent sur le bon téléchargement quand il y en a plusieurs.
 - Android : les autres applications du téléphone ne peuvent plus arrêter Datload ni ses téléchargements.

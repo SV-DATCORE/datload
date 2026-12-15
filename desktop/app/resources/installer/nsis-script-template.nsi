@@ -6,6 +6,7 @@ SetCompressor /SOLID lzma
 
 
 !define APP_PUBLISHER "{{ app_publisher }}"
+!define APP_PACKAGE_NAME "{{ app_package_name }}"
 !define APP_NAME "{{ app_name }}"
 !define APP_DISPLAY_NAME "{{ app_display_name }}"
 !define APP_DATA_DIR_NAME "{{ app_data_dir_name }}"
@@ -27,7 +28,9 @@ SetCompressor /SOLID lzma
 !define ICON_FILE "{{ icon_file }}"
 
 !define REG_UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}"
-!define REG_RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run\${APP_NAME}"
+!define REG_RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
+!define REG_CHROME_HOST_KEY "Software\Google\Chrome\NativeMessagingHosts\${APP_PACKAGE_NAME}"
+!define REG_FIREFOX_HOST_KEY "Software\Mozilla\NativeMessagingHosts\${APP_PACKAGE_NAME}"
 !define REG_APP_KEY "Software\${APP_NAME}"
 !define DEEPLINK_SCHEME "{{ deeplink_scheme }}"
 
@@ -51,13 +54,6 @@ Icon "${ICON_FILE}"
   !define MUI_UNHEADERIMAGE_BITMAP "${HEADER_IMAGE}"
 !endif
 
-VIProductVersion "${APP_VERSION_WITH_BUILD}"
-VIAddVersionKey "ProductName" "${APP_DISPLAY_NAME}"
-VIAddVersionKey "FileDescription" "${APP_DISPLAY_NAME}"
-VIAddVersionKey "LegalCopyright" "${COPYRIGHT}"
-VIAddVersionKey "FileVersion" "${APP_VERSION_WITH_BUILD}"
-VIAddVersionKey "ProductVersion" "${APP_VERSION_WITH_BUILD}"
-
 Name "${APP_DISPLAY_NAME}"
 OutFile "{{ output_file }}"
 
@@ -77,7 +73,7 @@ FunctionEnd
 !define MUI_INSTFILESPAGE_NOAUTOCLOSE
 
 ; configure finish page
-!define MUI_FINISHPAGE_LINK "Open project in GitHub"
+!define MUI_FINISHPAGE_LINK "$(TEXT_OPEN_PROJECT)"
 !define MUI_FINISHPAGE_LINK_LOCATION "${SOURCE_CODE_URL}"
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION RunMainBinary
@@ -96,8 +92,36 @@ FunctionEnd
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_UNPAGE_FINISH
 
-; set language
+; set languages, Windows chooses the one of the user, or the first one
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "French"
+
+LangString TEXT_OPEN_PROJECT ${LANG_ENGLISH} "Open project in GitHub"
+LangString TEXT_OPEN_PROJECT ${LANG_FRENCH} "Ouvrir le projet sur GitHub"
+LangString TEXT_START_MENU ${LANG_ENGLISH} "Start Menu"
+LangString TEXT_START_MENU ${LANG_FRENCH} "Menu Démarrer"
+LangString TEXT_DESKTOP_SHORTCUT ${LANG_ENGLISH} "Desktop Shortcut"
+LangString TEXT_DESKTOP_SHORTCUT ${LANG_FRENCH} "Raccourci sur le Bureau"
+LangString TEXT_DEEPLINK ${LANG_ENGLISH} "Register ${DEEPLINK_SCHEME}:// Deeplink"
+LangString TEXT_DEEPLINK ${LANG_FRENCH} "Ouvrir les liens ${DEEPLINK_SCHEME}://"
+LangString TEXT_REMOVE_USER_DATA ${LANG_ENGLISH} "Remove User Data"
+LangString TEXT_REMOVE_USER_DATA ${LANG_FRENCH} "Supprimer les données de l'utilisateur"
+
+!macro versionInformation language
+    VIAddVersionKey /LANG=${language} "ProductName" "${APP_DISPLAY_NAME}"
+    VIAddVersionKey /LANG=${language} "FileDescription" "${APP_DISPLAY_NAME}"
+    VIAddVersionKey /LANG=${language} "LegalCopyright" "${COPYRIGHT}"
+    VIAddVersionKey /LANG=${language} "FileVersion" "${APP_VERSION_WITH_BUILD}"
+    VIAddVersionKey /LANG=${language} "ProductVersion" "${APP_VERSION_WITH_BUILD}"
+!macroend
+
+VIProductVersion "${APP_VERSION_WITH_BUILD}"
+!insertmacro versionInformation ${LANG_ENGLISH}
+!insertmacro versionInformation ${LANG_FRENCH}
+
+!macro deleteRootFile fileName
+    Delete "${INSTALL_DIR}\${fileName}"
+!macroend
 
 ; a macro clear files to cleanup installation folder
 !macro clearFiles
@@ -107,6 +131,10 @@ FunctionEnd
     Delete "${INSTALL_DIR}\${MAIN_BINARY_NAME}.ico"
     Delete "${INSTALL_DIR}\${CLI_BINARY_NAME}.exe"
     Delete "${INSTALL_DIR}\${NATIVE_MESSAGING_HOST_BINARY_NAME}.exe"
+    ; all the files that the installer puts next to the app, like the libraries of Windows
+    {{#each root_files}}
+    !insertmacro deleteRootFile "{{ this }}"
+    {{/each}}
     Delete "${INSTALL_DIR}\uninstall.exe"
     RmDir "${INSTALL_DIR}"
 !macroend
@@ -208,21 +236,21 @@ Section "${APP_DISPLAY_NAME}"
     WriteRegStr SHCTX "${REG_APP_KEY}" "Version" "${APP_VERSION}"
 SectionEnd
 
-Section "Start Menu"
+Section "$(TEXT_START_MENU)"
     !insertmacro CreateStartMenu
 SectionEnd
 
-Section "Desktop Shortcut"
+Section "$(TEXT_DESKTOP_SHORTCUT)"
     !insertmacro CreateDesktopShortcut
 SectionEnd
 
-Section "Register ${DEEPLINK_SCHEME}:// Deeplink"
+Section "$(TEXT_DEEPLINK)"
     WriteRegStr SHCTX "Software\Classes\${DEEPLINK_SCHEME}" "" "URL:${APP_DISPLAY_NAME}"
     WriteRegStr SHCTX "Software\Classes\${DEEPLINK_SCHEME}" "URL Protocol" ""
     WriteRegStr SHCTX "Software\Classes\${DEEPLINK_SCHEME}\shell\open\command" "" "$\"${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe$\" $\"%1$\""
 SectionEnd
 
-Section /o "un.Remove User Data"
+Section /o "un.$(TEXT_REMOVE_USER_DATA)"
     !insertmacro RemoveUserData
 SectionEnd
 
@@ -240,5 +268,9 @@ Section "Uninstall"
     DeleteRegKey SHCTX "Software\Classes\${DEEPLINK_SCHEME}"
 
     ; remove auto start on boot registry
-    DeleteRegValue SHCTX "${REG_RUN_KEY}" "${APP_NAME}"
+    DeleteRegValue SHCTX "${REG_RUN_KEY}" "${APP_DISPLAY_NAME}"
+
+    ; the app registers itself in the browsers when it starts
+    DeleteRegKey SHCTX "${REG_CHROME_HOST_KEY}"
+    DeleteRegKey SHCTX "${REG_FIREFOX_HOST_KEY}"
 SectionEnd

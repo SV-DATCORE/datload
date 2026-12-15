@@ -58,11 +58,16 @@ class DefaultAppIPCServiceImpl : IDefaultAppIPCService, KoinComponent {
     override suspend fun showDownload(ids: List<Long>): List<ShowDownloadIPC> {
         awaitAppBoot()
 
-        return ids.mapNotNull {
-            runCatching {
-                downloadSystem.getDownloadItemById(it)
-            }.getOrNull()
-        }.map {
+        val downloads = if (ids.isEmpty()) {
+            downloadSystem.getDownloadItemsBy { true }.sortedBy { it.id }
+        } else {
+            ids.mapNotNull {
+                runCatching {
+                    downloadSystem.getDownloadItemById(it)
+                }.getOrNull()
+            }
+        }
+        return downloads.map {
             ShowDownloadIPC(
                 name = it.name,
                 folder = it.folder,
@@ -80,6 +85,7 @@ class DefaultAppIPCServiceImpl : IDefaultAppIPCService, KoinComponent {
             downloadSystem.downloadMonitor.downloadListFlow.collect { downloads ->
                 val byId = downloads.associateBy { it.id }
                 val toBeSend = ids
+                    .ifEmpty { byId.keys.sorted() }
                     .mapNotNull(byId::get)
                     .map {
                         ShowDownloadIPC(

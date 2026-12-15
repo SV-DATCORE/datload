@@ -3,7 +3,6 @@ package com.svdatcore.datload.desktop.repository
 import com.svdatcore.datload.shared.util.DownloadSystem
 import com.svdatcore.core.downloader.DownloadSettings
 import com.svdatcore.datload.integration.Integration
-import com.svdatcore.datload.integration.IntegrationResult
 import com.svdatcore.datload.integration.IntegrationSettings
 import com.svdatcore.datload.shared.IApplicationBackgroundTracker
 import com.svdatcore.datload.shared.repository.BaseAppRepository
@@ -66,11 +65,5 @@ class AppRepository(
                     integration.disable()
                 }
             }.launchIn(scope)
-        integration.integrationStatus.onEach { result ->
-            //if there is an error in connection disable integration
-            if (result is IntegrationResult.Fail) {
-                apiEnabled.update { false }
-            }
-        }.launchIn(scope)
     }
 }

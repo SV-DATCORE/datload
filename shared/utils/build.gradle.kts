@@ -37,5 +37,15 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.androidx.core.ktx)
         }
+        getByName("desktopTest") {
+            dependencies {
+                implementation(libs.kotest.runner)
+                implementation(libs.kotest.assertions)
+            }
+        }
     }
+}
+
+tasks.named<Test>("desktopTest") {
+    useJUnitPlatform()
 }

@@ -1,5 +1,6 @@
 package com.svdatcore.datload.desktop.utils
 
+import co.touchlab.kermit.Severity
 import com.svdatcore.datload.desktop.AppArguments
 import com.svdatcore.datload.desktop.NativeExtractor
 import com.svdatcore.datload.shared.util.schemakt.initializeForDatload
@@ -43,18 +44,17 @@ object EntrypointInitializer {
                 cacheDir = AppInfo.definedPaths.systemDir.toFile(),
             )
 
+            val isInDebugMode = AppInfo.isInDebugMode()
+            val logFileName = when (entryType) {
+                // the user can send it when something goes wrong
+                EntryType.GUI -> "AppLog.log"
+                EntryType.CLI -> "CliLog.log".takeIf { isInDebugMode }
+                EntryType.NativeMessaging -> "NativeMessaging.log".takeIf { isInDebugMode }
+            }
             AppLogger.init(
                 writeToConsole = false,
-                logFilePath = AppInfo.definedPaths.logDir
-                    .let {
-                        it / when (entryType) {
-                            EntryType.GUI -> "AppLog.log"
-                            EntryType.CLI -> "CliLog.log"
-                            EntryType.NativeMessaging -> "NativeMessaging.log"
-                        }
-                    }.takeIf {
-                        AppInfo.isInDebugMode()
-                    },
+                logFilePath = logFileName?.let { AppInfo.definedPaths.logDir / it },
+                minSeverity = if (isInDebugMode) Severity.Verbose else Severity.Info,
             )
             Schema.initializeForDatload()
         }

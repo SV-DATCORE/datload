@@ -37,16 +37,18 @@ class GithubApi(
         ignoreUnknownKeys = true
     }
 
-    suspend fun getLatestReleases(): Release {
+    /** @return null when the project has no release yet */
+    suspend fun getLatestReleases(): Release? {
         val response = client.newCall(
             Request.Builder()
                 .url("https://api.github.com/repos/${owner}/${repo}/releases/latest")
                 .build()
         ).await()
         response.use {
-            if (!response.isSuccessful) {
-                error(response.message)
+            if (response.code == HTTP_NOT_FOUND) {
+                return null
             }
+            check(response.isSuccessful) { "GitHub can't give the latest release: HTTP ${response.code}" }
             val release = json.decodeFromString<Release>(
                 requireNotNull(response.body) {
                     "response.body is null"
@@ -54,5 +56,9 @@ class GithubApi(
             )
             return release
         }
+    }
+
+    private companion object {
+        const val HTTP_NOT_FOUND = 404
     }
 }
