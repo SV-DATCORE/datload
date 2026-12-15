@@ -19,6 +19,7 @@
 - Vidéos en streaming (HLS) : un segment refusé par le serveur est retenté puis signalé, au lieu de laisser le téléchargement bloqué.
 - Les cookies d'un site ne suivent plus une redirection vers un autre site pendant un téléchargement.
 - Un site web ouvert dans le navigateur ne peut plus envoyer de téléchargement à l'application ni la commander : seuls l'extension Datload et les programmes de l'ordinateur y ont accès.
+- Extension : quand « Envoyer les cookies » est désactivé, la capture automatique des liens ne les transmet plus à l'application.
 - Un lien `datload://` montre toujours la fenêtre d'ajout, même s'il demande un téléchargement silencieux.
 - Mise à jour automatique : le fichier téléchargé est comparé à l'empreinte publiée par GitHub, et refusé s'il ne correspond pas.
 - Android : les boutons d'une notification agissent sur le bon téléchargement quand il y en a plusieurs.

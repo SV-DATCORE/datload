@@ -27,7 +27,9 @@ export async function sendToApp(
         options.silentAdd = true
         options.silentStart = config.silentStartDownload
     }
-    const response = !!await backend.addDownload(data, options, extraInfo)
+    // every download goes through here: automatic capture copies the headers of the browser's own request
+    const items = config.sendHeaders ? data : data.map(item => ({...item, headers: null}))
+    const response = !!await backend.addDownload(items, options, extraInfo)
     if (response && config.silentAddDownload && data.length == 1) {
         run(() => {
             try {

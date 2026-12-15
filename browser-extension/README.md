@@ -4,7 +4,7 @@
   <p>Envoie les vidéos, liens et fichiers de votre navigateur à l'application Datload.</p>
 </div>
 
-Une seule extension pour Chrome, Edge, Opera, Brave et Vivaldi (version 120 ou plus), et une version pour Firefox (115 ou plus).
+Une seule extension pour Chrome, Edge, Opera, Brave et Vivaldi (version 120 ou plus), et une version pour Firefox (140 ou plus).
 L'application Datload doit être ouverte sur le même ordinateur.
 
 ## Fonctions
@@ -61,7 +61,7 @@ Téléchargez seulement les vidéos que vous avez le droit d'enregistrer.
 
 ## Données
 
-L'extension n'envoie rien à SV DATCORE ni à un service tiers. Elle transmet à l'application, sur votre ordinateur, l'adresse de la vidéo et les en-têtes de votre navigateur (cookies, page d'origine), dont certains sites ont besoin pour autoriser le téléchargement. L'envoi des en-têtes se coupe dans les réglages.
+L'extension n'envoie rien à SV DATCORE ni à un service tiers. Elle transmet à l'application, sur votre ordinateur, l'adresse de la vidéo et les en-têtes de votre navigateur (cookies, page d'origine), dont certains sites ont besoin pour autoriser le téléchargement. L'envoi des en-têtes se coupe dans les réglages. Détails : [politique de confidentialité](PRIVACY.md).
 
 ## Développer
 
@@ -80,9 +80,15 @@ L'extension n'envoie rien à SV DATCORE ni à un service tiers. Elle transmet à
 | Chrome Web Store, Microsoft Edge Add-ons, Opera Add-ons | `datload-chrome-edge-store.zip` |
 | Firefox Add-ons | `datload-firefox.zip` |
 
-Chrome Web Store et Edge Add-ons donnent chacun leur propre identifiant à l'extension.
-Après la publication, ajoutez-le à `INTEGRATION_CHROME_EXTENSION_ORIGINS` et mettez les vrais liens dans `INTEGRATION_CHROME_LINK` et `INTEGRATION_FIREFOX_LINK`
-(fichier `shared/app/build.gradle.kts`), puis publiez une nouvelle version de l'application : sans cela, Datload refuse les téléchargements de l'extension installée depuis ces magasins.
+Chrome Web Store et Edge Add-ons donnent chacun leur propre identifiant à l'extension. Dans Chrome Web Store, il est visible dès l'envoi du paquet en brouillon, avant l'examen. L'ordre à suivre :
+
+1. Envoyez le paquet en brouillon et relevez l'identifiant.
+2. Ajoutez-le à `INTEGRATION_CHROME_EXTENSION_ORIGINS` (fichier `shared/app/build.gradle.kts`) : sans cela, Datload refuse les téléchargements de l'extension installée depuis ce magasin.
+3. Publiez l'application, puis envoyez l'extension en examen.
+4. Une fois l'extension acceptée, mettez les vrais liens dans `INTEGRATION_CHROME_LINK` et `INTEGRATION_FIREFOX_LINK` (même fichier).
+
+L'identifiant de la version Firefox est fixé dans son manifeste : rien à ajouter.
+Quand un magasin demande une politique de confidentialité, donnez l'adresse de [PRIVACY.md](PRIVACY.md) sur GitHub.
 
 ## Licence
 

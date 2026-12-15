@@ -53,6 +53,12 @@ describe("manifests", () => {
         expect(manifest.manifest_version).toBe(2)
         expect(manifest.browser_specific_settings.gecko.id).toBe(FIREFOX_EXTENSION_ID)
     })
+    it("declares to Firefox the data given to the app, with a version that shows it at installation", async () => {
+        const {gecko} = (await loadManifest("firefox")).browser_specific_settings
+        // links are "browsing activity", cookies and headers are "website content"
+        expect(gecko.data_collection_permissions).toEqual({required: ["browsingActivity", "websiteContent"]})
+        expect(parseInt(gecko.strict_min_version)).toBeGreaterThanOrEqual(140)
+    })
     it("runs the video button in embedded players too", async () => {
         const manifest = await loadManifest("chrome")
         const overlay = manifest.content_scripts!.find((s: any) => s.js[0].includes("VideoOverlay"))

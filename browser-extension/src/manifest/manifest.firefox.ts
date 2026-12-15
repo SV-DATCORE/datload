@@ -21,7 +21,13 @@ export function getManifestForFirefox(): ManifestV2 {
         browser_specific_settings: {
             gecko: {
                 id: FIREFOX_EXTENSION_ID,
-                strict_min_version: "115.0",
+                // first version that shows data_collection_permissions when the extension is installed
+                strict_min_version: "140.0",
+                // required by Firefox Add-ons, even when the data only goes to an app on the same computer
+                data_collection_permissions: {
+                    // addresses of the files, and cookies and headers of their website
+                    required: ["browsingActivity", "websiteContent"],
+                },
             }
         },
         browser_action: getBrowserActionInfo(),
