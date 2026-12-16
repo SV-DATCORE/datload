@@ -91,10 +91,11 @@ val browserIntegrations = MenuItem.SubMenu(
                 title = browserExtension.type.getName().asStringSource(),
                 icon = browserExtension.type.getIcon(),
                 onClick = {
-                    val browser = Browser.getBrowserByType(browserExtension.type)
-                    val success = browser?.openLink(browserExtension.url) == true
-                    if (!success) {
-                        URLOpener.openUrl(browserExtension.url)
+                    val storePage = browserExtension.url
+                    if (storePage == null) {
+                        appComponent.openBrowserExtensionGuide()
+                    } else if (Browser.getBrowserByType(browserExtension.type)?.openLink(storePage) != true) {
+                        URLOpener.openUrl(storePage)
                     }
                 }
             )

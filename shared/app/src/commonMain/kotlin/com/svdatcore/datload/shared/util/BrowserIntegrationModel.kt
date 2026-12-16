@@ -31,5 +31,6 @@ fun BrowserType.getIcon(): IconSource {
 @Immutable
 data class BrowserIntegrationModel(
     val type: BrowserType,
-    val url:String,
+    /** Page of the extension in the store of the browser, or null when it has to be added by hand. */
+    val url: String?,
 )

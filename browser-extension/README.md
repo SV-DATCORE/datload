@@ -19,7 +19,10 @@ L'application Datload doit être ouverte sur le même ordinateur.
 
 ## Installer
 
-Fabriquez d'abord les paquets (il faut [Node.js](https://nodejs.org) 20 ou plus) :
+L'application Datload pour ordinateur contient l'extension pour Chrome, Edge, Opera, Brave et Vivaldi. Elle la range dans `.datload/browser-extension`, dans votre dossier personnel, et ouvre un guide au premier lancement. Pour le revoir : menu « Outils », « Télécharger l'extension du navigateur ».
+Ensuite, l'extension suit les mises à jour de l'application : elle se recharge toute seule, en moins d'une minute. Rechargez les pages déjà ouvertes pour y retrouver le bouton.
+
+Pour fabriquer l'extension vous-même, il faut [Node.js](https://nodejs.org) 20 ou plus :
 
 ```bash
 npm ci
@@ -29,11 +32,11 @@ npm run pack
 ### Chrome, Edge, Opera, Brave, Vivaldi
 
 1. Ouvrez la page des extensions : `chrome://extensions`, ou `edge://extensions` dans Edge.
-2. Activez le **Mode développeur**.
+2. Activez le **Mode développeur** et laissez-le activé : sans lui, le navigateur désactive l'extension.
 3. Cliquez sur **Charger l'extension non empaquetée** et choisissez le dossier `browser-extension/dist/chrome`.
 
 Ne supprimez pas ce dossier : le navigateur s'en sert à chaque démarrage.
-Après une nouvelle fabrication, cliquez sur le bouton de rechargement de l'extension, puis rechargez les pages ouvertes.
+Après une nouvelle fabrication, l'extension se recharge toute seule. Avec `npm run watch:chrome`, utilisez le bouton de rechargement du navigateur.
 
 ### Firefox
 
@@ -74,6 +77,7 @@ L'extension n'envoie rien à SV DATCORE ni à un service tiers. Elle transmet à
 | `npm test` / `npm run test:coverage` | Tests unitaires, couverture |
 | `npm run typecheck` | Vérification des types |
 | `npm run test:e2e` | Essais dans Chrome et Edge installés (il faut aussi `ffmpeg`) |
+| `npm run test:e2e:update` | Essai du rechargement automatique dans Chrome et Edge installés |
 | `npm run lint:firefox` | Contrôle de Mozilla sur `dist/firefox` |
 
 ## Publier
@@ -86,9 +90,12 @@ L'extension n'envoie rien à SV DATCORE ni à un service tiers. Elle transmet à
 Chrome Web Store et Edge Add-ons donnent chacun leur propre identifiant à l'extension. Dans Chrome Web Store, il est visible dès l'envoi du paquet en brouillon, avant l'examen. L'ordre à suivre :
 
 1. Envoyez le paquet en brouillon et relevez l'identifiant.
-2. Ajoutez-le à `INTEGRATION_CHROME_EXTENSION_ORIGINS` (fichier `shared/app/build.gradle.kts`) : sans cela, Datload refuse les téléchargements de l'extension installée depuis ce magasin.
+2. Mettez-le dans `BROWSER_EXTENSION.CHROME_STORE_ID` ou `BROWSER_EXTENSION.EDGE_STORE_ID` (fichier `gradle.properties`, à la racine) : sans cela, Datload refuse les téléchargements de l'extension installée depuis ce magasin.
 3. Publiez l'application, puis envoyez l'extension en examen.
-4. Une fois l'extension acceptée, mettez les vrais liens dans `INTEGRATION_CHROME_LINK` et `INTEGRATION_FIREFOX_LINK` (même fichier).
+4. Une fois l'extension acceptée, passez `BROWSER_EXTENSION.CHROME_STORE_PUBLISHED` ou `BROWSER_EXTENSION.EDGE_STORE_PUBLISHED` à `true`, puis publiez l'application. L'installateur Windows ajoute alors l'extension à Chrome et Edge, qui demandent une confirmation, et le menu ouvre la page du magasin. Edge accepte aussi l'extension de Chrome Web Store.
+5. Pour Firefox, mettez le vrai lien dans `INTEGRATION_FIREFOX_LINK` (fichier `shared/app/build.gradle.kts`).
+
+À régler avant l'étape 4 : l'extension ajoutée à la main et celle d'un magasin n'ont pas le même identifiant. Une personne qui a les deux voit deux boutons sur chaque vidéo, tant qu'elle n'en retire pas une.
 
 L'identifiant de la version Firefox est fixé dans son manifeste : rien à ajouter.
 Quand un magasin demande une politique de confidentialité, donnez l'adresse de [PRIVACY.md](PRIVACY.md) sur GitHub.

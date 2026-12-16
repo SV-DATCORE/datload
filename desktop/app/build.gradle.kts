@@ -1,3 +1,4 @@
+import buildlogic.BrowserExtensionStores
 import buildlogic.CiUtils
 import buildlogic.versioning.*
 import com.mikepenz.aboutlibraries.plugin.DuplicateMode
@@ -106,8 +107,50 @@ aboutLibraries {
 
 val isAOTEnabled = false
 
+// ======= the browser extension comes with the app, see BrowserExtensionFiles.kt
+val extensionStores = BrowserExtensionStores(providers)
+val browserExtensionDir: Directory = rootProject.layout.projectDirectory.dir("browser-extension")
+val npmExecutable = if (Platform.isWindows()) "npm.cmd" else "npm"
+
+val installBrowserExtensionDependencies = tasks.register<Exec>("installBrowserExtensionDependencies") {
+    val wantedDependencies = browserExtensionDir.file("package-lock.json").asFile
+    // npm writes it at the end of an installation
+    val installedDependencies = browserExtensionDir.file("node_modules/.package-lock.json").asFile
+    onlyIf("the dependencies are not up to date") {
+        installedDependencies.lastModified() < wantedDependencies.lastModified()
+    }
+    workingDir(browserExtensionDir)
+    commandLine(npmExecutable, "ci")
+}
+val buildBrowserExtension = tasks.register<Exec>("buildBrowserExtension") {
+    description = "Builds the extension for Chrome, Edge, Opera, Brave and Vivaldi"
+    dependsOn(installBrowserExtensionDependencies)
+    // not browser-extension/dist: developers load the extension from there
+    val output = layout.buildDirectory.dir("browser-extension/unpacked")
+    inputs.files(
+        browserExtensionDir.asFileTree.matching {
+            include(
+                "src/**", "public/**", "scripts/buildId.ts", "LICENSE", "NOTICE",
+                "package.json", "package-lock.json", "tsconfig.json", "*.config.ts", "*.config.js",
+            )
+        }
+    ).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(output)
+    workingDir(browserExtensionDir)
+    environment("EXTENSION_OUT_DIR", output.get().asFile.absolutePath)
+    commandLine(npmExecutable, "run", "build:chrome")
+}
+val packBrowserExtension = tasks.register<Zip>("packBrowserExtension") {
+    from(buildBrowserExtension)
+    destinationDirectory.set(layout.buildDirectory.dir("browser-extension"))
+    archiveFileName.set("browser-extension.zip")
+}
+
 tasks.processResources {
     from(tasks.named("exportLibraryDefinitions"))
+    from(packBrowserExtension) {
+        into("browser-extension")
+    }
 }
 
 val cliBinaryName = "${getAppName()}Cli"
@@ -224,6 +267,8 @@ installerPlugin {
             "app_version_with_build" to "${getAppVersionStringForPackaging(TargetFormat.Exe)}.0",
             "source_code_url" to "https://github.com/SV-DATCORE/datload",
             "project_website" to "svdatcore.com",
+            "chrome_store_id" to extensionStores.chrome.publishedId,
+            "edge_store_id" to extensionStores.edge.publishedId,
             "copyright" to "© 2026 SV DATCORE",
             "header_image_file" to project.file("resources/installer/datload-header-image.bmp"),
             "sidebar_image_file" to project.file("resources/installer/datload-sidebar-image.bmp")

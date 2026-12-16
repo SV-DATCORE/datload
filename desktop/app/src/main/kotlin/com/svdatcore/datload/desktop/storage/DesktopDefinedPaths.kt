@@ -20,4 +20,8 @@ class DesktopDefinedPaths(
 
     // yt-dlp, ffmpeg and Deno, installed when the user asks for them
     val youtubeToolsDir: Path = systemDir.resolve("youtube-tools")
+
+    // browsers load the extension from here: they lose it when this path changes
+    val browserExtensionDir: Path = dataDir.resolve("browser-extension")
+    val browserExtensionGuideShownFile: Path = systemDir.resolve("browser-extension-guide-shown")
 }

@@ -1,6 +1,7 @@
 package com.svdatcore.datload.desktop
 
 import com.svdatcore.datload.UpdateManager
+import com.svdatcore.datload.desktop.browserextension.BrowserExtension
 import com.svdatcore.datload.desktop.pages.addDownload.multiple.DesktopAddMultiDownloadComponent
 import com.svdatcore.datload.desktop.pages.addDownload.single.DesktopAddSingleDownloadComponent
 import com.svdatcore.datload.desktop.pages.batchdownload.DesktopBatchDownloadComponent
@@ -122,6 +123,7 @@ class AppComponent(
     private val perHostSettingsManager: PerHostSettingsManager by inject()
     val iconFromUriResolver: IIconResolver by inject()
     val updaterManager: UpdateManager by inject()
+    val browserExtension: BrowserExtension by inject()
     val extraDownloadSettingStorage: ExtraDownloadSettingsStorage<DesktopExtraDownloadItemSettings> by inject()
     val useSystemTray = appSettings.useSystemTray
     val json: Json by inject()
@@ -133,6 +135,9 @@ class AppComponent(
                 } else {
                     showHome.activate(HomePageConfig())
                 }
+            }
+            if (browserExtension.takeGuideOffer()) {
+                openBrowserExtensionGuide()
             }
         }
     }
@@ -1066,6 +1071,14 @@ class AppComponent(
         showAboutPage.update { false }
     }
 
+    fun openBrowserExtensionGuide() {
+        showBrowserExtensionGuide.value = true
+    }
+
+    fun closeBrowserExtensionGuide() {
+        showBrowserExtensionGuide.value = false
+    }
+
     override fun openOpenSourceLibrariesPage() {
         showOpenSourceLibraries.update { true }
     }
@@ -1299,6 +1312,7 @@ class AppComponent(
 
 
     val showAboutPage = MutableStateFlow(false)
+    val showBrowserExtensionGuide = MutableStateFlow(false)
     val showOpenSourceLibraries = MutableStateFlow(false)
     val showTranslators = MutableStateFlow(false)
     val theme = appRepository.theme

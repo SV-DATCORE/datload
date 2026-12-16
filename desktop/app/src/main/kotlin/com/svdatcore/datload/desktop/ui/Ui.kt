@@ -16,6 +16,7 @@ import com.svdatcore.datload.desktop.actions.useSpeedLimiterAction
 import com.svdatcore.datload.desktop.pages.about.ShowAboutDialog
 import com.svdatcore.datload.desktop.pages.addDownload.ShowAddDownloadDialogs
 import com.svdatcore.datload.desktop.pages.batchdownload.BatchDownloadWindow
+import com.svdatcore.datload.desktop.pages.browserextension.ShowBrowserExtensionGuide
 import com.svdatcore.datload.desktop.pages.category.ShowCategoryDialogs
 import com.svdatcore.datload.desktop.pages.checksum.FileChecksumWindow
 import com.svdatcore.datload.desktop.pages.confirmexit.ConfirmExit
@@ -126,6 +127,7 @@ object Ui : KoinComponent {
                 FileChecksumWindow(appComponent)
                 ShowUpdaterDialog(appComponent.updater)
                 ShowAboutDialog(appComponent)
+                ShowBrowserExtensionGuide(appComponent)
                 NewQueueDialog(appComponent)
                 ShowMessageDialogs(appComponent)
                 ShowOpenSourceLibraries(appComponent)

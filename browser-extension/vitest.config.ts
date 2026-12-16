@@ -9,7 +9,7 @@ export default defineConfig({
     },
     test: {
         environment: "jsdom",
-        env: {EXTENSION_TARGET: "chrome"},
+        env: {EXTENSION_TARGET: "chrome", EXTENSION_BUILD_ID: "test-build"},
         include: ["tests/**/*.test.ts"],
         setupFiles: ["tests/setup.ts"],
         coverage: {
@@ -18,6 +18,7 @@ export default defineConfig({
             include: [
                 "src/overlay/**",
                 "src/background/overlay/**",
+                "src/background/update/**",
                 "src/manifest/**",
                 "src/media/**",
                 "src/utils/FileNameUtils.ts",

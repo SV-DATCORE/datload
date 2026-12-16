@@ -5,6 +5,9 @@ import com.svdatcore.datload.shared.util.BaseConstants
 import com.svdatcore.datload.shared.util.BrowserIntegrationModel
 import com.svdatcore.datload.shared.util.BrowserType
 
+// Edge and Opera accept the extensions of this store too
+private val chromeStoreLink: String? = BuildConfig.INTEGRATION_CHROME_LINK.ifEmpty { null }
+
 object SharedConstants : BaseConstants {
     override val appName: String = BuildConfig.APP_NAME
     override val appDisplayName: String = BuildConfig.APP_DISPLAY_NAME
@@ -21,13 +24,13 @@ object SharedConstants : BaseConstants {
             BrowserType.Firefox, BuildConfig.INTEGRATION_FIREFOX_LINK
         ),
         BrowserIntegrationModel(
-            BrowserType.Chrome, BuildConfig.INTEGRATION_CHROME_LINK
+            BrowserType.Chrome, chromeStoreLink
         ),
         BrowserIntegrationModel(
-            BrowserType.Edge, BuildConfig.INTEGRATION_CHROME_LINK
+            BrowserType.Edge, BuildConfig.INTEGRATION_EDGE_LINK.ifEmpty { null } ?: chromeStoreLink
         ),
         BrowserIntegrationModel(
-            BrowserType.Opera, BuildConfig.INTEGRATION_CHROME_LINK
+            BrowserType.Opera, chromeStoreLink
         ),
     )
     override val telegramChannelUrl: String = BuildConfig.TELEGRAM_CHANNEL

@@ -32,6 +32,15 @@ SetCompressor /SOLID lzma
 !define REG_CHROME_HOST_KEY "Software\Google\Chrome\NativeMessagingHosts\${APP_PACKAGE_NAME}"
 !define REG_FIREFOX_HOST_KEY "Software\Mozilla\NativeMessagingHosts\${APP_PACKAGE_NAME}"
 !define REG_APP_KEY "Software\${APP_NAME}"
+; browsers offer the extensions listed here to the user, only when they come from a store
+!define CHROME_STORE_ID "{{ chrome_store_id }}"
+!define EDGE_STORE_ID "{{ edge_store_id }}"
+!define CHROME_STORE_UPDATE_URL "https://clients2.google.com/service/update2/crx"
+!define EDGE_STORE_UPDATE_URL "https://edge.microsoft.com/extensionwebstorebase/v1/crx"
+!define REG_CHROME_EXTENSIONS_KEY "Software\Google\Chrome\Extensions"
+!define REG_EDGE_EXTENSIONS_KEY "Software\Microsoft\Edge\Extensions"
+!define BROWSER_EXTENSION_DIR_NAME "browser-extension"
+!define REG_BROWSER_EXTENSION_VALUE "BrowserExtension"
 !define DEEPLINK_SCHEME "{{ deeplink_scheme }}"
 
 ; icon for this installer!
@@ -104,6 +113,8 @@ LangString TEXT_DESKTOP_SHORTCUT ${LANG_ENGLISH} "Desktop Shortcut"
 LangString TEXT_DESKTOP_SHORTCUT ${LANG_FRENCH} "Raccourci sur le Bureau"
 LangString TEXT_DEEPLINK ${LANG_ENGLISH} "Open ${DEEPLINK_SCHEME}:// links"
 LangString TEXT_DEEPLINK ${LANG_FRENCH} "Ouvrir les liens ${DEEPLINK_SCHEME}://"
+LangString TEXT_BROWSER_EXTENSION ${LANG_ENGLISH} "Browser extension (Chrome, Edge)"
+LangString TEXT_BROWSER_EXTENSION ${LANG_FRENCH} "Extension de navigateur (Chrome, Edge)"
 LangString TEXT_UNINSTALL ${LANG_ENGLISH} "Uninstall ${APP_DISPLAY_NAME}"
 LangString TEXT_UNINSTALL ${LANG_FRENCH} "Désinstaller ${APP_DISPLAY_NAME}"
 LangString TEXT_REMOVE_USER_DATA ${LANG_ENGLISH} "Remove my data"
@@ -187,6 +198,35 @@ FunctionEnd
 	RmDir /r "$SMPROGRAMS\${APP_DISPLAY_NAME}"
 !macroend
 
+!macro AddBrowserExtension
+    !if "${CHROME_STORE_ID}" != ""
+        WriteRegStr SHCTX "${REG_CHROME_EXTENSIONS_KEY}\${CHROME_STORE_ID}" "update_url" "${CHROME_STORE_UPDATE_URL}"
+    !endif
+    ; Edge accepts the extensions of both stores
+    !if "${EDGE_STORE_ID}" != ""
+        WriteRegStr SHCTX "${REG_EDGE_EXTENSIONS_KEY}\${EDGE_STORE_ID}" "update_url" "${EDGE_STORE_UPDATE_URL}"
+        ; an older version of the installer may have added the one of the other store
+        !if "${CHROME_STORE_ID}" != ""
+            DeleteRegKey SHCTX "${REG_EDGE_EXTENSIONS_KEY}\${CHROME_STORE_ID}"
+        !endif
+    !else if "${CHROME_STORE_ID}" != ""
+        WriteRegStr SHCTX "${REG_EDGE_EXTENSIONS_KEY}\${CHROME_STORE_ID}" "update_url" "${CHROME_STORE_UPDATE_URL}"
+    !endif
+!macroend
+
+!macro RemoveBrowserExtension
+    !if "${CHROME_STORE_ID}" != ""
+        DeleteRegKey SHCTX "${REG_CHROME_EXTENSIONS_KEY}\${CHROME_STORE_ID}"
+        DeleteRegKey SHCTX "${REG_EDGE_EXTENSIONS_KEY}\${CHROME_STORE_ID}"
+    !endif
+    !if "${EDGE_STORE_ID}" != ""
+        DeleteRegKey SHCTX "${REG_EDGE_EXTENSIONS_KEY}\${EDGE_STORE_ID}"
+    !endif
+    ; the app puts the extension there for the users who add it by hand, it is of no use without the app
+    RmDir /r "$PROFILE\${APP_DATA_DIR_NAME}\${BROWSER_EXTENSION_DIR_NAME}"
+    RmDir /r "${INSTALL_DIR}\${APP_DATA_DIR_NAME}\${BROWSER_EXTENSION_DIR_NAME}"
+!macroend
+
 !macro RemoveUserData
 	RMDir /r "$PROFILE\${APP_DATA_DIR_NAME}"
 	RmDir /r "${INSTALL_DIR}\${APP_DATA_DIR_NAME}"
@@ -252,6 +292,25 @@ Section "$(TEXT_DEEPLINK)"
     WriteRegStr SHCTX "Software\Classes\${DEEPLINK_SCHEME}\shell\open\command" "" "$\"${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe$\" $\"%1$\""
 SectionEnd
 
+!if "${CHROME_STORE_ID}${EDGE_STORE_ID}" != ""
+; updates are silent and run every section: they must not add what the user has unticked
+Section "-RememberBrowserExtension"
+    ${IfNot} ${Silent}
+        WriteRegStr SHCTX "${REG_APP_KEY}" "${REG_BROWSER_EXTENSION_VALUE}" "0"
+    ${EndIf}
+SectionEnd
+
+Section "$(TEXT_BROWSER_EXTENSION)"
+    ${IfNot} ${Silent}
+        WriteRegStr SHCTX "${REG_APP_KEY}" "${REG_BROWSER_EXTENSION_VALUE}" "1"
+    ${EndIf}
+    ReadRegStr $0 SHCTX "${REG_APP_KEY}" "${REG_BROWSER_EXTENSION_VALUE}"
+    ${If} $0 != "0"
+        !insertmacro AddBrowserExtension
+    ${EndIf}
+SectionEnd
+!endif
+
 Section /o "un.$(TEXT_REMOVE_USER_DATA)"
     !insertmacro RemoveUserData
 SectionEnd
@@ -264,6 +323,7 @@ Section "un.$(TEXT_UNINSTALL)"
 
     !insertmacro RemoveStartMenu
     !insertmacro RemoveDesktopShortCut
+    !insertmacro RemoveBrowserExtension
 
     DeleteRegKey SHCTX "${REG_UNINSTALL_KEY}"
     DeleteRegKey SHCTX "${REG_APP_KEY}"

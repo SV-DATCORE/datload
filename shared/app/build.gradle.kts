@@ -1,3 +1,4 @@
+import buildlogic.BrowserExtensionStores
 import buildlogic.createCompileSdkVersion
 import buildlogic.versioning.getAppDataDirName
 import buildlogic.versioning.getAppName
@@ -161,10 +162,22 @@ buildConfig {
             "https://svdatcore.com"
         }
     )
+    // pages of the browser extension in the stores, empty until it is published
+    val extensionStores = BrowserExtensionStores(providers)
     buildConfigField(
         "INTEGRATION_CHROME_LINK",
         provider {
-            "https://svdatcore.com"
+            extensionStores.chrome.publishedId.let { id ->
+                if (id.isEmpty()) "" else "https://chromewebstore.google.com/detail/$id"
+            }
+        }
+    )
+    buildConfigField(
+        "INTEGRATION_EDGE_LINK",
+        provider {
+            extensionStores.edge.publishedId.let { id ->
+                if (id.isEmpty()) "" else "https://microsoftedge.microsoft.com/addons/detail/$id"
+            }
         }
     )
     buildConfigField(
@@ -181,13 +194,14 @@ buildConfig {
     )
     // Extensions that may talk to the app (Chrome, Edge, Opera, Brave, Vivaldi): any other one is refused.
     // The first one is browser-extension/ installed by hand, see ExtensionIdentity.ts.
-    // Chrome Web Store and Edge Add-ons give their own ids: add them here after publishing.
+    // Chrome Web Store and Edge Add-ons give their own ids, they come from gradle.properties.
     buildConfigField(
         "INTEGRATION_CHROME_EXTENSION_ORIGINS",
         provider {
-            listOf(
-                "chrome-extension://olldjghhmikjjinkpcfbdhfoneocclhh/",
-            )
+            listOf("chrome-extension://olldjghhmikjjinkpcfbdhfoneocclhh/") +
+                    listOf(extensionStores.chrome.id, extensionStores.edge.id)
+                        .filter { it.isNotEmpty() }
+                        .map { "chrome-extension://$it/" }
         }
     )
     buildConfigField(

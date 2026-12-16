@@ -27,6 +27,8 @@ import com.svdatcore.datload.desktop.storage.*
 import com.svdatcore.datload.shared.util.ui.icon.MyIcons
 import com.svdatcore.datload.shared.util.ui.theme.ISystemThemeDetector
 import com.svdatcore.datload.desktop.utils.*
+import com.svdatcore.datload.desktop.browserextension.BrowserExtension
+import com.svdatcore.datload.desktop.browserextension.BrowserExtensionFiles
 import com.svdatcore.datload.desktop.nativemessaging.NativeMessaging
 import com.svdatcore.datload.desktop.utils.proxy.AutoConfigurableProxyProviderForDesktop
 import com.svdatcore.datload.desktop.youtube.download.YouTubeDownloader
@@ -499,6 +501,15 @@ val nativeMessagingModule = module {
         NativeMessaging.getDefault(get())
     }
 }
+val browserExtensionModule = module {
+    single {
+        BrowserExtension(
+            files = BrowserExtensionFiles.packagedWithTheApp(AppInfo.definedPaths.browserExtensionDir.toFile()),
+            integrations = SharedConstants.browserIntegrations,
+            guideShownFile = AppInfo.definedPaths.browserExtensionGuideShownFile.toFile(),
+        )
+    }
+}
 
 val appModule = module {
     includes(downloaderModule)
@@ -510,6 +521,7 @@ val appModule = module {
     includes(updaterModule)
     includes(startUpModule)
     includes(nativeMessagingModule)
+    includes(browserExtensionModule)
 //    single {
 //        NetworkChecker(get())
 //    }

@@ -7,6 +7,9 @@
 - Vidéos en streaming (HLS) : les flux fMP4 (`.m4s`) sont téléchargés et donnent un fichier `.mp4`.
 - Extension : le bouton s'affiche sur toutes les vidéos. Quand une vidéo n'est pas téléchargeable, il est barré et explique pourquoi.
 - Extension : les flux dont l'adresse ne finit pas par `.m3u8` sont reconnus, ainsi que les lecteurs qui travaillent en arrière-plan de la page.
+- Extension : elle est livrée avec l'application sur ordinateur. Au premier lancement, une fenêtre aide à l'ajouter à Chrome, Edge, Opera, Brave ou Vivaldi, une seule fois.
+- Extension : elle se met à jour toute seule avec l'application et se recharge sans intervention.
+- Installation sur Windows : prête à proposer l'extension à Chrome et Edge dès qu'elle sera publiée dans leurs magasins.
 
 ### Fixed
 

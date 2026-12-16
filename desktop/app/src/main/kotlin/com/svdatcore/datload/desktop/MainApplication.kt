@@ -1,5 +1,6 @@
 package com.svdatcore.datload.desktop
 
+import com.svdatcore.datload.desktop.browserextension.BrowserExtension
 import com.svdatcore.datload.desktop.di.Di
 import com.svdatcore.datload.desktop.repository.AppRepository
 import com.svdatcore.datload.desktop.ui.Ui
@@ -29,6 +30,7 @@ class MainApplication : AutoCloseable,
     private val customRenderApi: CustomRenderApi by inject()
 
     private val browserNativeMessaging: NativeMessaging by inject()
+    private val browserExtension: BrowserExtension by inject()
     fun start(
         appArguments: AppArguments,
         globalAppExceptionHandler: GlobalAppExceptionHandler,
@@ -49,6 +51,7 @@ class MainApplication : AutoCloseable,
                 //waiting for compose kmp to add multi launcher to nativeDistributions,the PR is already exists but not merger
                 //or maybe I should use a custom solution
                 browserNativeMessaging.boot()
+                browserExtension.boot()
                 Ui.boot(appArguments)
                 // at this point the single instance is fully functional
                 // we can signal ipc that we are ready to accept requests
