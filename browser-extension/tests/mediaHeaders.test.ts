@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {forwardHeaders, getTotalSize, isPlayableFile, toDownloadHeaders} from "~/media/MediaHeaders";
+import {forwardHeaders, getTotalSize, isPlayableFile, isPlaylist, toDownloadHeaders} from "~/media/MediaHeaders";
 
 const captured = () => new Headers({
     "Cookie": "session=1", "Referer": "https://site.test/", "User-Agent": "UA", "Authorization": "Bearer x",
@@ -35,6 +35,26 @@ describe("isPlayableFile", () => {
         "video/mp2t", "video/iso.segment", "audio/mpegurl", "audio/x-mpegurl; charset=utf-8", "text/html", "", null,
     ])("refuses %s, which is not a whole file", type => {
         expect(isPlayableFile(type)).toBe(false)
+    })
+})
+
+describe("isPlaylist", () => {
+    it.each([
+        ["https://cdn.test/a.m3u8", null],
+        ["https://cdn.test/a.M3U8?token=1", "text/plain"],
+        ["https://cdn.test/watch?id=1", "application/vnd.apple.mpegurl"],
+        ["https://cdn.test/playlist/1", "application/x-mpegURL; charset=utf-8"],
+        ["https://cdn.test/playlist/1", "audio/mpegurl"],
+    ])("recognizes %s sent as %s", (url, type) => {
+        expect(isPlaylist(url, type)).toBe(true)
+    })
+    it.each([
+        ["https://cdn.test/segment0.ts", "video/mp2t"],
+        ["https://cdn.test/api?next=a.m3u8", "application/json"],
+        ["https://cdn.test/a.mp4", "video/mp4"],
+        ["https://cdn.test/", null],
+    ])("leaves %s sent as %s alone", (url, type) => {
+        expect(isPlaylist(url, type)).toBe(false)
     })
 })
 

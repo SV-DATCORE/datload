@@ -10,6 +10,16 @@ export function createPages({cdn, embed}) {
         "/file": `<video src="${cdn}/film.mp4" controls muted></video>`,
         "/two": `<video src="${cdn}/film.mp4" muted></video><video src="${cdn}/film.mp4?2" muted></video>`,
         "/stream": hlsPlayer(`${cdn}/master.m3u8`),
+        "/unnamed-stream": hlsPlayer(`${cdn}/playlist?id=1`),
+        "/fmp4-stream": hlsPlayer(`${cdn}/fmp4/index.m3u8`),
+        "/split-stream": hlsPlayer(`${cdn}/split/master.m3u8`),
+        "/changing-stream": hlsPlayer(`${cdn}/fmp4/changing.m3u8`),
+        "/empty-player": `<video muted></video>`,
+        "/camera": `<canvas id="image"></canvas><video id="player" muted autoplay></video><script>
+            const image = document.getElementById("image")
+            image.getContext("2d").fillRect(0, 0, 100, 100)
+            document.getElementById("player").srcObject = image.captureStream()
+        </script>`,
         "/native-stream": `<video src="${cdn}/master.m3u8" muted autoplay></video>`,
         "/embedded": `<iframe src="${embed}/file"></iframe>`,
         "/sandboxed": `<iframe sandbox="allow-scripts" src="${embed}/stream"></iframe>`,

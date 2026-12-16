@@ -75,6 +75,19 @@ describe("OverlayService", () => {
         expect(sentItem().suggestedName).toMatch(/^Ma vidéo_ été-[a-z]{6}-720p\.ts$/)
         expect(dependencies.sendToApp.mock.calls[0][1]).toEqual({tabId: 4})
     })
+    it("names the file after what the app makes of the stream", async () => {
+        dependencies.getMedia.mockReturnValue([{...stream, container: "mp4"}])
+        await download({kind: "media", id: "stream-1"})
+        expect(sentItem().suggestedName).toMatch(/-720p\.mp4$/)
+    })
+    it("tells the page why a stream cannot be downloaded, and never sends it", async () => {
+        dependencies.getMedia.mockReturnValue([{...stream, unavailable: "protected"}])
+        expect(await service.handleMessage({type: OverlayMessages.GET_STATE, documentStartedAt: 3}, sender))
+            .toMatchObject({media: [{id: "stream-1", unavailable: "protected"}]})
+        expect(await download({kind: "media", id: "stream-1"})).toEqual({ok: false, error: "gone"})
+        expect(await download({kind: "direct", url: stream.url})).toEqual({ok: false, error: "gone"})
+        expect(dependencies.sendToApp).not.toHaveBeenCalled()
+    })
     it("lets the app name direct files", async () => {
         await download({kind: "direct", url: "https://cdn.test/a.mp4"})
         expect(sentItem()).toMatchObject({

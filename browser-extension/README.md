@@ -9,7 +9,8 @@ L'application Datload doit être ouverte sur le même ordinateur.
 
 ## Fonctions
 
-- Bouton de téléchargement sur les vidéos des pages, y compris dans les lecteurs intégrés venant d'un autre site
+- Bouton sur toutes les vidéos des pages, y compris dans les lecteurs intégrés venant d'un autre site
+- Explication en un clic quand une vidéo n'est pas téléchargeable
 - Choix de la qualité pour les vidéos en streaming (HLS)
 - Capture automatique des fichiers téléchargés par le navigateur
 - « Télécharger avec Datload » dans le menu du clic droit
@@ -43,7 +44,9 @@ Firefox n'accepte durablement que les extensions signées par Mozilla. Pour un e
 
 ## Utiliser
 
-Le bouton Datload s'affiche dans un coin des vidéos que l'application peut télécharger. Cliquez dessus, puis choisissez une qualité si le menu s'ouvre.
+Le bouton Datload s'affiche dans un coin des vidéos. Cliquez dessus, puis choisissez une qualité si le menu s'ouvre.
+Un bouton sombre et barré signale une vidéo que Datload ne peut pas télécharger : cliquez dessus pour savoir pourquoi.
+Les images de caméra, les appels vidéo et les très petites vidéos n'ont pas de bouton.
 
 Pour ajouter les téléchargements sans ouvrir de fenêtre, activez « Ajouter sans demander » dans les réglages de l'extension.
 Le bouton se coupe pour tous les sites (« Bouton sur les vidéos ») ou pour certains (« Adresses ignorées »).
@@ -54,7 +57,7 @@ Si Datload ne répond pas, vérifiez que l'application est ouverte et que le por
 
 - YouTube n'est pas pris en charge par l'extension.
 - Les vidéos protégées (DRM, flux chiffrés) et les directs ne sont pas téléchargeables.
-- Parmi les flux HLS, l'application ne sait télécharger que les segments `.ts`, pas les segments fMP4 (`.m4s`).
+- Parmi les flux HLS, l'application sait télécharger les segments `.ts` et fMP4 (`.m4s`). Les flux fMP4 demandent une version de Datload plus récente que la 1.0.0. Un flux qui change de segment d'initialisation en cours de route, par exemple pour une publicité, n'est pas pris en charge.
 - Quand un site sépare l'image et le son, la qualité est marquée « Sans le son » : seule l'image est téléchargée.
 
 Téléchargez seulement les vidéos que vous avez le droit d'enregistrer.

@@ -4,7 +4,7 @@ import {createServer} from "node:http";
 import {extname, join, normalize} from "node:path";
 
 const SESSION_COOKIE = "session=e2e"
-const TYPES = {".mp4": "video/mp4", ".m3u8": "application/vnd.apple.mpegurl", ".ts": "video/mp2t"}
+const TYPES = {".mp4": "video/mp4", ".m3u8": "application/vnd.apple.mpegurl", ".ts": "video/mp2t", ".m4s": "video/iso.segment", "": "application/vnd.apple.mpegurl"}
 
 function listen(handler) {
     return new Promise(resolve => {

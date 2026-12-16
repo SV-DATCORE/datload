@@ -28,6 +28,12 @@ export function isPlayableFile(contentType: string | null): boolean {
     return /^(video|audio)\//.test(type) && !/mpegurl|mp2t|iso\.segment/.test(type)
 }
 
+/** Many servers give their playlists an address without extension, and some a wrong content type. */
+export function isPlaylist(url: string, contentType: string | null): boolean {
+    const hasPlaylistName = URL.canParse(url) && /\.m3u8$/i.test(new URL(url).pathname)
+    return hasPlaylistName || /mpegurl/i.test(contentType ?? "")
+}
+
 export function getTotalSize(responseHeaders: Headers): number | undefined {
     const contentRange = responseHeaders.get("content-range")
     const size = contentRange

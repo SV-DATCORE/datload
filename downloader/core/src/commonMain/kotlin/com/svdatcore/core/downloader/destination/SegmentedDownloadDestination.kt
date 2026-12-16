@@ -14,6 +14,8 @@ class SegmentedDownloadDestination(
     val getAllParts: () -> List<DownloadPart>,
     val appendMode: Boolean,
     outputFile: File,
+    /** last changes to the joined file */
+    private val finishFile: (File) -> Unit = {},
 ) : DownloadDestination(outputFile) {
     private fun getFileOfPart(downloadPart: DownloadPart): File {
         val id = downloadPart.getID()
@@ -86,6 +88,7 @@ class SegmentedDownloadDestination(
             outputFile,
             onProgressUpdate
         )
+        finishFile(outputFile)
         super.onAllPartsCompleted(onProgressUpdate)
     }
 

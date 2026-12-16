@@ -1,9 +1,12 @@
 import {describe, expect, it} from "vitest";
-import {getDownloadOptions, VideoSnapshot} from "~/overlay/VideoSource";
+import {getDownloadOptions, getUnavailableReason, VideoSnapshot} from "~/overlay/VideoSource";
 import {OverlayMedia} from "~/overlay/OverlayProtocol";
 
 function video(overrides: Partial<VideoSnapshot> = {}): VideoSnapshot {
-    return {src: "blob:https://site.test/1", duration: 60, isProtected: false, sourceStartedAt: 10_000, ...overrides}
+    return {
+        src: "blob:https://site.test/1", duration: 60, isProtected: false, isCamera: false, sourceStartedAt: 10_000,
+        ...overrides,
+    }
 }
 
 function hls(overrides: Partial<OverlayMedia> = {}): OverlayMedia {
@@ -33,6 +36,16 @@ describe("getDownloadOptions", () => {
     it("offers nothing for a stream the app cannot download", () => {
         expect(getDownloadOptions(video(), [])).toEqual([])
         expect(getDownloadOptions(video(), [hls({type: "http"})])).toEqual([])
+    })
+    it("never offers a stream that is known to be impossible to download", () => {
+        const media = [hls({id: "ok"}), hls({id: "locked", unavailable: "protected"})]
+        expect(getDownloadOptions(video(), media).map(o => o.target)).toEqual([{kind: "media", id: "ok"}])
+        const playlist = hls({unavailable: "format"})
+        expect(getDownloadOptions(video({src: playlist.sourceUrls[0]}), [playlist])).toEqual([])
+        // the address does not say that it is a playlist
+        const unnamed = hls({unavailable: "live", sourceUrls: ["https://cdn.test/playlist/1"]})
+        expect(getDownloadOptions(video({src: "https://cdn.test/playlist/1"}), [unnamed])).toEqual([])
+        expect(getUnavailableReason(video({src: "https://cdn.test/playlist/1"}), [unnamed])).toBe("live")
     })
     it("lists stream qualities from best to worst", () => {
         const options = getDownloadOptions(video(), [
@@ -99,5 +112,47 @@ describe("getDownloadOptions", () => {
     it("marks streams whose sound is delivered separately", () => {
         const [option] = getDownloadOptions(video(), [hls({isSilent: true, height: 720})])
         expect(option.isSilent).toBe(true)
+    })
+})
+
+describe("getUnavailableReason", () => {
+    it("explains copy protections first", () => {
+        expect(getUnavailableReason(video({isProtected: true}), [hls({unavailable: "live"})])).toBe("protected")
+    })
+    it("gives the reason found for the stream of this video", () => {
+        const media = [
+            hls({id: "mine", unavailable: "format"}),
+            hls({id: "other", unavailable: "protected", durationSeconds: 1800, sourceUrls: ["https://cdn.test/b.m3u8"]}),
+        ]
+        expect(getUnavailableReason(video({duration: 60}), media)).toBe("format")
+        expect(getUnavailableReason(video({duration: 1800}), media)).toBe("protected")
+    })
+    it("gives the reason of a playlist used directly as source", () => {
+        const src = "https://cdn.test/720.m3u8"
+        expect(getUnavailableReason(video({src}), [hls({unavailable: "protected"})])).toBe("protected")
+        expect(getUnavailableReason(video({src}), [])).toBe("notFound")
+    })
+    it("recognizes a live by its endless length", () => {
+        expect(getUnavailableReason(video({duration: Infinity}), [])).toBe("live")
+    })
+    it("explains protected streams and lives, which have no length to compare", () => {
+        const locked = hls({unavailable: "protected", durationSeconds: undefined})
+        const live = hls({unavailable: "live", durationSeconds: undefined})
+        expect(getUnavailableReason(video({duration: 60}), [locked])).toBe("protected")
+        expect(getUnavailableReason(video({duration: Infinity}), [locked])).toBe("protected")
+        expect(getUnavailableReason(video({duration: 3_600}), [live])).toBe("live")
+    })
+    it("prefers the stream that has the length of the video", () => {
+        const media = [hls({unavailable: "live", durationSeconds: undefined}), hls({unavailable: "format"})]
+        expect(getUnavailableReason(video({duration: 60}), media)).toBe("format")
+    })
+    it("admits when nothing is known about the stream", () => {
+        expect(getUnavailableReason(video(), [])).toBe("notFound")
+    })
+    it("asks to start a player that has no video yet", () => {
+        expect(getUnavailableReason(video({src: "", duration: NaN}), [])).toBe("notStarted")
+    })
+    it("leaves cameras and calls alone", () => {
+        expect(getUnavailableReason(video({src: "", isCamera: true}), [])).toBeNull()
     })
 })

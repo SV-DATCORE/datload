@@ -53,6 +53,8 @@ button:focus-visible {
 }
 .trigger:hover { background: var(--surface-hover); }
 .trigger:active { transform: scale(.96); }
+.video.unavailable .trigger { border-color: var(--text-secondary); background: var(--menu); color: var(--text-secondary); }
+.video.unavailable .trigger:hover { color: var(--text); }
 .trigger[aria-disabled="true"] { cursor: progress; }
 .video.idle .trigger:not(:hover):not(:focus-visible) { opacity: .5; }
 .icon {

@@ -5,6 +5,7 @@ const ICON_PATHS = {
     chevron: ["M7 10l5 5 5-5"],
     spinner: ["M12 3a9 9 0 1 0 9 9"],
     check: ["M5 12.5 10 17.5 19 7.5"],
+    unavailable: ["M12 4v11", "M7 10.5 12 15.5 17 10.5", "M5 20h14", "M4 4l16 16"],
     warning: ["M12 5v9", "M12 18.5v.5"],
 } as const
 

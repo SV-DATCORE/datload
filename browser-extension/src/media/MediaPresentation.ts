@@ -17,13 +17,14 @@ export function toOverlayMedia(media: DetectedMedia): OverlayMedia {
         size: media.sizeBytes === undefined ? undefined : formatSize(media.sizeBytes),
         detectedAt: media.detectedAt,
         isSilent: media.isSilent,
+        unavailable: media.unavailable,
     }
 }
 
 /** Streams have no name of their own, so they take the title of the page. */
 export function createStreamFileName(media: DetectedMedia, page: { title: string, url: string }): string {
     const quality = media.height ? `-${media.height}p` : ""
-    return `${sanitizeFileName(page.title)}-${shortHash(page.url)}${quality}.ts`
+    return `${sanitizeFileName(page.title)}-${shortHash(page.url)}${quality}.${media.container ?? "ts"}`
 }
 
 /** Tells apart the videos of a website that gives the same title to all of its pages. */

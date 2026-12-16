@@ -246,7 +246,7 @@
     "message": "Button on videos"
   },
   "config_video_button_description": {
-    "message": "Show a download button on the videos Datload can download"
+    "message": "Show a button on every video. If Datload cannot download a video, the button explains why."
   },
   "config_blacklisted_urls_title": {
     "message": "Ignored addresses"
@@ -269,5 +269,23 @@
   "language_code": {
     "message": "en",
     "description": "Language of the texts of this file, for screen readers"
+  },
+  "video_button_unavailable": {
+    "message": "Datload cannot download this video: see why"
+  },
+  "video_unavailable_protected": {
+    "message": "This video is copy protected. Datload cannot download it."
+  },
+  "video_unavailable_live": {
+    "message": "This video is a live broadcast. Datload does not download live videos."
+  },
+  "video_unavailable_format": {
+    "message": "This website uses a video format that Datload cannot download yet."
+  },
+  "video_unavailable_notFound": {
+    "message": "Datload found no file to download. Start the video or reload the page, then try again."
+  },
+  "video_unavailable_notStarted": {
+    "message": "Start the video first, then click again."
   }
 }

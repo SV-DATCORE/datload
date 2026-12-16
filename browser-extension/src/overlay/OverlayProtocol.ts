@@ -6,6 +6,9 @@ export const OverlayMessages = Object.freeze({
     LOAD_PLAYLIST: "datload/overlay/load-playlist",
 } as const)
 
+/** Why the app cannot download a stream that was found. */
+export type StreamProblem = "protected" | "live" | "format"
+
 /** What the page side needs to know about a media. Cookies and other headers never leave the background. */
 export interface OverlayMedia {
     id: string
@@ -20,6 +23,8 @@ export interface OverlayMedia {
     detectedAt: number
     /** the sound is in another stream that Datload does not download */
     isSilent: boolean
+    /** undefined when Datload can download it */
+    unavailable?: StreamProblem
 }
 
 export interface OverlayState {

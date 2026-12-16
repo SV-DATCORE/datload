@@ -71,6 +71,64 @@ export const scenarios = {
         const playlist = await (await downloadLikeTheApp(item)).text()
         assert.match(playlist, /part0\.ts/)
     },
+    "finds streams whose address does not say what they are": async ({page, session, origins, getDownload}) => {
+        await page.goto(`${origins.site}/unnamed-stream`)
+        const button = await waitForChoice(session)
+        await page.mouse.click(button.x, button.y)
+        const items = await waitForQualities(session)
+        await page.mouse.click(items[0].x, items[0].y)
+        const {items: [item]} = await getDownload()
+        assert.equal(item.link, `${origins.cdn}/720/index.m3u8`)
+    },
+    "offers the streams made of pieces of MP4 as an MP4 file": async ({page, session, origins, getDownload, screenshot}) => {
+        await page.goto(`${origins.site}/fmp4-stream`)
+        const [button] = await waitForButtons(session, 1)
+        assert.match(button.label, /^(Télécharger|Download)/)
+        await page.mouse.click(button.x, button.y)
+        await waitForMessage(session, "Datload")
+        await screenshot("fmp4-stream")
+        const {items: [item]} = await getDownload()
+        assert.equal(item.link, `${origins.cdn}/fmp4/index.m3u8`)
+        assert.equal(item.type, "hls")
+        assert.match(item.suggestedName, /\.mp4$/)
+    },
+    "does not take the sound of a stream for another video": async ({page, session, origins, getDownload, screenshot}) => {
+        await page.goto(`${origins.site}/split-stream`)
+        const button = await waitForChoice(session)
+        await page.waitForFunction(() => document.querySelector("video").readyState > 0)
+        await page.mouse.click(button.x, button.y)
+        const items = await waitFor("the menu", async () => {
+            const items = await findInOverlay(session, "[role=menuitem]")
+            return items.length > 0 && items
+        })
+        await screenshot("split-stream")
+        assert.equal(items.length, 1)
+        assert.match(items[0].text, /^360p(Sans le son|No sound)/i)
+        await page.mouse.click(items[0].x, items[0].y)
+        const {items: [item]} = await getDownload()
+        assert.equal(item.link, `${origins.cdn}/split/index0.m3u8`)
+    },
+    "explains why a video cannot be downloaded": async ({page, session, origins, app, screenshot}) => {
+        for (const [path, explanation] of [["changing-stream", /format/], ["empty-player", /(Lancez|Start)/]]) {
+            await page.goto(`${origins.site}/${path}`)
+            const [button] = await waitForButtons(session, 1)
+            assert.match(button.label, /(ne peut pas|cannot)/)
+            await screenshot(`${path}-closed`)
+            await page.mouse.click(button.x, button.y)
+            await waitFor("the reason", async () => {
+                const [message] = await findInOverlay(session, "[role=status]")
+                return explanation.test(message?.text ?? "")
+            })
+            await screenshot(path)
+        }
+        assert.equal(app.received.length, 0)
+    },
+    "leaves cameras and video calls alone": async ({page, session, origins}) => {
+        await page.goto(`${origins.site}/camera`)
+        await page.waitForFunction(() => document.getElementById("player").readyState > 0)
+        await sleep(2_000)
+        await waitForButtons(session, 0)
+    },
     "finds streams played by the browser itself": async ({page, session, origins, screenshot}) => {
         await page.goto(`${origins.site}/native-stream`)
         const canPlay = await page.evaluate(() =>

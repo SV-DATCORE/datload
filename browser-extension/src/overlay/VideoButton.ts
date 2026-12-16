@@ -3,9 +3,9 @@ import {createIcon, IconName} from "~/overlay/OverlayIcons";
 import {Position} from "~/overlay/OverlayPosition";
 import {DownloadError, DownloadResult} from "~/overlay/OverlayProtocol";
 import {QualityMenu} from "~/overlay/QualityMenu";
-import {DownloadOption} from "~/overlay/VideoSource";
+import {DownloadOption, UnavailableReason} from "~/overlay/VideoSource";
 
-type Status = "ready" | "sending" | "sent" | "failed"
+type Status = "ready" | "sending" | "sent" | "failed" | "explaining"
 
 const SUCCESS_DURATION_MS = 3_000
 // longer, because there is a sentence to read and something to do
@@ -18,7 +18,7 @@ const COMFORTABLE_MENU_HEIGHT = 136
 const MIN_MENU_HEIGHT = 60
 
 const STATUS_ICONS: Record<Status, IconName> = {
-    ready: "download", sending: "spinner", sent: "check", failed: "warning",
+    ready: "download", sending: "spinner", sent: "check", failed: "warning", explaining: "unavailable",
 }
 const ERROR_MESSAGES: Record<DownloadError, string> = {
     unreachable: "video_button_error_unreachable",
@@ -27,13 +27,22 @@ const ERROR_MESSAGES: Record<DownloadError, string> = {
     reload: "video_button_error_reload",
 }
 
-/** The download button displayed on one video. */
+const REASON_MESSAGES: Record<UnavailableReason, string> = {
+    protected: "video_unavailable_protected",
+    live: "video_unavailable_live",
+    format: "video_unavailable_format",
+    notFound: "video_unavailable_notFound",
+    notStarted: "video_unavailable_notStarted",
+}
+
+/** The download button displayed on one video. When the video cannot be downloaded, it explains why. */
 export class VideoButton {
     readonly element = document.createElement("div")
     private readonly trigger = document.createElement("button")
     private readonly message = document.createElement("div")
     private readonly menu: QualityMenu
     private options: readonly DownloadOption[] = []
+    private unavailable: UnavailableReason | null = null
     private position: Position | null = null
     private status: Status = "ready"
     private resetTimer: ReturnType<typeof setTimeout> | undefined
@@ -73,6 +82,20 @@ export class VideoButton {
         this.render()
     }
 
+    /** Null when the video can be downloaded, or when there is nothing to say about it. */
+    setUnavailable(reason: UnavailableReason | null): void {
+        if (reason === this.unavailable) {
+            return
+        }
+        this.unavailable = reason
+        if (this.status === "explaining") {
+            // the explanation on screen is outdated
+            this.setStatus("ready")
+        } else {
+            this.render()
+        }
+    }
+
     /** Null hides the button. */
     moveTo(position: Position | null, viewportHeight: number): void {
         this.position = position
@@ -108,6 +131,13 @@ export class VideoButton {
         this.element.remove()
     }
 
+    private get labelKey(): string {
+        if (this.unavailable !== null) {
+            return "video_button_unavailable"
+        }
+        return this.needsMenu ? "video_button_choose" : "video_button_download"
+    }
+
     private get needsMenu(): boolean {
         return this.options.length > 1 || this.options.some(option => option.isSilent)
     }
@@ -124,6 +154,8 @@ export class VideoButton {
             this.trigger.setAttribute("aria-expanded", "true")
         } else if (this.options[0]) {
             void this.send(this.options[0])
+        } else if (this.unavailable) {
+            this.setStatus("explaining", REASON_MESSAGES[this.unavailable], ERROR_DURATION_MS)
         }
     }
 
@@ -155,8 +187,10 @@ export class VideoButton {
     }
 
     private render(): void {
-        const icons = [createIcon(STATUS_ICONS[this.status])]
-        const label = browser.i18n.getMessage(this.needsMenu ? "video_button_choose" : "video_button_download")
+        const isUnavailable = this.unavailable !== null && this.status === "ready"
+        const icons = [createIcon(isUnavailable ? "unavailable" : STATUS_ICONS[this.status])]
+        const label = browser.i18n.getMessage(this.labelKey)
+        this.element.classList.toggle("unavailable", this.unavailable !== null)
         this.trigger.setAttribute("aria-label", label)
         this.trigger.title = label
         this.trigger.setAttribute("aria-disabled", String(this.status === "sending"))
@@ -174,7 +208,7 @@ export class VideoButton {
 
     private updateVisibility(): void {
         // a message stays readable even if the video changed while it was sent
-        const hasContent = this.options.length > 0 || this.status !== "ready"
+        const hasContent = this.options.length > 0 || this.unavailable !== null || this.status !== "ready"
         this.element.hidden = this.position === null || !hasContent
     }
 }

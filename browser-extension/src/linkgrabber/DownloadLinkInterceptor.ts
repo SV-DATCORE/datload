@@ -8,7 +8,7 @@ import {Tabs, WebRequest} from "webextension-polyfill";
 import browser from "webextension-polyfill";
 import {isChrome} from "~/utils/ExtensionInfo";
 import urlMatch from "match-url-wildcard"
-import {getTotalSize, isPlayableFile} from "~/media/MediaHeaders";
+import {getTotalSize, isPlayableFile, isPlaylist} from "~/media/MediaHeaders";
 import {hasDownloadableAnswer} from "~/media/MediaRequest";
 import {InterceptedMediaResult,} from "~/linkgrabber/LinkGrabberResponse";
 import * as DateUtils from "~/utils/DateUtils";
@@ -90,7 +90,7 @@ export abstract class DownloadLinkInterceptor {
         requestHeaders: Headers,
         responseHeaders: Headers,
     ): InterceptedMediaResult | false {
-        // we only receive requests that have m3u8 so it should be fine
+        // checkForHLS only lets playlists through
         return {
             type: "media",
             mediaType: "hls",
@@ -336,12 +336,8 @@ export abstract class DownloadLinkInterceptor {
             }, {
                 // "media" is for browsers that can play HLS without the help of the page
                 types: ["xmlhttprequest", "media"],
-                urls: [
-                    "http://*/*.m3u8",
-                    "https://*/*.m3u8",
-                    "http://*/*.m3u8?*",
-                    "https://*/*.m3u8?*",
-                ],
+                // the address does not always say that it is a playlist: checkForHLS decides
+                urls: ["*://*/*"],
             },
             [
                 "responseHeaders"
@@ -572,7 +568,9 @@ export abstract class DownloadLinkInterceptor {
     }
 
     private checkForHLS(details: WebRequest.OnResponseStartedDetailsType, request: WebRequest.OnSendHeadersDetailsType) {
-        if (!this.shouldProcessMedia(details)) {
+        // first, because it is called for every request of every page
+        const contentType = details.responseHeaders?.find(({name}) => name.toLowerCase() === "content-type")?.value
+        if (!isPlaylist(details.url, contentType ?? null) || !this.shouldProcessMedia(details)) {
             return
         }
         const isHLS = this.isHLSRequest(

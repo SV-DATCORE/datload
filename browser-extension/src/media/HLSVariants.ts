@@ -33,6 +33,14 @@ export function getVideoVariants(playlist: MasterPlaylist, masterUrl: string, is
     return [...byQuality.values()].slice(0, MAX_VARIANTS)
 }
 
+/** Playlists that only hold the sound or the subtitles of the videos. */
+export function getRenditionUrls(playlist: MasterPlaylist, masterUrl: string): string[] {
+    const uris = playlist.variants
+        .flatMap(({audio, subtitles}) => [...audio, ...subtitles])
+        .flatMap(({uri}) => uri !== undefined && URL.canParse(uri, masterUrl) ? [new URL(uri, masterUrl).href] : [])
+    return [...new Set(uris)]
+}
+
 function toVariantInfo(variant: Variant, masterUrl: string, isEncrypted: boolean): VariantInfo {
     return {
         url: new URL(variant.uri, masterUrl).href,

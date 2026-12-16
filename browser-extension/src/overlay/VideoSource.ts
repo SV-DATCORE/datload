@@ -1,15 +1,23 @@
-import {DownloadTarget, OverlayMedia} from "~/overlay/OverlayProtocol";
+import {DownloadTarget, OverlayMedia, StreamProblem} from "~/overlay/OverlayProtocol";
 import {formatBandwidth} from "~/utils/UnitFormat";
 
+/** Plays an object that a worker of the page fills: it has no address, but it works like a "blob:" one. */
+export const WORKER_SOURCE = "blob:worker"
+
 export interface VideoSnapshot {
-    /** empty when the video plays a camera or another live object */
+    /** empty when there is nothing to play yet, or when the video shows a camera */
     src: string
     duration: number
     /** the video uses a copy protection (DRM) */
     isProtected: boolean
+    /** the video shows a camera, a shared screen or a call: there is no file behind it */
+    isCamera: boolean
     /** when this source was first seen on the video, in milliseconds since the epoch */
     sourceStartedAt: number
 }
+
+/** Why a video has no download option. */
+export type UnavailableReason = StreamProblem | "notFound" | "notStarted"
 
 export interface DownloadOption {
     target: DownloadTarget
@@ -27,7 +35,7 @@ const DURATION_NOISE_SECONDS = 0.5
 // players usually load the playlist a little before they attach it to the video
 const PLAYLIST_LEAD_TIME_MS = 10_000
 
-/** Lists what can be downloaded for a video, best quality first. Empty means: no button. */
+/** Lists what can be downloaded for a video, best quality first. */
 export function getDownloadOptions(video: VideoSnapshot, media: readonly OverlayMedia[]): DownloadOption[] {
     if (video.isProtected) {
         return []
@@ -36,18 +44,44 @@ export function getDownloadOptions(video: VideoSnapshot, media: readonly Overlay
         return getOptionsForWebSource(video, media)
     }
     if (video.src.startsWith("blob:")) {
-        return toStreamOptions(selectStreamsOf(video, media.filter(isStream)))
+        return toStreamOptions(selectStreamsOf(video, media.filter(isStream).filter(isAvailable)))
     }
     return []
 }
 
+/** Only for a video without download option. Null means: not a video one could download, so no button. */
+export function getUnavailableReason(video: VideoSnapshot, media: readonly OverlayMedia[]): UnavailableReason | null {
+    if (video.isCamera) {
+        return null
+    }
+    if (video.isProtected) {
+        return "protected"
+    }
+    if (video.src === "") {
+        return "notStarted"
+    }
+    const impossible = media.filter(isStream).filter(stream => !isAvailable(stream))
+    const stream = isWebUrl(video.src)
+        ? impossible.find(({sourceUrls}) => sourceUrls.includes(video.src))
+        : findImpossibleStream(video, impossible)
+    return stream?.unavailable ?? (video.duration === Infinity ? "live" : "notFound")
+}
+
+function findImpossibleStream(video: VideoSnapshot, streams: OverlayMedia[]): OverlayMedia | undefined {
+    const withLength = streams.filter(({durationSeconds}) => durationSeconds !== undefined)
+    const [sameLength] = video.duration === Infinity ? [] : selectStreamsOf(video, withLength)
+    // lives and protected lists of qualities have no length: the time they were loaded is the only clue
+    const [recent] = selectRecent(video, streams.filter(({durationSeconds}) => durationSeconds === undefined))
+    return sameLength ?? recent
+}
+
 function getOptionsForWebSource(video: VideoSnapshot, media: readonly OverlayMedia[]): DownloadOption[] {
     const known = media.filter(item => item.sourceUrls.includes(video.src))
-    const streams = known.filter(isStream)
+    const streams = known.filter(isStream).filter(isAvailable)
     if (streams.length > 0) {
         return toStreamOptions(streams)
     }
-    if (isPlaylistUrl(video.src)) {
+    if (isPlaylistUrl(video.src) || known.some(isStream)) {
         // the background looked at this playlist and Datload cannot download it
         return []
     }
@@ -65,6 +99,10 @@ function selectStreamsOf(video: VideoSnapshot, streams: OverlayMedia[]): Overlay
     if (Number.isFinite(video.duration) && video.duration > 0) {
         return keepOneVideo(video, streams.filter(stream => hasSameDuration(video.duration, stream.durationSeconds)))
     }
+    return selectRecent(video, streams)
+}
+
+function selectRecent(video: VideoSnapshot, streams: OverlayMedia[]): OverlayMedia[] {
     const recent = streams.filter(stream => stream.detectedAt >= video.sourceStartedAt - PLAYLIST_LEAD_TIME_MS)
     return recent.length > 0 ? recent : streams
 }
@@ -104,6 +142,10 @@ function toStreamOptions(streams: readonly OverlayMedia[]): DownloadOption[] {
 
 function isStream(media: OverlayMedia): boolean {
     return media.type === "hls"
+}
+
+function isAvailable(media: OverlayMedia): boolean {
+    return media.unavailable === undefined
 }
 
 function isWebUrl(url: string): boolean {

@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.File
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -69,7 +71,17 @@ class HLSDownloadJob(
                 it.getID().toString()
             },
             appendMode = false,
+            finishFile = ::addMissingDuration,
         )
+    }
+
+    private fun addMissingDuration(file: File) {
+        try {
+            writeMp4Duration(file, getParts().sumOf { it.duration })
+        } catch (e: IOException) {
+            // the film can be watched without it
+            e.printStackTrace()
+        }
     }
 
     private fun setParts(list: List<MediaSegment>) {
@@ -526,14 +538,7 @@ class HLSDownloadJob(
     fun updateParts(
         playlist: MediaPlaylist
     ) {
-        val newParts = playlist.mediaSegments()
-            .mapIndexed { index, segment ->
-                MediaSegment(
-                    segmentIndex = playlist.mediaSequence() + index,
-                    link = segment.uri(),
-                    duration = segment.duration()
-                )
-            }
+        val newParts = playlist.toDownloadParts()
         val currentParts = parts
         downloadItem.duration = newParts.sumOf { it.duration }
         if (currentParts.isEmpty()) {

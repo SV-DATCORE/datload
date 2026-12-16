@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Added
+
+- Vidéos en streaming (HLS) : les flux fMP4 (`.m4s`) sont téléchargés et donnent un fichier `.mp4`.
+- Extension : le bouton s'affiche sur toutes les vidéos. Quand une vidéo n'est pas téléchargeable, il est barré et explique pourquoi.
+- Extension : les flux dont l'adresse ne finit pas par `.m3u8` sont reconnus, ainsi que les lecteurs qui travaillent en arrière-plan de la page.
+
+### Fixed
+
+- Vidéos en streaming (HLS) : quand tous les segments sont des morceaux d'un même fichier, l'application ne demande que le bon morceau, au lieu du fichier entier à chaque fois.
+- Extension : le son et les sous-titres d'une vidéo ne sont plus proposés comme d'autres vidéos.
+
 ## 1.0.0 - 2026-12-15
 
 ### Added

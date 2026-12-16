@@ -1,38 +1,16 @@
 package com.svdatcore.core.downloader.downloaditem.hls
 
-import com.svdatcore.core.downloader.connection.OkHttpHttpDownloaderClient
-import com.svdatcore.core.downloader.connection.UserAgentProvider
-import com.svdatcore.core.downloader.connection.proxy.AutoConfigurableProxyProvider
-import com.svdatcore.core.downloader.connection.proxy.ProxyStrategy
-import com.svdatcore.core.downloader.connection.proxy.ProxyStrategyProvider
-import com.svdatcore.core.downloader.connection.proxy.SystemProxySelectorProvider
+import com.svdatcore.core.downloader.exception.ServerPartIsNotTheSameAsWeExpectException
 import com.svdatcore.core.downloader.exception.UnSuccessfulResponseException
 import com.svdatcore.core.downloader.part.MediaSegment
+import com.svdatcore.core.downloader.part.SegmentByteRange
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import okhttp3.OkHttpClient
 import okio.buffer
-import java.net.ProxySelector
-
-private val client = OkHttpHttpDownloaderClient(
-    okHttpClient = OkHttpClient(),
-    customUserAgentProvider = object : UserAgentProvider {
-        override fun getUserAgent(): String? = null
-    },
-    proxyStrategyProvider = object : ProxyStrategyProvider {
-        override fun getProxyStrategyFor(url: String): ProxyStrategy = ProxyStrategy.Direct
-    },
-    systemProxySelectorProvider = object : SystemProxySelectorProvider {
-        override fun getSystemProxySelector(): ProxySelector? = null
-    },
-    autoConfigurableProxyProvider = object : AutoConfigurableProxyProvider {
-        override fun getAutoConfigurableProxy(uri: String): ProxySelector? = null
-    },
-)
 
 /** Both names lead to this computer, but they are two websites for a browser. */
 private fun MockWebServer.urlOn(host: String, path: String): String =
@@ -52,14 +30,14 @@ class HLSPartDownloaderTest : FunSpec({
         otherServer.close()
     }
 
-    fun downloaderOf(segmentLink: String) = HLSPartDownloader(
-        part = MediaSegment(segmentIndex = 0, link = segmentLink, duration = 2.0),
+    fun downloaderOf(segmentLink: String, byteRange: SegmentByteRange? = null) = HLSPartDownloader(
+        part = MediaSegment(segmentIndex = 0, link = segmentLink, duration = 2.0, byteRange = byteRange),
         getDestWriter = { error("nothing is written in these tests") },
         credentials = HLSDownloadCredentials(
             link = playlistServer.urlOn("127.0.0.1", "/360/index.m3u8"),
             headers = mapOf("cookie" to "session=1", "referer" to "https://site.example/film"),
         ),
-        client = client,
+        client = testClient,
         speedLimiters = emptyList(),
     )
 
@@ -116,5 +94,36 @@ class HLSPartDownloaderTest : FunSpec({
         shouldThrow<UnSuccessfulResponseException> {
             downloaderOf("part0.ts").connectAndVerify()
         }.code shouldBe 403
+    }
+
+    test("a segment that is a piece of a file only asks for this piece") {
+        playlistServer.enqueue(
+            MockResponse.Builder().code(206).setHeader("Content-Range", "bytes 10-16/100").body("segment").build()
+        )
+
+        val content = downloaderOf("film.mp4", SegmentByteRange(from = 10, length = 7))
+            .connectAndVerify().use { it.source.buffer().readUtf8() }
+
+        content shouldBe "segment"
+        playlistServer.takeRequest().headers["range"] shouldBe "bytes=10-16"
+    }
+
+    test("a server that sends something else than the piece is an error") {
+        playlistServer.enqueue(MockResponse.Builder().body("the whole file").build())
+        playlistServer.enqueue(
+            MockResponse.Builder().code(206).setHeader("Content-Range", "bytes 0-6/100").body("another").build()
+        )
+
+        repeat(2) {
+            shouldThrow<ServerPartIsNotTheSameAsWeExpectException> {
+                downloaderOf("film.mp4", SegmentByteRange(from = 10, length = 7)).connectAndVerify()
+            }
+        }
+    }
+
+    test("a whole file is accepted when the piece is the whole file") {
+        playlistServer.enqueue(MockResponse.Builder().body("segment").build())
+
+        downloaderOf("init.mp4", SegmentByteRange(from = 0, length = 7)).connectAndVerify().close()
     }
 })

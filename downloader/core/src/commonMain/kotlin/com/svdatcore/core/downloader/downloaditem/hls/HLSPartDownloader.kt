@@ -4,8 +4,10 @@ import com.svdatcore.core.downloader.connection.Connection
 import com.svdatcore.core.downloader.connection.HttpDownloaderClient
 import com.svdatcore.core.downloader.connection.response.HttpResponseInfo
 import com.svdatcore.core.downloader.destination.DestWriter
+import com.svdatcore.core.downloader.exception.ServerPartIsNotTheSameAsWeExpectException
 import com.svdatcore.core.downloader.part.MediaSegment
 import com.svdatcore.core.downloader.part.PartDownloader
+import com.svdatcore.core.downloader.part.SegmentByteRange
 import com.svdatcore.core.util.HttpUrlUtils
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
@@ -38,7 +40,7 @@ class HLSPartDownloader(
         }
         val connect = client.connect(
             credentials.forPlaylistResource(fullLink),
-            null, null,
+            part.byteRange?.from, part.byteRange?.to,
         )
         if (stop || !currentCoroutineContext().isActive) {
             connect.close()
@@ -48,6 +50,17 @@ class HLSPartDownloader(
         connect.responseInfo.unsuccessFullException?.let {
             connect.close()
             throw it
+        }
+        part.byteRange?.let { range ->
+            if (!connect.responseInfo.isExactly(range)) {
+                connect.close()
+                throw ServerPartIsNotTheSameAsWeExpectException(
+                    start = range.from,
+                    end = range.to,
+                    expectedLength = range.length,
+                    actualLength = connect.responseInfo.contentLength,
+                )
+            }
         }
         part.length = connect.responseInfo.contentLength
         return connect.let {
@@ -71,5 +84,17 @@ class HLSPartDownloader(
     override fun onFinish() {
         part.isCompleted = true
         super.onFinish()
+    }
+}
+
+/** A server that ignores the requested piece sends the whole file, which would break the video. */
+private fun HttpResponseInfo.isExactly(range: SegmentByteRange): Boolean {
+    if (!isPartial) {
+        return range.from == 0L && contentLength == range.length
+    }
+    val sentRange = contentRange?.range
+    return when {
+        sentRange != null -> sentRange == range.from..range.to
+        else -> contentLength == range.length
     }
 }

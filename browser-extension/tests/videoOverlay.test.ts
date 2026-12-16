@@ -45,6 +45,7 @@ describe("VideoOverlay", () => {
         listen: (listener: () => void) => { onStateChanged = listener },
     } as unknown as OverlayClient
     const buttons = () => [...host.root.querySelectorAll<HTMLElement>(".video")].filter(button => !button.hidden)
+    const isUnavailable = (button: HTMLElement) => button.classList.contains("unavailable")
     const settle = () => vi.advanceTimersByTimeAsync(1_100)
 
     beforeEach(() => {
@@ -72,15 +73,39 @@ describe("VideoOverlay", () => {
         await settle()
         expect(buttons().map(b => b.style.transform)).toEqual(["translate(728px, 62px)", "translate(728px, 62px)"])
     })
-    it("leaves protected videos, camera images and empty players alone", async () => {
-        document.body.append(
-            createVideo({src: "https://cdn.test/a.mp4", mediaKeys: {}}),
-            createVideo({src: "https://cdn.test/a.mp4", srcObject: {}}),
-            createVideo({src: ""}),
-        )
+    it("also puts a button on protected videos and empty players, to explain why", async () => {
+        document.body.append(createVideo({src: "https://cdn.test/a.mp4", mediaKeys: {}}), createVideo({src: ""}))
+        overlay.start()
+        await vi.advanceTimersByTimeAsync(7_000)
+        expect(buttons().map(isUnavailable)).toEqual([true, true])
+    })
+    it("leaves cameras and video calls alone", async () => {
+        document.body.append(createVideo({src: "https://cdn.test/a.mp4", srcObject: {}}))
         overlay.start()
         await settle()
         expect(buttons()).toEqual([])
+    })
+    it("leaves the empty places of a video call alone, also when the call ends", async () => {
+        const fake = {src: "", srcObject: {} as object | null}
+        const person = createVideo(fake)
+        Object.defineProperty(person, "srcObject", {configurable: true, get: () => fake.srcObject})
+        document.body.append(person, createVideo({src: ""}))
+        overlay.start()
+        await vi.advanceTimersByTimeAsync(7_000)
+        expect(buttons()).toEqual([])
+        fake.srcObject = null
+        await vi.advanceTimersByTimeAsync(7_000)
+        expect(buttons()).toEqual([])
+    })
+    it("follows players that work in the background of the page", async () => {
+        class FakeHandle {}
+        vi.stubGlobal("MediaSourceHandle", FakeHandle)
+        document.body.append(createVideo({src: "", srcObject: new FakeHandle(), duration: 60}))
+        state = {enabled: true, media: [stream]}
+        overlay.start()
+        await settle()
+        vi.unstubAllGlobals()
+        expect(buttons().map(isUnavailable)).toEqual([false])
     })
     it("does not trust a video that announced a protection before its keys", async () => {
         const video = createVideo({src: "https://cdn.test/a.mp4"})
@@ -88,7 +113,7 @@ describe("VideoOverlay", () => {
         overlay.start()
         video.dispatchEvent(new Event("encrypted"))
         await settle()
-        expect(buttons()).toEqual([])
+        expect(buttons().map(isUnavailable)).toEqual([true])
     })
     it("looks again when the background sees a video that the page did not announce", async () => {
         const player = document.createElement("my-player")
@@ -125,14 +150,24 @@ describe("VideoOverlay", () => {
         expect(host.element.isConnected).toBe(false)
     })
     it("shows the button of a stream when the background finds it", async () => {
-        document.body.append(createVideo({src: "blob:https://site.test/1", duration: 60}))
         overlay.start()
+        await settle()
+        document.body.append(createVideo({src: "blob:https://site.test/1", duration: 60}))
         await settle()
         expect(buttons()).toEqual([])
         state = {enabled: true, media: [stream]}
         onStateChanged()
         await settle()
-        expect(buttons()).toHaveLength(1)
+        expect(buttons().map(isUnavailable)).toEqual([false])
+    })
+    it("waits a little before it says that a stream was not found", async () => {
+        overlay.start()
+        await settle()
+        document.body.append(createVideo({src: "blob:https://site.test/1", duration: 60}))
+        await vi.advanceTimersByTimeAsync(3_000)
+        expect(buttons()).toEqual([])
+        await vi.advanceTimersByTimeAsync(5_000)
+        expect(buttons().map(isUnavailable)).toEqual([true])
     })
     it("shows nothing when the button is turned off or the site ignored", async () => {
         state = {enabled: false, media: []}

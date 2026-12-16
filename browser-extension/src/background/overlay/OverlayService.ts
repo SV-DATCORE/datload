@@ -78,6 +78,9 @@ export class OverlayService {
         const known = target.kind === "media"
             ? media.find(item => item.id === target.id)
             : media.find(item => item.url === target.url)
+        if (known?.unavailable) {
+            return null
+        }
         const link = known?.url ?? (target.kind === "direct" ? target.url : null)
         if (link === null || !isWebUrl(link)) {
             return null

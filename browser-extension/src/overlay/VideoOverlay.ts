@@ -151,7 +151,8 @@ export class VideoOverlay {
         this.frameRequest ??= requestAnimationFrame(() => {
             this.frameRequest = undefined
             const canShow = this.state.enabled && !document.fullscreenElement
-            this.trackers.forEach(tracker => tracker.update(this.state.media, canShow))
+            const isCall = [...this.trackers.values()].some(tracker => tracker.showsCamera)
+            this.trackers.forEach(tracker => tracker.update(this.state.media, canShow, isCall))
         })
     }
 

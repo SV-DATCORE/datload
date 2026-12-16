@@ -51,26 +51,41 @@ data class HLSResponseInfo(
                     "playlist has no segments"
                 )
             }
-            val firstSegmentExtension = HttpUrlUtils
-                .createURL(connection.responseInfo.requestUrl)
-                .resolve(mediaSegments[0].uri())?.toString()
-                ?.let(HttpUrlUtils::extractNameFromLink)
-                ?.let(FileNameUtil::getExtensionOrNull)
-                ?.lowercase()
-            if (firstSegmentExtension != "ts") {
-                throw UnsupportedOperationException(
-                    "Only HLS .ts segments supported at the moment, but '$firstSegmentExtension' provided"
-                )
-            }
             if (isMediaPlayListEncrypted(playlist)) {
                 throw UnsupportedOperationException(
                     "Encrypted HLS playlists are not supported"
                 )
             }
+            expectJoinableSegments(playlist, connection.responseInfo.requestUrl)
             return HLSResponseInfo(
                 connection.responseInfo,
                 playlist,
             )
+        }
+
+        /** The segments are put one after the other in a file, which only works with .ts and fMP4. */
+        private fun expectJoinableSegments(playlist: MediaPlaylist, playlistUrl: String) {
+            val initializations = playlist.initializationSegments()
+            val firstSegment = playlist.mediaSegments().first()
+            if (initializations.isNotEmpty()) {
+                if (initializations.size > 1 || firstSegment.segmentMap().isEmpty) {
+                    throw UnsupportedOperationException(
+                        "HLS streams that change their initialization segment are not supported"
+                    )
+                }
+                return
+            }
+            val extension = HttpUrlUtils
+                .createURL(playlistUrl)
+                .resolve(firstSegment.uri())?.toString()
+                ?.let(HttpUrlUtils::extractNameFromLink)
+                ?.let(FileNameUtil::getExtensionOrNull)
+                ?.lowercase()
+            if (extension != "ts") {
+                throw UnsupportedOperationException(
+                    "Only HLS .ts and fMP4 segments are supported, but '$extension' provided"
+                )
+            }
         }
 
         private fun parseHLSAsMediaPlaylist(data: String): MediaPlaylist {
