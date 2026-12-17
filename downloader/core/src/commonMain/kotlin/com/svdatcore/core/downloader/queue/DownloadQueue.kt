@@ -47,6 +47,9 @@ class DownloadQueue(
     private val canceledItems = mutableSetOf<Long>()
     private val trimmedItems = mutableSetOf<Long>()
 
+    // the server is too busy for them: they ask again by themselves, without the place of a download which can start
+    private val waitingItems = mutableSetOf<Long>()
+
     private val _queueActiveFlow = MutableStateFlow(false)
     val activeFlow = _queueActiveFlow.asStateFlow()
     val isQueueActive: Boolean get() = activeFlow.value
@@ -83,8 +86,10 @@ class DownloadQueue(
         }
     }
 
+    @Synchronized
     private fun onDownloadCanceled(id: Long, e: Throwable) {
-        val removed = activeItems.remove(id)
+        val wasWaiting = waitingItems.remove(id)
+        val removed = activeItems.remove(id) || wasWaiting
         if (isQueueActive) {
             if (!trimmedItems.remove(id)) {
                 canceledItems.add(id)
@@ -96,13 +101,32 @@ class DownloadQueue(
     }
 
 
+    @Synchronized
+    private fun onDownloadWaiting(id: Long) {
+        if (!activeItems.remove(id)) return
+        waitingItems.add(id)
+        shake()
+    }
+
+    @Synchronized
+    private fun onDownloadStarted(id: Long) {
+        if (!waitingItems.remove(id)) return
+        // being the last one, it is also the one which is stopped if there is no place left
+        activeItems.add(id)
+        shake()
+    }
+
+    @Synchronized
     private fun onDownloadFinished(id: Long) {
         removeFromQueue(id)
         shake(
             itemChangeHappened = true,
+            // the next download starts at once, unless other ones are being stopped: see [debouncedShake]
+            delayed = isShakePending || trimmedItems.isNotEmpty(),
         )
     }
 
+    @Synchronized
     fun start() {
         if (stopping) return
 //        println("on start queue")
@@ -123,24 +147,31 @@ class DownloadQueue(
         }
     }
 
+    @Synchronized
     private fun shake(
         itemChangeHappened: Boolean = false,
         delayed: Boolean = true,
     ) {
         if (delayed) {
+            isShakePending = true
             debouncedShake(itemChangeHappened)
         } else {
             actualShake(itemChangeHappened)
         }
     }
 
+    @Volatile
+    private var isShakePending = false
+
+    @Synchronized
     private fun actualShake(
         itemChangeHappened: Boolean = false
     ): Boolean {
+        isShakePending = false
 //        println("shake queue")
         return when {
             !isQueueActive -> false
-            activeItems.isEmpty() && (getDownloadableItemFromQueue() == null) -> {
+            hasNoMoreDownloads() -> {
                 if (stopQueueOnEmpty) {
                     stop()
                 }
@@ -160,6 +191,12 @@ class DownloadQueue(
             }
         }
     }
+
+    private fun hasNoMoreDownloads(): Boolean =
+        activeItems.isEmpty() && waitingItems.isEmpty() &&
+                // they take their turn again once they are really stopped
+                trimmedItems.isEmpty() &&
+                getDownloadableItemFromQueue() == null
 
     // Note: it mostly happens in ManualDownloadQueue. couldn't fully reproduce it here yet. adding it just for safety.
     // If multiple downloads are canceled at the same time, multiple `shake` calls may occur.
@@ -192,7 +229,8 @@ class DownloadQueue(
                 )
 
                 is DownloadManagerEvents.OnJobCompleted -> onDownloadFinished(it.downloadItem.id)
-                is DownloadManagerEvents.OnJobStarted -> {}
+                is DownloadManagerEvents.OnJobStarted -> onDownloadStarted(it.downloadItem.id)
+                is DownloadManagerEvents.OnJobWaiting -> onDownloadWaiting(it.downloadItem.id)
                 is DownloadManagerEvents.OnJobStarting -> {}
                 is DownloadManagerEvents.OnJobChanged -> {}
                 is DownloadManagerEvents.OnJobRemoved -> onDownloadRemoved(it.downloadItem.id)
@@ -263,22 +301,23 @@ class DownloadQueue(
     @Volatile
     var stopping = false
     suspend fun stopAsync() {
-        if (stopping) return
-        setActive(false)
-        stopping = true
-        //active item is a synchronized list so we should iterate over it FAST!
-        val stopJobs = activeItems.map {
-            scope.async {
-                downloadEvents.stopJob(it, StoppedBy(me))
-            }
+        val itemsToStop = synchronized(this) {
+            if (stopping) return
+            setActive(false)
+            stopping = true
+            // the downloads which end in the meantime change the original set
+            activeItems + waitingItems
         }
-        kotlin.runCatching {
-            stopJobs.awaitAll()
-        }.onFailure {
-            // should not happen!
-//            it.printStackTrace()
+        try {
+            itemsToStop.map {
+                scope.async {
+                    runCatching { downloadEvents.stopJob(it, StoppedBy(me)) }
+                }
+            }.awaitAll()
+        } finally {
+            // the queue can never start again without this
+            stopping = false
         }
-        stopping = false
     }
 
 
@@ -444,10 +483,16 @@ class DownloadQueue(
                     false
                 }
 
+                // its stop is not announced yet, it would be taken for the one of the new start
+                it in trimmedItems -> false
+                it in waitingItems -> false
+
                 !downloadEvents.canActivateJob(it) -> {
 //                    println("it is not cultivatable")
                     false
                 }
+
+                downloadEvents.isServerTooBusyFor(it, waitingItems) -> false
 
                 else -> true
             }
@@ -490,6 +535,7 @@ class DownloadQueue(
         )
     }
 
+    @Synchronized
     fun clearQueue() {
         _queueModel.update {
             it.copy(queueItems = emptyList())
@@ -497,8 +543,10 @@ class DownloadQueue(
         activeItems.clear()
         canceledItems.clear()
         trimmedItems.clear()
+        waitingItems.clear()
     }
 
+    @Synchronized
     fun removeFromQueue(ids: List<Long>) {
         _queueModel.update {
             it.copy(
@@ -511,6 +559,7 @@ class DownloadQueue(
             activeItems.remove(id)
             canceledItems.remove(id)
             trimmedItems.remove(id)
+            waitingItems.remove(id)
         }
     }
 

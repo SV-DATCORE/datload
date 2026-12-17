@@ -29,6 +29,9 @@ import com.svdatcore.datload.desktop.pages.addDownload.shared.ExtraConfig
 import com.svdatcore.datload.desktop.window.custom.CustomWindow
 import com.svdatcore.datload.desktop.window.custom.rememberWindowController
 import com.svdatcore.datload.resources.Res
+import com.svdatcore.datload.desktop.pages.addDownload.torrentFilesHeight
+import com.svdatcore.datload.shared.torrent.ui.TorrentEditDownloadInputs
+import com.svdatcore.datload.shared.torrent.ui.TorrentFilesSection
 import com.svdatcore.datload.shared.downloaderinui.edit.CanEditDownloadResult
 import com.svdatcore.datload.shared.downloaderinui.edit.CanEditWarnings
 import com.svdatcore.datload.shared.downloaderinui.edit.EditDownloadInputs
@@ -67,11 +70,16 @@ fun EditDownloadWindow(
 private fun EditDownloadWindow(
     component: DesktopEditDownloadComponent,
 ) {
+    val inputs = component.editDownloadInputsFlow.collectAsState().value
+    val files = (inputs as? TorrentEditDownloadInputs)?.files
+    val height = WINDOW_HEIGHT + (files?.let { torrentFilesHeight(it) } ?: 0)
     CustomWindow(
+        // it grows once the files of a torrent are known
+        minSize = DpSize(WINDOW_WIDTH.dp, height.dp),
         state = rememberWindowState(
             initialBoundsProvider = WindowBoundsProvider(
                 sizeProvider = WindowSizeProvider.Fixed(
-                    size = DpSize(450.dp, 230.dp)
+                    size = DpSize(WINDOW_WIDTH.dp, WINDOW_HEIGHT.dp)
                 ),
                 positionProvider = WindowPositionProvider.AlignedToScreenAvailableBounds(Alignment.Center)
             )
@@ -94,6 +102,9 @@ private fun EditDownloadWindow(
         EditDownloadPage(component)
     }
 }
+
+private const val WINDOW_WIDTH = 450
+private const val WINDOW_HEIGHT = 230
 
 @Composable
 fun EditDownloadPage(
@@ -160,6 +171,9 @@ fun EditDownloadPage(
                     RenderResumeSupport(editDownloadUiChecker)
                     ConfigActionsButtons(editDownloadUiChecker, component)
                 }
+            }
+            (editDownloadUiChecker as? TorrentEditDownloadInputs)?.files?.let {
+                TorrentFilesSection(it, Modifier.padding(top = 8.dp))
             }
             Spacer(Modifier.weight(1f))
             MainActionButtons(component, editDownloadUiChecker)

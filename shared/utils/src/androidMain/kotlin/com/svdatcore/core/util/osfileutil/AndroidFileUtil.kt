@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.provider.DocumentsContract
 import android.provider.Settings
 import android.util.Log
 import android.webkit.MimeTypeMap
@@ -16,6 +18,7 @@ import java.io.File
 class AndroidFileUtil : FileUtilsBase(), KoinComponent {
     val context: Context by inject()
     override fun openFileInternal(file: File): Boolean {
+        if (file.isDirectory) return openDirectory(file)
         val mimeType = MimeTypeMap
             .getSingleton()
             .getMimeTypeFromExtension(file.extension.lowercase())
@@ -39,6 +42,26 @@ class AndroidFileUtil : FileUtilsBase(), KoinComponent {
                 }
             }
             .getOrElse { false }
+    }
+
+    /**
+     * shows the content of a folder in the files app of the system
+     */
+    private fun openDirectory(folder: File): Boolean {
+        val documentId = ExternalStorageDocument.idOf(folder, Environment.getExternalStorageDirectory()) ?: return false
+        val uri = DocumentsContract.buildDocumentUri(ExternalStorageDocument.AUTHORITY, documentId)
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, DocumentsContract.Document.MIME_TYPE_DIR)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching {
+            context.startActivity(intent)
+            true
+        }.getOrElse {
+            Log.w("AndroidFileUtil", "No app shows folders", it)
+            Toast.makeText(context, folder.path, Toast.LENGTH_LONG).show()
+            false
+        }
     }
 
     override fun openWithFileInternal(file: File): Boolean {

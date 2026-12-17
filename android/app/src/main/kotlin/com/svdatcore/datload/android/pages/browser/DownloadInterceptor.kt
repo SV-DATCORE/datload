@@ -5,6 +5,7 @@ import com.svdatcore.datload.android.ui.widget.WebViewState
 import com.svdatcore.datload.shared.pages.adddownload.AddDownloadCredentialsInUiProps
 import com.svdatcore.core.downloader.downloaditem.http.HttpDownloadCredentials
 import com.svdatcore.core.util.HttpUrlUtils
+import com.svdatcore.core.util.torrent.TorrentLink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -26,6 +27,7 @@ interface RequestInterceptor {
 
 class DownloadInterceptor(
     private val scope: CoroutineScope,
+    private val recognize: (AddDownloadCredentialsInUiProps) -> AddDownloadCredentialsInUiProps = { it },
     private val onNewDownload: (newDownloads: List<AddDownloadCredentialsInUiProps>) -> Unit,
 ) : RequestInterceptor {
     private val requests = mutableMapOf<String, DatloadWebRequest>()
@@ -39,7 +41,7 @@ class DownloadInterceptor(
         if (url == null) {
             return
         }
-        if (!HttpUrlUtils.isValidUrl(url)) {
+        if (!HttpUrlUtils.isValidUrl(url) && TorrentLink.parse(url) !is TorrentLink.Magnet) {
             return
         }
         val webRequest = getWebRequestOrDefault(
@@ -50,13 +52,15 @@ class DownloadInterceptor(
         )
         onNewDownload(
             listOf(
-                AddDownloadCredentialsInUiProps(
-                    HttpDownloadCredentials(
-                        link = webRequest.url,
-                        headers = webRequest.headers,
-                        downloadPage = webRequest.page,
-                    ),
-                    AddDownloadCredentialsInUiProps.Configs()
+                recognize(
+                    AddDownloadCredentialsInUiProps(
+                        HttpDownloadCredentials(
+                            link = webRequest.url,
+                            headers = webRequest.headers,
+                            downloadPage = webRequest.page,
+                        ),
+                        AddDownloadCredentialsInUiProps.Configs()
+                    )
                 )
             )
         )

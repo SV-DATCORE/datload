@@ -17,9 +17,9 @@ abstract class FileUtilsBase : FileUtils {
     }
 
     override fun openFileWith(file: File): Boolean {
-        return openWithFileInternal(
-            file = preparedFile(file)
-        )
+        val file = preparedFile(file)
+        // there is only one app for folders, a torrent can be one
+        return if (file.isDirectory) openFileInternal(file) else openWithFileInternal(file)
     }
 
     override fun openFolder(folder: File): Boolean {

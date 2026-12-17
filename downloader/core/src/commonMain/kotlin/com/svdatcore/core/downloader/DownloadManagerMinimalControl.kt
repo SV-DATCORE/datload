@@ -29,6 +29,15 @@ sealed interface DownloadManagerEvents {
         override val context: DownloadItemContext
     ) : DownloadManagerEvents
 
+    /**
+     * The other downloads already use all the connections that the server allows. This one asks again by itself until it
+     * gets its place: [OnJobStarted] comes then.
+     */
+    data class OnJobWaiting(
+        override val downloadItem: IDownloadItem,
+        override val context: DownloadItemContext
+    ) : DownloadManagerEvents
+
     data class OnJobCompleted(
         override val downloadItem: IDownloadItem,
         override val context: DownloadItemContext
@@ -50,5 +59,8 @@ interface DownloadManagerMinimalControl {
     suspend fun startJob(id: Long, context: DownloadItemContext = EmptyContext)
     suspend fun stopJob(id: Long, context: DownloadItemContext = EmptyContext)
     fun canActivateJob(id: Long): Boolean
+
+    /** When this server is too busy for one of them, it is also too busy for the other one. */
+    fun haveSameServer(id: Long, otherId: Long): Boolean
     val listOfJobsEvents: SharedFlow<DownloadManagerEvents>
 }

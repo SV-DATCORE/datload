@@ -7,6 +7,8 @@ import com.svdatcore.datload.integration.IntegrationHandler
 import com.svdatcore.datload.integration.model.*
 import com.svdatcore.datload.shared.downloaderinui.BasicDownloadItem
 import com.svdatcore.datload.shared.downloaderinui.DownloaderInUiRegistry
+import com.svdatcore.datload.shared.pages.adddownload.AddDownloadCredentialsInUiProps
+import com.svdatcore.datload.shared.torrent.ui.TorrentDownloaderInUi
 import com.svdatcore.datload.shared.util.DownloadSystem
 import com.svdatcore.datload.shared.util.toAddDownloadCredentialsInUi
 import com.svdatcore.datload.shared.util.toAddDownloadIntegrationRequestInUi
@@ -27,6 +29,7 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
     val appSettings by inject<AppRepository>()
     private val downloaderInUiRegistry by inject<DownloaderInUiRegistry>()
     private val youTube by inject<YouTubeDownloaderInUi>()
+    private val torrents by inject<TorrentDownloaderInUi>()
 
     private val recentRequestIds = ConcurrentHashMap<String, Long>()
 
@@ -46,10 +49,19 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
         }
         val requestInUi = request.toAddDownloadIntegrationRequestInUi()
         appComponent.externalCredentialComingIntoApp(
-            requestInUi.copy(
-                addDownloadCredentials = requestInUi.addDownloadCredentials.map(youTube::recognizeVideo)
+            torrents.recognizeTorrents(
+                requestInUi.copy(
+                    addDownloadCredentials = requestInUi.addDownloadCredentials.map(youTube::recognizeVideo)
+                )
             )
         )
+    }
+
+    /**
+     * the browser and the local API only know ordinary links
+     */
+    private fun recognize(received: AddDownloadCredentialsInUiProps): AddDownloadCredentialsInUiProps {
+        return torrents.recognizeTorrent(youTube.recognizeVideo(received))
     }
 
     override fun listQueues(): List<ApiQueueModel> {
@@ -60,7 +72,7 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
     }
 
     override suspend fun addDownload(task: NewDownloadTask): Long {
-        val addDownloaderInUiProps = youTube.recognizeVideo(task.downloadSource.toAddDownloadCredentialsInUi())
+        val addDownloaderInUiProps = recognize(task.downloadSource.toAddDownloadCredentialsInUi())
         val downloaderInUi = downloaderInUiRegistry.getDownloaderOf(
             addDownloaderInUiProps.credentials
         ) ?: error("Downloader for ${addDownloaderInUiProps.credentials::class.qualifiedName} not found")
@@ -70,6 +82,7 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
                 folder = task.folder ?: appSettings.saveLocation.value,
                 name = task.name ?: addDownloaderInUiProps.extraConfig.suggestedName
                 ?: youTube.findName(addDownloaderInUiProps.credentials)
+                ?: torrents.findName(addDownloaderInUiProps.credentials)
                 ?: task.downloadSource.link.substringAfterLast("/"),
             ),
         )

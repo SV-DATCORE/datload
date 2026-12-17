@@ -1,0 +1,15 @@
+{
+  "uniqueId": "org.libtorrent:libtorrent",
+  "artifactVersion": "2.1.3",
+  "name": "libtorrent",
+  "description": "Downloads the torrents, inside jlibtorrent",
+  "website": "https://www.libtorrent.org",
+  "developers": [
+    {
+      "name": "Arvid Norberg"
+    }
+  ],
+  "licenses": [
+    "BSD-3-Clause-libtorrent"
+  ]
+}

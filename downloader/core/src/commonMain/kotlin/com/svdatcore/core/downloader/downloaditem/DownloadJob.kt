@@ -20,7 +20,9 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 abstract class DownloadJob(
     val downloadManager: DownloadManager,
@@ -81,13 +83,16 @@ abstract class DownloadJob(
     protected fun startAutoSaver() {
         activeDownloadScope?.launch(Dispatchers.IO) {
             while (true) {
-                saveState().onFailure {
-                    scope.launch {
-                        pause(DownloadIsInUnstableStateException(it))
+                val duration = measureTime {
+                    saveState().onFailure {
+                        scope.launch {
+                            pause(DownloadIsInUnstableStateException(it))
+                        }
+                        break
                     }
-                    break
                 }
-                delay(1.seconds)
+                // a slow disk must spend its time on the download rather than on its state
+                delay((duration * 4).coerceIn(1.seconds, 10.seconds))
             }
         }
     }
@@ -98,6 +103,10 @@ abstract class DownloadJob(
     protected fun onDownloadResuming(
         isFirstAttempt: Boolean,
     ) {
+        if (isFirstAttempt) {
+            // the link may have been changed since the wait
+            hasWaitedForOtherDownloads = false
+        }
         _status.update {
             DownloadJobStatus.Resuming
         }
@@ -108,6 +117,40 @@ abstract class DownloadJob(
             )
         )
     }
+
+    /**
+     * The first error of a new link is shown at once, the link may be wrong.
+     * But when the network is down, the downloads must wait for it: otherwise a whole queue fails in a few seconds.
+     */
+    protected fun shouldStopAtFirstError(e: Throwable): Boolean = when {
+        ExceptionUtils.isNetworkError(e) || ExceptionUtils.isServerBusy(e) ->
+            !hasLinkWorkedBefore() && !hasWaitedForOtherDownloads && !downloadManager.isResumedByQueue(id)
+
+        ExceptionUtils.isResponseError(e) -> true
+        else -> false
+    }
+
+    /**
+     * The other downloads already use all the connections that the server allows. It is not a failure of this one: it
+     * gets its place when they end, however long it takes.
+     */
+    protected fun mustWaitForOtherDownloads(e: Throwable): Boolean =
+        ExceptionUtils.isServerBusy(e) && downloadManager.isAnotherDownloadUsingServerOf(downloadItem)
+
+    // after such a wait, the server may need a moment to notice that the other downloads are over
+    @Volatile
+    protected var hasWaitedForOtherDownloads = false
+        private set
+
+    protected fun onDownloadWaiting() {
+        hasWaitedForOtherDownloads = true
+        downloadManager.onDownloadWaiting(downloadItem)
+    }
+
+    /** True when the server gives nothing to this download: it is not the reason why the other ones are refused. */
+    open fun isRefusedByBusyServer(): Boolean = false
+
+    protected open fun hasLinkWorkedBefore(): Boolean = getDownloadedSize() > 0
 
     protected fun onDownloadResumed() {
         _status.update { DownloadJobStatus.Downloading }
@@ -130,13 +173,24 @@ abstract class DownloadJob(
         downloadManager.onDownloadCanceled(downloadItem, throwable)
     }
 
+    private val isFinishing = AtomicBoolean(false)
+
+    /**
+     * When the last parts end at the same time, each of them calls this function.
+     * Only the first call counts: finishing again would rewrite a file which is already completed.
+     */
     protected fun onDownloadFinished() {
+        if (!isFinishing.compareAndSet(false, true)) {
+            return
+        }
         scope.launch {
             try {
                 getDestination().onAllPartsCompleted {
                     _status.value = DownloadJobStatus.PreparingFile(it)
                 }
             } catch (e: Exception) {
+                // the user can resume the download to try again
+                isFinishing.set(false)
                 pause(e)
                 return@launch
             }

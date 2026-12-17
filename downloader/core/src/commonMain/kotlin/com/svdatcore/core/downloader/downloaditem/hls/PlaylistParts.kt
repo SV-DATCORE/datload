@@ -25,6 +25,34 @@ internal fun MediaPlaylist.toDownloadParts(): List<MediaSegment> {
         .mapIndexed { index, part -> part.copy(segmentIndex = mediaSequence() + index) }
 }
 
+/**
+ * The parts of a new playlist of the same video, whose links replace the ones of this list. What is already downloaded
+ * is kept.
+ *
+ * When a part is not the same in both lists, it is another video or another quality: nothing can be kept.
+ */
+internal fun List<MediaSegment>.updatedTo(newParts: List<MediaSegment>): List<MediaSegment> {
+    val currentParts = associateBy { it.segmentIndex }
+    val isSameVideo = newParts.all { new ->
+        val current = currentParts[new.segmentIndex]
+        current == null || (current.duration == new.duration && current.byteRange == new.byteRange)
+    }
+    if (!isSameVideo) return newParts
+    return newParts.map { new ->
+        currentParts[new.segmentIndex]
+            ?.takeIf { it.isCompleted }
+            ?.copy(link = new.link)
+            ?: new
+    }
+}
+
+/** True when only the links are different: it is the same playlist, read again. */
+internal fun List<MediaSegment>.hasSameSegmentsAs(other: List<MediaSegment>): Boolean {
+    return map { it.withoutLink() } == other.map { it.withoutLink() }
+}
+
+private fun MediaSegment.withoutLink() = Triple(segmentIndex, duration, byteRange)
+
 /** The different initialization segments of the playlist: a single file can only have one. */
 internal fun MediaPlaylist.initializationSegments(): List<SegmentMap> {
     return mediaSegments().mapNotNull { it.segmentMap().getOrNull() }.distinct()

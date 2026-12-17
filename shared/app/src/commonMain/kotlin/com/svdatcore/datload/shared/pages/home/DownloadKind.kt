@@ -2,13 +2,15 @@ package com.svdatcore.datload.shared.pages.home
 
 import androidx.compose.ui.graphics.Color
 import com.svdatcore.core.downloader.monitor.IDownloadItemState
+import com.svdatcore.core.util.torrent.TorrentLink
 
 /**
  * Broad kind of a download, used to colour its card tile.
- * Decided from the source link first (YouTube), then from the file extension.
+ * Decided from the source link first (YouTube, torrent), then from the file extension.
  */
 enum class DownloadKind(val color: Color) {
     YouTube(Color(0xFFA32D2D)),
+    Torrent(Color(0xFF3B6D11)),
     Video(Color(0xFF993C1D)),
     Audio(Color(0xFF0F6E56)),
     Image(Color(0xFF993556)),
@@ -36,6 +38,9 @@ enum class DownloadKind(val color: Color) {
         }
 
         fun of(item: IDownloadItemState): DownloadKind {
+            if (TorrentLink.parse(item.downloadLink) != null) {
+                return Torrent
+            }
             val link = item.downloadLink.lowercase()
             if (youTubeHosts.any { it in link }) {
                 return YouTube

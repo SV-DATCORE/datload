@@ -5,7 +5,9 @@ import com.svdatcore.core.downloader.db.IDownloadListDb
 import com.svdatcore.core.downloader.db.IDownloadPartListDb
 import com.svdatcore.core.downloader.downloaditem.*
 import com.svdatcore.core.downloader.downloaditem.contexts.DuplicateRemoval
+import com.svdatcore.core.downloader.downloaditem.contexts.Queue
 import com.svdatcore.core.downloader.downloaditem.contexts.RemovedBy
+import com.svdatcore.core.downloader.downloaditem.contexts.ResumedBy
 import com.svdatcore.core.downloader.downloaditem.DownloadJobStatus
 import com.svdatcore.core.downloader.downloaditem.DownloadStatus
 import com.svdatcore.core.downloader.downloaditem.contexts.ResumingInfo
@@ -14,9 +16,12 @@ import com.svdatcore.core.downloader.utils.EmptyFileCreator
 import com.svdatcore.core.downloader.utils.FileNameUtil
 import com.svdatcore.core.downloader.utils.OnDuplicateStrategy.*
 import com.svdatcore.core.util.FileNameValidator
+import com.svdatcore.core.util.HttpUrlUtils
 import com.svdatcore.core.util.PathValidator
 import com.svdatcore.core.util.suspendGuardedEntry
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -25,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import com.svdatcore.core.downloader.utils.speedlimiter.SpeedLimiter
 import java.io.File
 
@@ -61,6 +67,7 @@ class DownloadManager(
         }
     }
 
+    @Volatile
     var downloadJobs = listOf<DownloadJob>()
         private set
 
@@ -68,78 +75,90 @@ class DownloadManager(
 
     suspend fun addDownload(
         props: NewDownloadItemProps
-    ): Long {
-        val newItem = props.downloadItem
-        val onDuplicateStrategy = props.onDuplicateStrategy
-        val context = props.context
-        val extraConfig = props.extraConfig
-        newItem.validateItem()
-        require(PathValidator.isValidPath(newItem.folder)) { "folder of new download is not valid: ${newItem.folder}" }
-        require(PathValidator.canWriteToThisPath(newItem.folder)) { "can't write to this new download's folder: ${newItem.folder}" }
-        require(FileNameValidator.isValidFileName(newItem.name)) { "name of new download is not valid: ${newItem.name}" }
-//        thisLogger().info("adding download")
-        val job = dbAddSync.withLock {
-            val allDownloads = dlListDb.getAll()
-            val duplicateFinder = DuplicateFilterByPath(File(newItem.folder, newItem.name))
-            val foundItems = allDownloads.filter(duplicateFinder::isDuplicate)
-            var removedItems = emptyList<IDownloadItem>()
-            if (foundItems.isNotEmpty()) {
-                when (onDuplicateStrategy) {
-                    AddNumbered -> {
-                        //we do nothing here instead we increment file name after all if necessary
-                    }
+    ): Long = addDownloads(listOf(props)).single()
 
-                    OverrideDownload -> {
-                        foundItems.forEach {
-                            deleteDownload(it.id, { true }, RemovedBy(DuplicateRemoval))
-                        }
-                        removedItems = foundItems
-                    }
+    /**
+     * The downloads are read from the disk once for the whole list: with a long history, reading them again for each
+     * new link would delay the start of the first one.
+     */
+    suspend fun addDownloads(
+        newDownloads: List<NewDownloadItemProps>
+    ): List<Long> {
+        if (newDownloads.isEmpty()) return emptyList()
+        return dbAddSync.withLock {
+            var existingDownloads = dlListDb.getAll()
+            newDownloads.map { props ->
+                props.validate()
+                existingDownloads = resolveDuplicates(props, existingDownloads)
+                val job = createNewDownload(props, existingDownloads)
+                existingDownloads = existingDownloads + job.downloadItem
+                contextContainer.setContext(job.id, props.context)
+                onDownloadAdded(job.downloadItem)
+                job.id
+            }
+        }
+    }
 
-                    Abort -> {
-                        error("Aborting add download that already exists")
-                    }
+    private fun NewDownloadItemProps.validate() {
+        downloadItem.validateItem()
+        val folder = downloadItem.folder
+        val name = downloadItem.name
+        require(PathValidator.isValidPath(folder)) { "folder of new download is not valid: $folder" }
+        require(PathValidator.canWriteToThisPath(folder)) { "can't write to this new download's folder: $folder" }
+        require(FileNameValidator.isValidFileName(name)) { "name of new download is not valid: $name" }
+    }
+
+    /** @return the downloads which are still there */
+    private suspend fun resolveDuplicates(
+        props: NewDownloadItemProps,
+        existingDownloads: List<IDownloadItem>,
+    ): List<IDownloadItem> {
+        val duplicateFinder = DuplicateFilterByPath(File(props.downloadItem.folder, props.downloadItem.name))
+        val duplicates = existingDownloads.filter(duplicateFinder::isDuplicate)
+        if (duplicates.isEmpty()) return existingDownloads
+        return when (props.onDuplicateStrategy) {
+            // the new one gets another name
+            AddNumbered -> existingDownloads
+            OverrideDownload -> {
+                duplicates.forEach {
+                    deleteDownload(it.id, { true }, RemovedBy(DuplicateRemoval))
                 }
+                val removedIds = duplicates.map { it.id }.toSet()
+                existingDownloads.filter { it.id !in removedIds }
             }
 
-            val name = FileNameUtil.numberedIfExists(
-                File(newItem.folder, newItem.name)
-            ).first { candidateNewFile ->
-                val withSameDestination = allDownloads
-                    .filter { it !in removedItems }
-                    .find {
-                        it.name == candidateNewFile.name && it.folder == candidateNewFile.parent
-                    }
-                withSameDestination == null
-            }.name
-
-            val id = dlListDb.getLastId() + 1
-            val dateAdded = newItem.dateAdded
-                .takeIf { it != 0L }
-                ?: System.currentTimeMillis()
-
-            val downloadItem = newItem.copy(
-                id = Some(id),
-                name = Some(name),
-                dateAdded = Some(dateAdded),
-                startTime = Some(null),
-                completeTime = Some(null),
-                status = Some(DownloadStatus.Added)
-            )
-            dlListDb.add(downloadItem)
-            createJob(downloadItem)
-                .apply { boot() }
-                .apply {
-                    extraConfig?.let {
-                        extraConfigsReceived(it)
-                    }
-                }
+            Abort -> error("Aborting add download that already exists")
         }
-        contextContainer.setContext(job.id, context)
-        onDownloadAdded(job.downloadItem)
-//        thisLogger().info("this download added $downloadItem")
-//        println("download created ${job.id}")
-        return job.id
+    }
+
+    private suspend fun createNewDownload(
+        props: NewDownloadItemProps,
+        existingDownloads: List<IDownloadItem>,
+    ): DownloadJob {
+        val newItem = props.downloadItem
+        val name = FileNameUtil.numberedIfExists(
+            File(newItem.folder, newItem.name)
+        ).first { candidateNewFile ->
+            existingDownloads.none {
+                it.name == candidateNewFile.name && it.folder == candidateNewFile.parent
+            }
+        }.name
+        val dateAdded = newItem.dateAdded
+            .takeIf { it != 0L }
+            ?: System.currentTimeMillis()
+        val downloadItem = newItem.copy(
+            id = Some(dlListDb.getLastId() + 1),
+            name = Some(name),
+            dateAdded = Some(dateAdded),
+            startTime = Some(null),
+            completeTime = Some(null),
+            status = Some(DownloadStatus.Added)
+        )
+        dlListDb.add(downloadItem)
+        return createJob(downloadItem).apply {
+            boot()
+            props.extraConfig?.let { extraConfigsReceived(it) }
+        }
     }
 
     private val jobModificationLock = Any()
@@ -149,7 +168,9 @@ class DownloadManager(
             this,
         )
 //        thisLogger().info("download job for $id created")
-        downloadJobs = downloadJobs + job
+        synchronized(jobModificationLock) {
+            downloadJobs = downloadJobs + job
+        }
         return job
     }
 
@@ -165,17 +186,22 @@ class DownloadManager(
         }
         // at this point: job will be created (and booted) if it was not created before
         contextContainer.updateContext(id) { it + context }
-        job.downloadRemoved(
-            removeOutputFile = if (itemToDelete.status == DownloadStatus.Completed) {
-                alsoRemoveFile(itemToDelete)
-            } else {
-                // always remove file if download is not finished!
-                true
-            },
-        )
-        deleteJob(job.id)
-        dlListDb.remove(itemToDelete)
-        partListDb.removeParts(id)
+        val removeOutputFile = if (itemToDelete.status == DownloadStatus.Completed) {
+            alsoRemoveFile(itemToDelete)
+        } else {
+            // always remove file if download is not finished!
+            true
+        }
+        // once the files are deleted, the item must not stay in the list even if the caller is cancelled
+        withContext(NonCancellable) {
+            // the UI calls this function from its own thread, deleting files may take some time
+            withContext(Dispatchers.IO) {
+                job.downloadRemoved(removeOutputFile)
+            }
+            deleteJob(job.id)
+            dlListDb.remove(itemToDelete)
+            partListDb.removeParts(id)
+        }
         listOfJobsEvents.tryEmit(
             DownloadManagerEvents.OnJobRemoved(itemToDelete, contextContainer.getContext(id))
         )
@@ -239,6 +265,18 @@ class DownloadManager(
         }
     }
 
+    internal fun isResumedByQueue(id: Long): Boolean =
+        contextContainer.getContext(id)[ResumedBy]?.by is Queue
+
+    internal fun isAnotherDownloadUsingServerOf(item: IDownloadItem): Boolean =
+        downloadJobs.any {
+            it.id != item.id &&
+                    it.status.value == DownloadJobStatus.Downloading &&
+                    // otherwise two downloads that the server refuses would wait for each other
+                    !it.isRefusedByBusyServer() &&
+                    haveSameServer(it.id, item.id)
+        }
+
     suspend fun getDownloadList(): List<IDownloadItem> {
         return dlListDb.getAll()
     }
@@ -256,6 +294,15 @@ class DownloadManager(
     fun onDownloadResumed(downloadItem: IDownloadItem) {
         listOfJobsEvents.tryEmit(
             DownloadManagerEvents.OnJobStarted(
+                downloadItem,
+                contextContainer.getContext(downloadItem.id)
+            )
+        )
+    }
+
+    fun onDownloadWaiting(downloadItem: IDownloadItem) {
+        listOfJobsEvents.tryEmit(
+            DownloadManagerEvents.OnJobWaiting(
                 downloadItem,
                 contextContainer.getContext(downloadItem.id)
             )
@@ -319,11 +366,23 @@ class DownloadManager(
         return status is DownloadJobStatus.CanBeResumed
     }
 
+    override fun haveSameServer(id: Long, otherId: Long): Boolean {
+        val host = getServerOf(id) ?: return false
+        return host == getServerOf(otherId)
+    }
+
+    private fun getServerOf(id: Long): String? =
+        getDownloadJob(id)?.let { HttpUrlUtils.getHost(it.downloadItem.link) }
+
     suspend fun stopAll(
         context: DownloadItemContext = EmptyContext,
     ) {
         downloadJobs.filter {
-            it.status.value == DownloadJobStatus.Downloading
+            when (it.status.value) {
+                // without this, a download which waits for the network would start again by itself
+                DownloadJobStatus.Downloading, DownloadJobStatus.Resuming, is DownloadJobStatus.Retrying -> true
+                else -> false
+            }
         }.map {
             scope.async {
                 pause(it.id, context)
@@ -348,7 +407,8 @@ class DownloadManager(
     }
 
     override val listOfJobsEvents: MutableSharedFlow<DownloadManagerEvents> =
-        MutableSharedFlow(extraBufferCapacity = 64)
+        // an event which does not fit in is lost, and many downloads can be added at once
+        MutableSharedFlow(extraBufferCapacity = 1024)
 
     //global speed limiter
     internal val speedLimiter = SpeedLimiter()
@@ -381,27 +441,4 @@ class DownloadManager(
         onDownloadItemChange(updated)
     }
 
-}
-
-private class ContextProvider {
-    val contexts = mutableMapOf<Long, DownloadItemContext>()
-    fun getContext(id: Long): DownloadItemContext {
-        return contexts.getOrDefault(id, EmptyContext)
-    }
-
-    fun setContext(id: Long, context: DownloadItemContext) {
-        if (context == EmptyContext) {
-            removeContext(id)
-            return
-        }
-        contexts[id] = context
-    }
-
-    fun removeContext(id: Long) {
-        contexts.remove(id)
-    }
-
-    fun updateContext(id: Long, block: (DownloadItemContext) -> DownloadItemContext) {
-        setContext(id, getContext(id).let(block))
-    }
 }

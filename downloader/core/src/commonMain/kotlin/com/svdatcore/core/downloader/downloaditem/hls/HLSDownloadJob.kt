@@ -9,6 +9,7 @@ import com.svdatcore.core.downloader.downloaditem.DownloadJob
 import com.svdatcore.core.downloader.downloaditem.DownloadJobExtraConfig
 import com.svdatcore.core.downloader.downloaditem.DownloadJobStatus
 import com.svdatcore.core.downloader.downloaditem.DownloadStatus
+import com.svdatcore.core.downloader.downloaditem.RetryDelays
 import com.svdatcore.core.downloader.downloaditem.IDownloadItem
 import com.svdatcore.core.downloader.exception.DownloadValidationException
 import com.svdatcore.core.downloader.exception.TooManyErrorException
@@ -25,7 +26,7 @@ import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.time.Duration.Companion.milliseconds
+import java.util.concurrent.atomic.AtomicBoolean
 
 
 /**
@@ -41,7 +42,28 @@ class HLSDownloadJob(
 ) {
     val listDb by downloadManager::dlListDb
     val partListDb by downloadManager::partListDb
-    private val parts: MutableList<MediaSegment> = mutableListOf()
+    // replaced, never modified: it is read during the download
+    @Volatile
+    private var parts: List<MediaSegment> = emptyList()
+
+    // where [parts] come from: the links of the segments are the ones of this playlist
+    @Volatile
+    private var playlistLink: String? = null
+
+    /** The links of the segments may expire before the link of the video: its playlist then gives new ones. */
+    private enum class LinkRenewal {
+        /** the links have worked, or they are old */
+        POSSIBLE,
+
+        /** the server refuses the links, the playlist must be read again */
+        REQUESTED,
+
+        /** the links have just been read: if they are refused, reading them again would not help */
+        DONE,
+    }
+
+    @Volatile
+    private var linkRenewal = LinkRenewal.POSSIBLE
 
     private lateinit var destination: SegmentedDownloadDestination
 
@@ -85,13 +107,12 @@ class HLSDownloadJob(
     }
 
     private fun setParts(list: List<MediaSegment>) {
-        this.parts.clear()
         list.forEach {
             if (it.isCompleted) {
                 it.statusFlow.update { PartDownloadStatus.Completed }
             }
         }
-        this.parts.addAll(list)
+        this.parts = list.toList()
     }
 
     val itemSaveLock = Mutex()
@@ -101,6 +122,7 @@ class HLSDownloadJob(
             partListDb.getParts(id)
         } as? MediaSegments
         setParts(mediaSegments?.list.orEmpty())
+        playlistLink = mediaSegments?.playlistLink ?: downloadItem.link
     }
 
 
@@ -126,7 +148,8 @@ class HLSDownloadJob(
         _isDownloadActive.update { true }
         resumeWithNewScope(
             newActiveScope = createAndInitializeDownloadScope(),
-            isInFirstResume = true
+            isInFirstResume = true,
+            isFirstAttempt = true,
         )
     }
 
@@ -135,12 +158,18 @@ class HLSDownloadJob(
             .also {
                 activeDownloadScope = it
             }
+        isFailureHandled.set(false)
         return newActiveScope
     }
 
+    /**
+     * @param isInFirstResume stays true for the next tries, until the link has worked once
+     * @param isFirstAttempt false for the next tries: the window of the download must not open again for each of them
+     */
     private suspend fun resumeWithNewScope(
         newActiveScope: CoroutineScope,
         isInFirstResume: Boolean,
+        isFirstAttempt: Boolean = false,
     ) {
 
 //        println(parts.filter { !it.isCompleted })
@@ -153,12 +182,18 @@ class HLSDownloadJob(
                 onDownloadFinished()
                 return@launch
             }
-            onDownloadResuming(isInFirstResume)
+            onDownloadResuming(isFirstAttempt)
             try {
                 fetchDownloadInfoAndValidate()
-                createPartDownloaderList()
-//                println("part downloaders created")
+                // they are created when their turn comes, a long video has thousands of segments
+                stopAllParts()
+                clearPartDownloaderList()
+                if (hasWaitedForOtherDownloads) {
+                    // the list of the segments is already known: the start would be announced without asking the server
+                    getIdlePart()?.connectAndVerify()?.close()
+                }
                 beginDownloadParts()
+                newActiveScope.launch { partScheduler.watch() }
                 startAutoSaver()
                 downloadItem.status = DownloadStatus.Downloading
                 if (downloadItem.startTime == null) {
@@ -228,29 +263,27 @@ class HLSDownloadJob(
         if (previousItem.preferredConnectionCount != downloadItem.preferredConnectionCount) {
             onPreferredConnectionCountChanged()
         }
-        if (previousItem.link != downloadItem.link) {
-            onLinkChanged()
+        val isPlaylistChanged = previousItem.link != downloadItem.link ||
+                (extraConfig as? HLSDownloadJobExtraConfig)?.hlsManifest != null
+        val mustRestart = isPlaylistChanged && isDownloadActive.value
+        if (mustRestart) {
+            // the segments must not be replaced while they are being received
+            pause()
         }
         applySpeedLimit()
         extraConfig?.let {
             extraConfigsReceived(extraConfig)
         }
         saveDownloadItem()
+        if (mustRestart) {
+            // nobody waits for the server here
+            scope.launch { resume() }
+        }
         return downloadItem
     }
 
     private fun applySpeedLimit() {
         speedLimiter.bytesPerSecond(bytesPerSecond = downloadItem.speedLimit)
-    }
-
-    fun onLinkChanged() {
-        scope.launch {
-            if (activeDownloadScope?.isActive == true) {
-                pause()
-                resume()
-            }
-
-        }
     }
 
     fun getRequestedThreadCount(): Int {
@@ -259,71 +292,26 @@ class HLSDownloadJob(
     }
 
 
-    private val partLoopLock = Mutex()
+    private val partScheduler = PartScheduler(
+        getPartDownloaders = ::getPartDownloaderList,
+        getConnectionCount = ::getRequestedThreadCount,
+        getNextPart = ::getIdlePart,
+        canReconnect = { true },
+        // a stopped segment would restart from its beginning, the active ones go to their end
+        onTooManyConnections = { _, _ -> },
+    )
 
-    //    private val c = AtomicInteger(0)
     private fun beginDownloadParts() {
-        if (partLoopLock.isLocked) {
-            return
-        }
         activeDownloadScope?.launch {
-            if (!partLoopLock.tryLock()) {
-                return@launch
-            }
-//            c.incrementAndGet()
-            try {
-                val activeCount = getPartDownloaderList()
-                    .count { it.active }
-                val howMuchCreate = getRequestedThreadCount() - activeCount
-                if (howMuchCreate > 0) {
-                    val mutableInactivePartDownloaderList = getPartDownloaderList()
-                        .filter { !it.active && !it.part.isCompleted }
-                        .sortedBy { it.part.getID() }
-                        .toMutableList()
-//                    println(mutableInactivePartDownloaderList)
-
-                    fun getPartDownloader(): HLSPartDownloader? {
-                        val inactivePart =
-                            runCatching { mutableInactivePartDownloaderList.removeAt(0) }.getOrNull()
-                        if (inactivePart != null) return inactivePart
-                        return null
-                    }
-                    for (i in 1..howMuchCreate) {
-                        val partDownloader = getPartDownloader()
-                        if (partDownloader == null) {
-//                            println("part downloader is null")
-                            break
-                        }
-                        if (partDownloader.part.isCompleted) {
-//                            println("it seems part is downloaded!")
-                            continue
-                        }
-//                        println("got new part downloader ${partDownloader.part}")
-                        partDownloader.start()
-                    }
-                }
-                if (howMuchCreate < 0) {
-                    // as we restart the parts each time we don't pause the active ones
-//                    partDownloaderList.values
-//                        .toList()
-//                        .filter { it.active }
-//                        .sortedByDescending { it.part.getID() }
-//                        .take(-howMuchCreate)
-//                        .onEach {
-//                            it.stop()
-//                        }.onEach {
-//                            it.join()
-//                            it.awaitIdle()
-//                        }
-                }
-            } catch (e: Exception) {
-                throw e
-            } finally {
-//                println("C:" + c)
-                partLoopLock.unlock()
-//                c.decrementAndGet()
-            }
+            partScheduler.fillConnections()
         }
+    }
+
+    private fun getIdlePart(): HLSPartDownloader? {
+        val nextPart = parts.firstOrNull {
+            !it.isCompleted && partDownloaderList[it.getID()]?.active != true
+        } ?: return null
+        return getOrCreatePartDownloader(nextPart)
     }
 
     private fun onPartHaveToManyError(throwable: Throwable) {
@@ -342,7 +330,7 @@ class HLSDownloadJob(
             .all {
                 it.injured()
             }
-        if (allHaveError && !paused) {
+        if (allHaveError && !paused && !partScheduler.hasReceivedRecently()) {
 //            println("all have error!")
             downloadFailedRetryOrPause(
                 e = throwable,
@@ -358,25 +346,42 @@ class HLSDownloadJob(
     }
 
     var failedDownloadTries = 0
-    val delayForEachRetry = 3_000L
     private var downloadedSizeBeforeRetry = 0L
 
     private var retryJob: Job? = null
 
     private val retryLock = Mutex()
 
+    // the connections fail together when the network is cut: it is only one failure
+    private val isFailureHandled = AtomicBoolean(false)
+
+    override fun isRefusedByBusyServer(): Boolean = partScheduler.isRefusedByBusyServer()
+
     // I have to improve this function to not allow accessing it concurrently
     private fun downloadFailedRetryOrPause(
         e: Throwable,
         isInFirstResume: Boolean,
     ) {
+        if (!isFailureHandled.compareAndSet(false, true)) return
         //moving to the main scope and request to cancel activeDownload scope!
         scope.launch {
-            if (isInFirstResume && failedDownloadTries == 0 && shouldRetryIfInitialFailed()) {
-                if (ExceptionUtils.isNetworkError(e) || ExceptionUtils.isResponseError(e)) {
-                    pause(e)
-                    return@launch
-                }
+            if (mustWaitForOtherDownloads(e)) {
+                failedDownloadTries = 0
+                // this may take long enough for the links to expire
+                linkRenewal = LinkRenewal.POSSIBLE
+                onDownloadWaiting()
+                retry(isInFirstResume)
+                return@launch
+            }
+            if (mustRenewLinks(e)) {
+                failedDownloadTries = 0
+                linkRenewal = LinkRenewal.REQUESTED
+                retry(isInFirstResume)
+                return@launch
+            }
+            if (isInFirstResume && failedDownloadTries == 0 && shouldStopAtFirstError(e)) {
+                pause(e)
+                return@launch
             }
             // can't proceed
             if (e is DownloadValidationException && e.isCritical()) {
@@ -409,8 +414,9 @@ class HLSDownloadJob(
                     saveState()
                     cancelDownloadScope()
                     stopAllParts()
-                    _status.update { DownloadJobStatus.Retrying(delayForEachRetry) }
-                    delay(delayForEachRetry.milliseconds)
+                    val wait = RetryDelays.after(failedDownloadTries)
+                    _status.update { DownloadJobStatus.Retrying(wait.inWholeMilliseconds) }
+                    delay(wait)
                     createAndInitializeDownloadScope()
                 }
                 retryJob = job
@@ -422,9 +428,14 @@ class HLSDownloadJob(
         }
     }
 
-    fun shouldRetryIfInitialFailed(): Boolean {
-        return true
-    }
+    private fun mustRenewLinks(e: Throwable): Boolean =
+        ExceptionUtils.isLinkRefused(e) && isPlaylistKnown() && linkRenewal == LinkRenewal.POSSIBLE
+
+    // the link of the video may have been changed without its playlist, the links of the previous one may have expired
+    private fun isPlaylistKnown(): Boolean = parts.isNotEmpty() && playlistLink == downloadItem.link
+
+    // the list of the segments comes from the server
+    override fun hasLinkWorkedBefore(): Boolean = super.hasLinkWorkedBefore() || parts.isNotEmpty()
 
 
     private fun onPartStatusChanged(
@@ -438,12 +449,16 @@ class HLSDownloadJob(
 
             PartDownloadStatus.Completed -> {
                 destination.onPartCancelled(partDownloader.part)
-                if (getParts().all { it.isCompleted }) {
+                destroyPartDownloader(partDownloader.part)
+                usualSilence.onLongestWait(partDownloader.meter.longestWait)
+                if (linkRenewal == LinkRenewal.DONE) {
+                    linkRenewal = LinkRenewal.POSSIBLE
+                }
+                partScheduler.onPartFinished()
+                if (parts.all { it.isCompleted }) {
                     onDownloadFinished()
                 } else {
-                    scope.launch {
-                        beginDownloadParts()
-                    }
+                    beginDownloadParts()
                 }
             }
 
@@ -454,23 +469,16 @@ class HLSDownloadJob(
     }
 
 
-    private fun createPartDownloaderList() {
-        synchronized(partDownloaderList) {
-            parts.forEach {
-                getOrCreatePartDownloader(it)
-            }
-        }
-    }
-
     private fun clearPartDownloaderList() {
         synchronized(partDownloaderList) {
-            parts.forEach {
-                destroyPartDownloader(it)
+            partDownloaderList.values.toList().forEach {
+                destroyPartDownloader(it.part)
             }
         }
     }
 
     private val speedLimiter = SpeedLimiter()
+    private val usualSilence = UsualSilence()
 
     private val partDownloaderList = ConcurrentHashMap<Long, HLSPartDownloader>()
     private val listenerJobs: MutableMap<Long, Job> = ConcurrentHashMap<Long, Job>()
@@ -495,6 +503,7 @@ class HLSDownloadJob(
                         speedLimiter,
                     ),
                 ).also { partDownloader: HLSPartDownloader ->
+                    partDownloader.silenceLimit = usualSilence.limit
                     partDownloader.onTooManyErrors = {
                         onPartHaveToManyError(it)
                     }
@@ -515,8 +524,10 @@ class HLSDownloadJob(
 
     private suspend fun fetchDownloadInfoAndValidate(
     ) {
-        if (parts.isEmpty()) {
-            initialParts()
+        if (!isPlaylistKnown()) {
+            updateParts(readPlaylist())
+        } else if (linkRenewal == LinkRenewal.REQUESTED) {
+            renewLinks(readPlaylist())
         }
         // at this point we have all the parts we need either by hitting remote or they are already in destination
         // before proceed we should check the downloaded parts and remove the "isCompleted" flag if they are missing
@@ -526,57 +537,44 @@ class HLSDownloadJob(
                 // redownload invalid parts
                 if (!destination.isDownloadPartValid(it)) {
                     it.isCompleted = false
+                    it.resetCurrent()
+                    // its next connection would be taken for a completed one
+                    it.statusFlow.value = PartDownloadStatus.IDLE
                 }
             }
 
         saveState()
     }
 
-    // new segments received
-    // we should compare those and update them
-    // we reset the whole if we found different duration
-    fun updateParts(
+    /** Takes the segments of the [playlist] of the current link. Nothing must be downloading. */
+    private fun updateParts(
         playlist: MediaPlaylist
     ) {
         val newParts = playlist.toDownloadParts()
-        val currentParts = parts
         downloadItem.duration = newParts.sumOf { it.duration }
-        if (currentParts.isEmpty()) {
-            setParts(newParts)
-            return
-        }
-        val oldPartsMap = currentParts.associateBy {
-            it.segmentIndex
-        }
-        val newPartsToSave = ArrayList<MediaSegment>(newParts.size)
-        for (newPart in newParts) {
-            val oldPart = oldPartsMap[newPart.segmentIndex]
-            var newPartToAdd = newPart
-            if (oldPart != null) {
-                if (oldPart.duration == newPart.duration) {
-                    newPartToAdd = newPart.copy(
-                        isCompleted = oldPart.isCompleted
-                    )
-                } else {
-                    // inconsistencies found! reset the parts to the new one
-                    setParts(newParts)
-                    return
-                }
-            }
-            newPartsToSave.add(newPartToAdd)
+        // they would go on with the previous links
+        clearPartDownloaderList()
+        setParts(parts.updatedTo(newParts))
+        playlistLink = downloadItem.link
+        // smaller than before if it is another video
+        downloadedSizeBeforeRetry = getDownloadedSize()
+    }
+
+    private fun renewLinks(playlist: MediaPlaylist) {
+        // nobody asked for another video: what is downloaded must not be lost
+        if (parts.hasSameSegmentsAs(playlist.toDownloadParts())) {
+            updateParts(playlist)
         }
     }
 
-    private suspend fun initialParts(): HLSResponseInfo {
+    private suspend fun readPlaylist(): MediaPlaylist {
         val response = client.connect(
             downloadItem, null, null
         ).use {
             HLSResponseInfo.fromConnection(it)
         }
-        updateParts(
-            response.hlsManifest
-        )
-        return response
+        linkRenewal = LinkRenewal.DONE
+        return response.hlsManifest
     }
 
     suspend fun cancelDownloadScope() {
@@ -606,6 +604,7 @@ class HLSDownloadJob(
         cancelRetry()
         cancelDownloadScope()
         stopAllParts()
+        linkRenewal = LinkRenewal.POSSIBLE
         onDownloadCanceled(throwable)
     }
 
@@ -617,7 +616,7 @@ class HLSDownloadJob(
     private var lastSavedDownloadItem: HLSDownloadItem? = null
 
     @Volatile
-    private var lastSavedParts: List<MediaSegment> = emptyList()
+    private var lastSavedParts = MediaSegments(emptyList())
 
     private suspend fun saveDownloadItem() {
         itemSaveLock.withLock {
@@ -631,10 +630,14 @@ class HLSDownloadJob(
 
     private suspend fun saveParts() {
         partLock.withLock {
-            val copy = getParts().map { it.copy() }
+            // what is received of a segment is not kept: without this, the same file would be written every second
+            val copy = MediaSegments(
+                list = getParts().map { if (it.isCompleted) it.copy() else it.copy(current = 0) },
+                playlistLink = playlistLink,
+            )
             if (lastSavedParts != copy) {
                 destination.flush()
-                partListDb.setParts(id, MediaSegments(copy))
+                partListDb.setParts(id, copy)
                 lastSavedParts = copy
             }
         }
@@ -647,12 +650,12 @@ class HLSDownloadJob(
 
     override suspend fun actualRestoreState() {
         clearPartDownloaderList()
-        setParts(lastSavedParts.map { it.copy() })
+        setParts(lastSavedParts.list.map { it.copy() })
+        playlistLink = lastSavedParts.playlistLink
     }
 
     fun getParts(): List<MediaSegment> {
-        //Make a copy because of CMException
-        return parts.toList()
+        return parts
     }
 
     override fun reloadSettings() {

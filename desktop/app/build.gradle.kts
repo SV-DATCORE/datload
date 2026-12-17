@@ -81,6 +81,7 @@ dependencies {
 
     implementation(project(":shared:app"))
     implementation(project(":shared:utils"))
+    implementation(project(":shared:torrent"))
     implementation(project(":shared:updater"))
     implementation(project(":desktop:mac_utils"))
     implementation(project(":desktop:slf4j-impl"))
@@ -95,6 +96,10 @@ tasks.test {
 }
 
 aboutLibraries {
+    collect {
+        // the torrent engine does not come from a Maven repository, so its licences are written by hand
+        configPath = rootProject.layout.projectDirectory.dir("config/aboutlibraries")
+    }
     export {
         prettyPrint = true
     }

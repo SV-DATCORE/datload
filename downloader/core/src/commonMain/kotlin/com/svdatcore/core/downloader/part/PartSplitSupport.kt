@@ -2,20 +2,9 @@ package com.svdatcore.core.downloader.part
 
 import kotlin.math.min
 
-//fun main() {
-//  split = PartSplitSupport(part=Part(from=9530669, to=10565655, current=9664288), safeZone=9694508, remainingSafe=30221 ,old = Part(from=9530669, to=11436801, current=9664288) ,changed = Part(from=9530669, to=10565655, current=9664288) ,newPart= Part(from=10565655, to=11436801, current=10565655) ,valid = false ,
-//  split = PartSplitSupport(part=Part(from=9530669, to=10565655, current=9664288), safeZone=9694508, remainingSafe=30221 ,old = Part(from=9530669, to=11436801, current=9664288) ,changed = Part(from=9530669, to=10565655, current=9664288) ,newPart= Part(from=10565655, to=11436801, current=10565655) ,valid = false ,
-//    val p1 =Part(from=0, to=0, current=0)
-//    val ps = PartSplitSupport(p1).apply {
-//        safeZone = 9694508
-//    }
-//    println(ps.splitPart())
-//}
-
 class PartSplitSupport(
     val part: RangedPart,
     private val partEndLock: Any = Any(),
-    private val minPartSizeProvider: MinPartSizeProvider,
 ) {
     //initial remainingSafe will be 0
     @Volatile
@@ -68,48 +57,39 @@ class PartSplitSupport(
         }
     }
 
-    private fun divideDelta(delta: Long): Long {
-        return (delta / 2) + delta % 2
+    /** what the current connection has not reserved yet */
+    fun shareableBytes(): Long {
+        val to = part.to ?: return 0
+        return (to - safeZone).coerceAtLeast(0)
     }
 
-    fun splitPart(): RangedPart? {
+    /**
+     * @param keptShare the share of [shareableBytes] which stays in this part, from 0 to 1
+     * @return null when the new part would be smaller than [minNewPartSize], or when nothing would stay in this one
+     */
+    fun splitPart(
+        keptShare: Double,
+        minNewPartSize: Long,
+    ): RangedPart? {
         synchronized(partEndLock) {
-            if (!canSplit()) return null
-
-            val delta = part.to!! - safeZone
-            val safeZoneToEnd = safeZone + divideDelta(delta)
-//            val oldPart = part.copy()
-            if (safeZoneToEnd + 1 > part.to!!) {
-                //new part will exceed current part boundaries
+            val to = part.to ?: return null
+            val shareableBytes = shareableBytes()
+            val newPartSize = shareableBytes - (shareableBytes * keptShare).toLong()
+            if (newPartSize < minNewPartSize.coerceAtLeast(1)) {
+                return null
+            }
+            val newFrom = to - newPartSize + 1
+            // a part is known by its beginning: a connection which has reserved nothing yet must keep it
+            if (newFrom <= part.current) {
                 return null
             }
             val newPart = RangedPart(
-                from = safeZoneToEnd + 1,
-                to = part.to!!
+                from = newFrom,
+                to = to,
             )
-            part.to = safeZoneToEnd
-//            val isValid = isSplitValid(oldPart, part, newPart)
-//            val safeZoneRespected = safeZone <= part.to!!
-//            println(
-//                "split = $this ," +
-//                        "safezone respected =$safeZoneRespected ,"+
-//                        "old = $oldPart ," +
-//                        "changed = ${part.copy()} ," +
-//                        "newPart= ${newPart.copy()} ," +
-//                        "valid = $isValid ,"
-//            )
+            part.to = newPart.from - 1
             return newPart
         }
-    }
-
-    fun canSplit(): Boolean {
-        if (part.to == null) {
-            return false
-        }
-        val delta = part.to!! - safeZone
-        val possibleNewPartSize = divideDelta(delta)
-        //We only want split a part that worth it!
-        return possibleNewPartSize >= minPartSizeProvider.getMinPartSize()
     }
 
     override fun toString(): String {
@@ -117,15 +97,7 @@ class PartSplitSupport(
     }
 
     companion object {
-        private fun isSplitValid(
-            oldPart: RangedPart,
-            reducedPart: RangedPart,
-            newPart: RangedPart,
-        ): Boolean {
-            return (reducedPart.to == newPart.from - 1) && (oldPart.to == newPart.to)
-        }
-
-        //        const val SAFE_ZONE_SIZE: Long = 5
-        const val SAFE_ZONE_SIZE: Long = 128 * 8192
+        // a connection can't share what it has reserved: on a slow one, a big reserve delays the end of the download
+        const val SAFE_ZONE_SIZE: Long = 4 * 8192
     }
 }

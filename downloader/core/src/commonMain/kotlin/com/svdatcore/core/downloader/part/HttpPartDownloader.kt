@@ -35,7 +35,6 @@ class HttpPartDownloader(
     val speedLimiters: List<SpeedLimiter>,
     val strictMode: Boolean,
     partSplitLock: Any,
-    minPartProvider: MinPartSizeProvider,
 ) : PartDownloader<RangedPart>(
     part = part,
     getDestWriter = getDestWriter
@@ -58,7 +57,7 @@ class HttpPartDownloader(
                 }
             }
             .getOrThrow()
-        val source = speedLimiters.fold<SpeedLimiter, Source>(connect.source) { acc, speedLimiter ->
+        val source = speedLimiters.fold(meter.measure(connect.source)) { acc, speedLimiter ->
             speedLimiter.source(acc)
         }
         return connect.copy(
@@ -78,20 +77,25 @@ class HttpPartDownloader(
     private val partSplitSupport = PartSplitSupport(
         part = part,
         partEndLock = partSplitLock,
-        minPartSizeProvider = minPartProvider,
     )
 
     //this method is invoked only in one thread for every instance
-    override fun howMuchCanRead(maxAllowed: Long): Long {
+    override fun howMuchCanRead(maxAllowed: Long, pendingBytes: Long): Long {
         return partSplitSupport.howMuchCanRead(
-            expandToBufferSize = maxAllowed,
+            expandToBufferSize = maxAllowed + pendingBytes,
             tryToExtendSafeZone = true
-        )
+        ) - pendingBytes
     }
 
-    fun canBeSplit(): Boolean {
-        return partSplitSupport.canSplit()
+    override fun isEndOfPart(): Boolean {
+        return part.isBlind || part.isCompleted
     }
+
+    internal fun toSplitCandidate() = SplitCandidate(
+        owner = this,
+        shareableBytes = partSplitSupport.shareableBytes(),
+        bytesPerSecond = meter.bytesPerSecond(),
+    )
 
     override suspend fun connectAndVerify(): Connection<HttpResponseInfo> {
         //        thisLogger().info("going to copy data to destination")
@@ -147,8 +151,11 @@ class HttpPartDownloader(
 
 
     //should be sync with part split lock
-    fun splitPart(): RangedPart? {
-        return partSplitSupport.splitPart()
+    internal fun splitPart(plan: SplitPlan<*>): RangedPart? {
+        return partSplitSupport.splitPart(
+            keptShare = plan.keptShare,
+            minNewPartSize = plan.minNewPartSize,
+        )
     }
 
 }

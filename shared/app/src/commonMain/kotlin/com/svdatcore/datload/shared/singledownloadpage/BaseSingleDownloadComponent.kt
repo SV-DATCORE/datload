@@ -381,6 +381,14 @@ abstract class BaseSingleDownloadComponent<
                         }
                     )
                 )
+                (it as? DurationBasedProcessingDownloadItemState)?.peers?.let { peers ->
+                    add(
+                        SingleDownloadPagePropertyItem(
+                            Res.string.torrent_peers.asStringSource(),
+                            peers.toString().asStringSource(),
+                        )
+                    )
+                }
             }
         }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 

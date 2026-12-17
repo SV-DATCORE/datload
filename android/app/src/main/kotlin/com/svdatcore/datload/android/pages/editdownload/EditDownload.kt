@@ -37,6 +37,8 @@ import com.svdatcore.datload.shared.util.ui.icon.MyIcons
 import com.svdatcore.datload.shared.util.ui.myColors
 import com.svdatcore.datload.shared.util.ui.theme.myShapes
 import com.svdatcore.datload.shared.util.ui.theme.mySpacings
+import com.svdatcore.datload.shared.torrent.ui.TorrentEditDownloadInputs
+import com.svdatcore.datload.shared.torrent.ui.TorrentFilesSection
 import com.svdatcore.datload.shared.util.ui.theme.myTextSizes
 import com.svdatcore.datload.shared.util.ui.widget.MyIcon
 import com.svdatcore.core.downloader.connection.IResponseInfo
@@ -132,6 +134,9 @@ fun ResponsiveDialogScope.EditDownloadPage(
                         else -> null
                     }?.takeIf { name.isNotEmpty() }?.asStringSource()?.rememberString()
                 )
+                (downloadInputs as? TorrentEditDownloadInputs)?.files?.let {
+                    TorrentFilesSection(it, Modifier.padding(top = 8.dp), rowHeight = 44.dp)
+                }
                 Spacer(Modifier.size(8.dp))
                 Row(
                     modifier = Modifier,

@@ -1,6 +1,9 @@
 package myPlugins
 
+import buildlogic.torrentEngineReleases
+
 repositories {
+    torrentEngineReleases()
     mavenCentral()
     google()
     maven("https://jitpack.io")

@@ -4,6 +4,9 @@
 
 ### Added
 
+- Torrents, sur ordinateur et Android : collez un lien magnet, ou ouvrez un fichier `.torrent` (menu Fichier, glisser-déposer ou double-clic). Vous choisissez les fichiers à garder, puis la file d'attente, la pause, la reprise et les limites de vitesse marchent comme pour les autres téléchargements.
+- Torrents : Datload partage ce qu'il a reçu pendant le téléchargement, 256 Ko par seconde au plus, et s'arrête dès que c'est terminé.
+- Torrents sur Windows : l'installation propose d'ouvrir les liens magnet et les fichiers `.torrent` avec Datload. Elle ne remplace jamais le choix d'un autre logiciel. Il n'y a pas de moteur pour Windows ARM : l'application le dit.
 - Vidéos en streaming (HLS) : les flux fMP4 (`.m4s`) sont téléchargés et donnent un fichier `.mp4`.
 - Extension : le bouton s'affiche sur toutes les vidéos. Quand une vidéo n'est pas téléchargeable, il est barré et explique pourquoi.
 - Extension : les flux dont l'adresse ne finit pas par `.m3u8` sont reconnus, ainsi que les lecteurs qui travaillent en arrière-plan de la page.
@@ -11,9 +14,31 @@
 - Extension : elle se met à jour toute seule avec l'application et se recharge sans intervention.
 - Installation sur Windows : prête à proposer l'extension à Chrome et Edge dès qu'elle sera publiée dans leurs magasins.
 
+### Performance
+
+- Téléchargements plus rapides quand les connexions n'ont pas toutes la même vitesse : celles qui ont fini prennent le travail des plus lentes. Avant, une seule connexion lente retardait tout le fichier.
+- Une connexion qui ne répond plus est remplacée en quelques secondes, au lieu de bloquer la fin du fichier.
+- File d'attente : le fichier suivant commence dès que le précédent est terminé, sans pause entre les deux.
+- Les données sont écrites sur le disque par grands blocs, sans que les connexions s'attendent entre elles. Sur Android, après une nouvelle installation, le fichier n'est plus rempli de zéros avant de commencer.
+- Un serveur qui refuse les connexions en trop (erreurs 429 et 503) garde celles qui marchent ; les autres attendent qu'une place se libère. Un fichier refusé parce que les autres téléchargements du même site occupent toutes les places attend leur fin, au lieu de finir en erreur ; pendant ce temps, un fichier d'un autre site prend sa place dans la file d'attente.
+- Les nouvelles files d'attente téléchargent 3 fichiers à la fois au lieu de 2.
+- Ajout de nombreux liens : chaque lien n'est vérifié qu'une fois auprès du serveur, et l'historique n'est relu qu'une fois au moment de l'ajout.
+- Vidéos en streaming (HLS) : les segments sont assemblés plus vite à la fin du téléchargement.
+- YouTube : la vidéo MP4 terminée est réécrite une fois de moins sur le disque.
+
 ### Fixed
 
+- Coupure de réseau : les téléchargements attendent plus longtemps son retour, et une file d'attente n'abandonne plus tous ses fichiers en quelques secondes.
+- File d'attente : elle ne s'arrête plus toute seule quand plusieurs fichiers commencent en même temps.
+- Changement du nombre de téléchargements simultanés : un fichier mis en attente pour respecter la limite reprend toujours ensuite.
+- « Arrêter tout » arrête aussi les téléchargements qui attendent le retour du réseau.
+- La fenêtre d'un téléchargement ne revient plus au premier plan à chaque nouvel essai.
+- Limite de vitesse : la vitesse choisie est atteinte, elle restait nettement en dessous avec les sites en HTTPS.
 - Vidéos en streaming (HLS) : quand tous les segments sont des morceaux d'un même fichier, l'application ne demande que le bon morceau, au lieu du fichier entier à chaque fois.
+- Vidéos en streaming (HLS) : les fichiers temporaires sont tous effacés sur Windows, quand la vidéo est terminée ou quand on supprime un téléchargement en cours. Avant, une partie restait sur le disque.
+- Vidéos en streaming (HLS) : quand le lien d'une vidéo a expiré et que vous en donnez un nouveau, seuls les segments manquants sont téléchargés, avec le nouveau lien. Avant, ils étaient toujours demandés avec l'ancien et le téléchargement restait bloqué.
+- Vidéos en streaming (HLS) : quand les liens des segments expirent pendant le téléchargement, l'application relit la liste de la vidéo et continue avec les nouveaux liens. Avant, le téléchargement s'arrêtait avec une erreur.
+- Fin d'un téléchargement : quand les derniers morceaux arrivent en même temps, le fichier n'est plus assemblé deux fois.
 - Extension : le son et les sous-titres d'une vidéo ne sont plus proposés comme d'autres vidéos.
 
 ## 1.0.0 - 2026-12-15

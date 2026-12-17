@@ -26,7 +26,7 @@ class HLSPartDownloader(
     part = part,
     getDestWriter = getDestWriter,
 ) {
-    override fun howMuchCanRead(maxAllowed: Long): Long {
+    override fun howMuchCanRead(maxAllowed: Long, pendingBytes: Long): Long {
         return maxAllowed
     }
 
@@ -65,7 +65,7 @@ class HLSPartDownloader(
         part.length = connect.responseInfo.contentLength
         return connect.let {
             it.copy(
-                source = speedLimiters.fold(it.source) { acc, thr ->
+                source = speedLimiters.fold(meter.measure(it.source)) { acc, thr ->
                     thr.source(acc)
                 }
             )

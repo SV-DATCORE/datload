@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 data class QueueModel(
     val id:Long,
     val name: String,
-    val maxConcurrent: Int = 2,
+    val maxConcurrent: Int = 3,
     val queueItems: List<Long> = emptyList(),
     val scheduledTimes: ScheduleTimes = ScheduleTimes.default(),
     val stopQueueOnEmpty:Boolean=false,

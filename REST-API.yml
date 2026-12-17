@@ -22,7 +22,7 @@ paths:
                 properties:
                   link:
                     type: string
-                    description: The link to the download source
+                    description: The link to the download source. Also a magnet link, or the address of a .torrent file
                   headers:
                     type: object
                     additionalProperties:
@@ -74,7 +74,7 @@ paths:
                   properties:
                     link:
                       type: string
-                      description: The link to the download source
+                      description: The link to the download source. Also a magnet link, or the address of a .torrent file
                     headers:
                       type: object
                       additionalProperties:

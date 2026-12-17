@@ -95,12 +95,14 @@ object DesktopSettings {
         )
     }
 
+    private const val openedLinks = "${AppDeepLink.scheme}://, magnet:, .torrent"
+
     fun registerDeeplink(): ClickableConfigurable {
         return ClickableConfigurable(
             title = Res.string.register_deeplink.asStringSource(),
             description = Res.string.register_deeplink_description.asStringSourceWithARgs(
                 Res.string.register_deeplink_description_createArgs(
-                    scheme = "${AppDeepLink.scheme}://"
+                    scheme = openedLinks
                 )
             ),
             onClick = DeepLinkRegistration::register,
@@ -113,7 +115,7 @@ object DesktopSettings {
             title = Res.string.unregister_deeplink.asStringSource(),
             description = Res.string.unregister_deeplink_description.asStringSourceWithARgs(
                 Res.string.unregister_deeplink_description_createArgs(
-                    scheme = "${AppDeepLink.scheme}://"
+                    scheme = openedLinks
                 )
             ),
             onClick = DeepLinkRegistration::unregister,

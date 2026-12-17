@@ -34,10 +34,12 @@ fun <T> CoroutineScope.debounce(
         } else {
             v
         }
-        previousValueHolder.value = v
+        previousValueHolder.value = param
         lastRun?.cancel()
         lastRun = launch {
             delay(delayMillis)
+            // the next calls must not receive again what is handled now
+            previousValueHolder.value = null
             fn.invoke(param)
         }
     }

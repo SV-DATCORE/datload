@@ -34,6 +34,7 @@ include("shared:resources:contracts")
 include("shared:config")
 include("shared:updater")
 include("shared:auto-start")
+include("shared:torrent")
 includeBuild("./compositeBuilds/shared"){
     name="build-shared"
 }

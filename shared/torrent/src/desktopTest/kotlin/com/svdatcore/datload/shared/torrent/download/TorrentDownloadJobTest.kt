@@ -1,0 +1,403 @@
+package com.svdatcore.datload.shared.torrent.download
+
+import com.svdatcore.core.downloader.DownloadManager
+import com.svdatcore.core.downloader.DownloadSettings
+import com.svdatcore.core.downloader.DownloaderRegistry
+import com.svdatcore.core.downloader.NewDownloadItemProps
+import com.svdatcore.core.downloader.db.MemoryDownloadListDB
+import com.svdatcore.core.downloader.db.MemoryDownloadPartStatesDB
+import com.svdatcore.core.downloader.downloaditem.DownloadJobStatus
+import com.svdatcore.core.downloader.downloaditem.DownloadStatus
+import com.svdatcore.core.downloader.downloaditem.EmptyContext
+import com.svdatcore.core.downloader.downloaditem.IDownloadItem
+import com.svdatcore.core.downloader.exception.NoSpaceInStorageException
+import com.svdatcore.core.downloader.exception.TooManyErrorException
+import com.svdatcore.core.downloader.utils.EmptyFileCreator
+import com.svdatcore.core.downloader.utils.IDiskStat
+import com.svdatcore.core.downloader.utils.OnDuplicateStrategy
+import com.svdatcore.datload.shared.torrent.HASH
+import com.svdatcore.datload.shared.torrent.MAGNET
+import com.svdatcore.datload.shared.torrent.TestFolders
+import com.svdatcore.datload.shared.torrent.TorrentException
+import com.svdatcore.datload.shared.torrent.TorrentFailure
+import com.svdatcore.datload.shared.torrent.album
+import com.svdatcore.datload.shared.torrent.download.FakeTorrentEngine.Companion.complete
+import com.svdatcore.datload.shared.torrent.download.FakeTorrentEngine.Companion.hang
+import com.svdatcore.datload.shared.torrent.engine.TorrentProgress
+import com.svdatcore.datload.shared.torrent.metadata.TorrentFileClient
+import com.svdatcore.datload.shared.torrent.metadata.TorrentSource
+import com.svdatcore.datload.shared.torrent.relativeFiles
+import com.svdatcore.datload.shared.torrent.singleFile
+import com.svdatcore.datload.shared.torrent.testWebClient
+import com.svdatcore.datload.shared.torrent.torrentOf
+import io.kotest.assertions.nondeterministic.eventually
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import java.io.File
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+private val ALBUM_FILES = listOf("Album/1.mp3", "Album/covers/front.jpg", "Album/covers/large/back.jpg")
+private val testFolders = TestFolders()
+
+private class Bench(
+    val engine: FakeTorrentEngine = FakeTorrentEngine(),
+    maxRetries: Int = 0,
+    val root: File = testFolders.create(),
+    val list: MemoryDownloadListDB = MemoryDownloadListDB(),
+    freeSpace: Long? = null,
+) {
+    val source = TorrentSource(engine, TorrentFileClient(lazy { testWebClient() }))
+    val output = root.resolve("out").apply { mkdirs() }
+    val data = root.resolve("data")
+    val manager = DownloadManager(
+        dlListDb = list,
+        partListDb = MemoryDownloadPartStatesDB(),
+        settings = DownloadSettings(maxDownloadRetryCount = maxRetries),
+        emptyFileCreator = EmptyFileCreator(
+            object : IDiskStat {
+                override fun getRemainingSpace(path: File) = Long.MAX_VALUE
+            },
+            useSparseFile = { false },
+        ),
+        downloaderRegistry = DownloaderRegistry().apply {
+            add(TorrentDownloader(TorrentJobTools(engine, source, 10.milliseconds, TorrentRequirements { freeSpace })))
+        },
+        downloadDataFolder = data,
+    )
+
+    suspend fun add(
+        name: String = "Album",
+        link: String = MAGNET,
+        selectedFiles: List<Int>? = null,
+        speedLimit: Long = 0,
+    ): Long {
+        val item = TorrentDownloadItem(
+            id = -1, folder = output.path, name = name, link = link, dateAdded = 0,
+            selectedFiles = selectedFiles, speedLimit = speedLimit,
+        )
+        return manager.addDownload(NewDownloadItemProps(item, null, OnDuplicateStrategy.AddNumbered, EmptyContext))
+    }
+
+    suspend fun item(id: Long) = list.getById(id) as TorrentDownloadItem
+    fun status(id: Long) = manager.getJobStatusOf(id)
+    fun job(id: Long) = manager.downloadJobs.first { it.id == id } as TorrentDownloadJob
+    fun work(id: Long) = data.resolve(id.toString())
+
+    suspend fun waitUntilCompleted(id: Long) = eventually(5.seconds) {
+        item(id).status shouldBe DownloadStatus.Completed
+        status(id) shouldBe null
+    }
+
+    suspend fun delete(id: Long) = manager.deleteDownload(id, { true })
+}
+
+class TorrentDownloadJobTest : FunSpec({
+    afterSpec { testFolders.deleteAll() }
+
+    test("downloads a folder where the user wants it") {
+        val bench = Bench()
+        val id = bench.add()
+        bench.manager.resume(id)
+        bench.waitUntilCompleted(id)
+        bench.output.relativeFiles() shouldBe ALBUM_FILES
+        bench.item(id).contentLength shouldBe 60
+        bench.engine.transfers.single().magnet shouldBe MAGNET
+    }
+
+    test("takes the name of the torrent when the download was added without it") {
+        val bench = Bench(FakeTorrentEngine(torrentOf(album(name = "Real name"))))
+        val named = bench.add(name = "Album")
+        val chosen = bench.add(name = "My music", link = "magnet:?xt=urn:btih:${"a".repeat(40)}&dn=x")
+        listOf(named, chosen).forEach { bench.manager.resume(it); bench.waitUntilCompleted(it) }
+        bench.item(named).name shouldBe "Real name"
+        bench.item(chosen).name shouldBe "My music"
+        bench.output.list()!!.sorted() shouldBe listOf("My music", "Real name")
+    }
+
+    test("never writes in a folder that was already there") {
+        val bench = Bench()
+        val id = bench.add()
+        bench.output.resolve("Album/mine.txt").apply { parentFile.mkdirs() }.writeText("precious")
+        bench.manager.resume(id)
+        bench.waitUntilCompleted(id)
+        bench.item(id).name shouldBe "Album_1"
+        bench.output.resolve("Album").relativeFiles() shouldBe listOf("mine.txt")
+        bench.delete(id)
+        bench.output.relativeFiles() shouldBe listOf("Album/mine.txt")
+    }
+
+    test("two torrents with the same name that start together get two folders") {
+        val bench = Bench()
+        val ids = List(4) { bench.add(name = "Album", link = "magnet:?xt=urn:btih:${"$it".repeat(40)}&dn=Album") }
+        ids.forEach { id -> bench.manager.updateDownloadItem(id, null) { it.name = "Album" } }
+        coroutineScope { ids.forEach { launch(Dispatchers.Default) { bench.manager.resume(it) } } }
+        ids.forEach { bench.waitUntilCompleted(it) }
+        bench.output.list()!!.size shouldBe 4
+    }
+
+    test("pausing waits for the engine, resuming continues in the same folder") {
+        val engine = FakeTorrentEngine(onDownload = { hang(it) })
+        val bench = Bench(engine)
+        val id = bench.add()
+        bench.manager.resume(id)
+        eventually(2.seconds) { bench.status(id) shouldBe DownloadJobStatus.Downloading }
+        bench.job(id).peers.value shouldBe 2
+        bench.job(id).getDownloadedSize() shouldBe 25
+        bench.manager.pause(id)
+        engine.stopped shouldHaveSize 1
+        bench.item(id).status shouldBe DownloadStatus.Paused
+        bench.job(id).peers.value shouldBe 0
+
+        engine.onDownload = { complete(it) }
+        bench.manager.resume(id)
+        bench.waitUntilCompleted(id)
+        engine.transfers.map { it.output }.distinct() shouldBe listOf(bench.output.resolve("Album"))
+        // the content was found the first time
+        engine.fetched shouldHaveSize 1
+    }
+
+    test("a paused download is found again after the app was closed") {
+        val bench = Bench(FakeTorrentEngine(onDownload = { hang(it) }))
+        val id = bench.add()
+        bench.manager.resume(id)
+        eventually(2.seconds) { bench.job(id).getDownloadedSize() shouldBe 25 }
+        bench.manager.pause(id)
+
+        val next = Bench(root = bench.root, list = bench.list)
+        next.manager.boot()
+        next.job(id).getDownloadedSize() shouldBe 25
+        next.manager.resume(id)
+        next.waitUntilCompleted(id)
+        next.output.relativeFiles() shouldBe ALBUM_FILES
+        next.engine.fetched shouldHaveSize 0
+        next.item(id).name shouldBe "Album"
+    }
+
+    test("keeps the content the window has found, the .torrent file can then be deleted") {
+        val bench = Bench(FakeTorrentEngine(torrentOf(singleFile())))
+        val file = bench.root.resolve("ubuntu.torrent").apply { writeText("torrent") }
+        bench.source.load(file.path)
+        val id = bench.add(name = "ubuntu.iso", link = file.path)
+        file.delete()
+        val next = Bench(FakeTorrentEngine(torrentOf(singleFile())), root = bench.root, list = bench.list)
+        next.manager.boot()
+        next.manager.resume(id)
+        next.waitUntilCompleted(id)
+        next.output.relativeFiles() shouldBe listOf("ubuntu.iso")
+        next.engine.transfers.single().magnet shouldBe null
+        next.engine.transfers.single().torrent.content.decodeToString() shouldBe "torrent"
+    }
+
+    test("only counts the chosen files") {
+        val bench = Bench(FakeTorrentEngine(onDownload = {
+            // half of the pieces, which are larger than the files
+            emit(TorrentProgress(50, 100, peers = 1))
+            awaitCancellation()
+        }))
+        val id = bench.add(selectedFiles = listOf(0, 2))
+        bench.manager.resume(id)
+        eventually(2.seconds) { bench.job(id).getDownloadedSize() shouldBe 20 }
+        bench.item(id).contentLength shouldBe 40
+        bench.engine.transfers.single().selection shouldBe listOf(0, 2)
+        bench.manager.pause(id)
+    }
+
+    test("shows that the files are being checked") {
+        val bench = Bench(FakeTorrentEngine(onDownload = {
+            emit(TorrentProgress(30, 60, isChecking = true))
+            awaitCancellation()
+        }))
+        val id = bench.add()
+        launch { bench.manager.resume(id) }
+        eventually(2.seconds) { bench.status(id) shouldBe DownloadJobStatus.PreparingFile(50) }
+        bench.manager.pause(id)
+    }
+
+    test("deleting a download deletes its files, and only them") {
+        val bench = Bench()
+        val id = bench.add()
+        bench.manager.resume(id)
+        bench.waitUntilCompleted(id)
+        bench.output.resolve("Album/covers/mine.txt").writeText("precious")
+        bench.output.resolve("Album/.$HASH.parts").writeText("pieces")
+        bench.delete(id)
+        bench.output.relativeFiles() shouldBe listOf("Album/covers/mine.txt")
+        bench.output.resolve("Album/covers/large").exists() shouldBe false
+        bench.work(id).exists() shouldBe false
+    }
+
+    test("deleting an unfinished download leaves nothing") {
+        val bench = Bench(FakeTorrentEngine(onDownload = { hang(it) }))
+        val id = bench.add()
+        bench.manager.resume(id)
+        bench.delete(id)
+        bench.output.list()!!.toList() shouldBe emptyList()
+        bench.work(id).exists() shouldBe false
+    }
+
+    test("deleting a download that has not started leaves the file that has the same name") {
+        val bench = Bench(FakeTorrentEngine(torrentOf(singleFile())))
+        val id = bench.add(name = "ubuntu.iso")
+        bench.output.resolve("ubuntu.iso").writeText("precious")
+        bench.delete(id)
+        bench.output.resolve("ubuntu.iso").readText() shouldBe "precious"
+    }
+
+    test("starting again from the beginning replaces the files") {
+        val bench = Bench()
+        val id = bench.add()
+        bench.manager.resume(id)
+        bench.waitUntilCompleted(id)
+        bench.manager.reset(id)
+        bench.output.list()!!.toList() shouldBe emptyList()
+        bench.item(id).status shouldBe DownloadStatus.Added
+        bench.manager.resume(id)
+        bench.waitUntilCompleted(id)
+        bench.output.relativeFiles() shouldBe ALBUM_FILES
+    }
+
+    test("a download that is moved takes its files with it, finished or not") {
+        val bench = Bench(FakeTorrentEngine(onDownload = { hang(it) }))
+        val id = bench.add()
+        bench.manager.resume(id)
+        eventually(2.seconds) { bench.job(id).getDownloadedSize() shouldBe 25 }
+        val other = bench.root.resolve("other")
+        bench.engine.onDownload = { complete(it) }
+        bench.manager.updateDownloadItem(id, null) { it.folder = other.path; it.name = "Renamed" }
+        bench.waitUntilCompleted(id)
+        bench.output.list()!!.toList() shouldBe emptyList()
+        other.relativeFiles() shouldBe ALBUM_FILES.map { it.replace("Album/", "Renamed/") }
+        bench.engine.transfers.last().output shouldBe other.resolve("Renamed")
+
+        bench.manager.updateDownloadItem(id, null) { it.folder = bench.output.path }
+        bench.output.resolve("Renamed").isDirectory shouldBe true
+        other.list()!!.toList() shouldBe emptyList()
+    }
+
+    test("another tracker for the same torrent keeps what was received, another torrent does not") {
+        val bench = Bench(FakeTorrentEngine(onDownload = { hang(it) }))
+        val id = bench.add()
+        bench.manager.resume(id)
+        eventually(2.seconds) { bench.job(id).getDownloadedSize() shouldBe 25 }
+        bench.manager.pause(id)
+        bench.manager.updateDownloadItem(id, null) { it.link = "$MAGNET&tr=udp%3A%2F%2Fa" }
+        bench.job(id).getDownloadedSize() shouldBe 25
+        bench.output.relativeFiles() shouldBe ALBUM_FILES
+
+        bench.manager.updateDownloadItem(id, null) { it.link = "magnet:?xt=urn:btih:${"b".repeat(40)}" }
+        bench.job(id).getDownloadedSize() shouldBe 0
+        bench.item(id).contentLength shouldBe IDownloadItem.LENGTH_UNKNOWN
+        bench.output.list()!!.toList() shouldBe emptyList()
+    }
+
+    test("another torrent in another folder leaves nothing of the first one, not even its name") {
+        val bench = Bench(FakeTorrentEngine(onDownload = { hang(it) }))
+        val id = bench.add()
+        bench.manager.resume(id)
+        eventually(2.seconds) { bench.job(id).getDownloadedSize() shouldBe 25 }
+        bench.manager.pause(id)
+        val other = bench.root.resolve("other").apply { mkdirs() }
+        bench.manager.updateDownloadItem(id, null) {
+            it.link = "magnet:?xt=urn:btih:${"b".repeat(40)}"
+            it.folder = other.path
+        }
+        bench.output.list()!!.toList() shouldBe emptyList()
+        other.list()!!.toList() shouldBe emptyList()
+        bench.item(id).name shouldBe "Torrent bbbbbbbb"
+
+        bench.engine.torrent = torrentOf(album(name = "Second"))
+        bench.engine.onDownload = { complete(it) }
+        bench.manager.resume(id)
+        bench.waitUntilCompleted(id)
+        other.list()!!.toList() shouldBe listOf("Second")
+    }
+
+    test("another torrent keeps the name that the user has chosen") {
+        val bench = Bench(FakeTorrentEngine(onDownload = { hang(it) }))
+        val id = bench.add(name = "My music")
+        bench.manager.resume(id)
+        eventually(2.seconds) { bench.job(id).getDownloadedSize() shouldBe 25 }
+        bench.manager.pause(id)
+        bench.manager.updateDownloadItem(id, null) { it.link = "magnet:?xt=urn:btih:${"b".repeat(40)}" }
+        bench.item(id).name shouldBe "My music"
+        bench.manager.updateDownloadItem(id, null) {
+            it.link = "magnet:?xt=urn:btih:${"c".repeat(40)}"
+            it.name = "My films"
+        }
+        bench.item(id).name shouldBe "My films"
+    }
+
+    test("keeps the content of a .torrent file as soon as it is added, even before the window has read it") {
+        val bench = Bench(FakeTorrentEngine(torrentOf(singleFile())))
+        val file = bench.root.resolve("ubuntu.torrent").apply { writeText("torrent") }
+        val id = bench.add(name = "ubuntu.iso", link = file.path)
+        file.delete()
+        bench.manager.resume(id)
+        bench.waitUntilCompleted(id)
+        bench.output.relativeFiles() shouldBe listOf("ubuntu.iso")
+    }
+
+    test("tries again when nobody answers, then says why it stops") {
+        var calls = 0
+        val bench = Bench(
+            FakeTorrentEngine(onFetch = {
+                calls++
+                throw TorrentException(TorrentFailure.NO_PEERS, "nobody")
+            }),
+            maxRetries = 2,
+        )
+        val id = bench.add()
+        bench.manager.resume(id)
+        eventually(5.seconds) { bench.item(id).status shouldBe DownloadStatus.Error }
+        calls shouldBe 3
+        val reason = bench.status(id).shouldBeInstanceOf<DownloadJobStatus.Canceled>().e
+        val cause = reason.shouldBeInstanceOf<TooManyErrorException>().findActualDownloadErrorCause()
+        cause.shouldBeInstanceOf<TorrentException>().failure shouldBe TorrentFailure.NO_PEERS
+    }
+
+    test("does not insist when trying again is useless") {
+        val bench = Bench(
+            FakeTorrentEngine(onDownload = { throw TorrentException(TorrentFailure.DISK_FULL, "full") }),
+            maxRetries = 5,
+        )
+        val id = bench.add()
+        bench.manager.resume(id)
+        eventually(5.seconds) { bench.item(id).status shouldBe DownloadStatus.Error }
+        bench.engine.transfers shouldHaveSize 1
+        bench.status(id).shouldBeInstanceOf<DownloadJobStatus.Canceled>().e.shouldBeInstanceOf<TorrentException>()
+    }
+
+    test("says before starting that the disk is too small") {
+        val bench = Bench(freeSpace = 59)
+        val id = bench.add()
+        bench.manager.resume(id)
+        eventually(5.seconds) { bench.item(id).status shouldBe DownloadStatus.Error }
+        bench.status(id).shouldBeInstanceOf<DownloadJobStatus.Canceled>().e
+            .shouldBeInstanceOf<NoSpaceInStorageException>()
+        bench.engine.transfers shouldHaveSize 0
+
+        val enough = Bench(freeSpace = 60)
+        enough.add().let { enough.manager.resume(it); enough.waitUntilCompleted(it) }
+    }
+
+    test("the speed limit changes without starting again") {
+        val bench = Bench(FakeTorrentEngine(onDownload = { hang(it) }))
+        val id = bench.add(speedLimit = 1000)
+        bench.manager.resume(id)
+        bench.engine.transfers.single().speedLimit.first() shouldBe 1000
+        bench.manager.updateDownloadItem(id, null) { it.speedLimit = 50 }
+        bench.engine.transfers.single().speedLimit.first() shouldBe 50
+        bench.status(id) shouldBe DownloadJobStatus.Downloading
+        bench.item(id).startTime shouldNotBe null
+        bench.manager.pause(id)
+    }
+})

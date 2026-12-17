@@ -1,6 +1,8 @@
 package com.svdatcore.core.downloader.downloaditem.hls
 
 import com.svdatcore.core.downloader.part.MediaSegment
+import com.svdatcore.core.downloader.part.MediaSegments
+import com.svdatcore.core.downloader.part.Parts
 import com.svdatcore.core.downloader.part.SegmentByteRange
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
@@ -65,5 +67,80 @@ class PlaylistPartsTest : FunSpec({
 
         segment.isCompleted shouldBe true
         segment.byteRange.shouldBeNull()
+
+        val parts = Json.decodeFromString<Parts>("""{"type":"mediaSegments","list":[$saved]}""")
+
+        parts shouldBe MediaSegments(listOf(segment))
+        (parts as MediaSegments).playlistLink.shouldBeNull()
+    }
+
+    fun tsParts(folder: String, count: Int) = partsOf(
+        *(0..<count).flatMap { listOf("#EXTINF:4,", "/$folder/$it.ts") }.toTypedArray()
+    )
+
+    fun List<MediaSegment>.completed(vararg indexes: Int) = mapIndexed { index, part ->
+        if (index in indexes) part.copy(isCompleted = true, length = 10, current = 10) else part
+    }
+
+    test("a new playlist changes the links and keeps what is downloaded") {
+        tsParts("old", count = 3).completed(0, 2).updatedTo(tsParts("new", count = 3)) shouldContainExactly
+                tsParts("new", count = 3).completed(0, 2)
+    }
+
+    test("what was received of a segment which is not completed is not kept") {
+        val old = tsParts("old", count = 1).map { it.copy(current = 5, length = 10) }
+
+        old.updatedTo(tsParts("new", count = 1)) shouldContainExactly tsParts("new", count = 1)
+    }
+
+    test("the segments are the ones of the new playlist, even if it has more or less of them") {
+        val old = tsParts("old", count = 3).completed(0, 1, 2)
+
+        old.updatedTo(tsParts("new", count = 5)) shouldContainExactly tsParts("new", count = 5).completed(0, 1, 2)
+        old.updatedTo(tsParts("new", count = 2)) shouldContainExactly tsParts("new", count = 2).completed(0, 1)
+    }
+
+    test("nothing is kept when a segment has another duration") {
+        val new = partsOf("#EXTINF:4,", "/new/0.ts", "#EXTINF:3,", "/new/1.ts")
+
+        tsParts("old", count = 2).completed(0).updatedTo(new) shouldContainExactly new
+    }
+
+    fun singleFileParts(link: String, secondLength: Int) = partsOf(
+        "#EXT-X-MAP:URI=\"$link\",BYTERANGE=\"100@0\"",
+        "#EXTINF:4,", "#EXT-X-BYTERANGE:50@100", link,
+        "#EXTINF:4,", "#EXT-X-BYTERANGE:$secondLength", link,
+    )
+
+    test("the pieces of a single file are kept, with its initialization segment, when they are at the same place") {
+        val old = singleFileParts("old.mp4", secondLength = 30).completed(0, 1)
+
+        old.updatedTo(singleFileParts("new.mp4", secondLength = 30)) shouldContainExactly
+                singleFileParts("new.mp4", secondLength = 30).completed(0, 1)
+    }
+
+    test("nothing is kept when the pieces are at another place: it is another quality") {
+        val new = singleFileParts("new.mp4", secondLength = 40)
+
+        singleFileParts("old.mp4", secondLength = 30).completed(0, 1).updatedTo(new) shouldContainExactly new
+    }
+
+    test("two readings of a playlist have the same segments when only their links are different") {
+        val parts = tsParts("old", count = 3).completed(0)
+
+        parts.hasSameSegmentsAs(tsParts("new", count = 3)) shouldBe true
+        parts.hasSameSegmentsAs(tsParts("new", count = 2)) shouldBe false
+        parts.hasSameSegmentsAs(tsParts("new", count = 4)) shouldBe false
+        parts.hasSameSegmentsAs(tsParts("new", count = 3).map { it.copy(segmentIndex = it.segmentIndex + 1) }) shouldBe
+                false
+        parts.hasSameSegmentsAs(tsParts("new", count = 3).map { it.copy(duration = 2.0) }) shouldBe false
+        singleFileParts("old.mp4", secondLength = 30)
+            .hasSameSegmentsAs(singleFileParts("new.mp4", secondLength = 40)) shouldBe false
+    }
+
+    test("nothing is kept when the new playlist has an initialization segment and the old one has none") {
+        val new = partsOf("#EXT-X-MAP:URI=\"init.mp4\"", "#EXTINF:4,", "a.m4s", "#EXTINF:4,", "b.m4s")
+
+        tsParts("old", count = 2).completed(0, 1).updatedTo(new) shouldContainExactly new
     }
 })

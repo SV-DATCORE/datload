@@ -2,6 +2,7 @@ package com.svdatcore.core.downloader.utils
 
 import com.svdatcore.core.downloader.exception.DestinationWriteException
 import com.svdatcore.core.downloader.exception.DownloadIsInUnstableStateException
+import com.svdatcore.core.downloader.exception.PartTooManyErrorException
 import com.svdatcore.core.downloader.exception.UnSuccessfulResponseException
 import kotlinx.coroutines.CancellationException
 import java.io.InterruptedIOException
@@ -26,6 +27,19 @@ object ExceptionUtils {
 
     fun isResponseError(e: Throwable): Boolean {
         return e is UnSuccessfulResponseException
+    }
+
+    fun isServerBusy(e: Throwable): Boolean {
+        return refusalOf(e)?.isServerBusy == true
+    }
+
+    fun isLinkRefused(e: Throwable): Boolean {
+        return refusalOf(e)?.isLinkRefused == true
+    }
+
+    private fun refusalOf(e: Throwable): UnSuccessfulResponseException? {
+        val actualError = if (e is PartTooManyErrorException) e.cause else e
+        return actualError as? UnSuccessfulResponseException
     }
 
     fun isDestinationWriteFailure(e: Throwable): Boolean {

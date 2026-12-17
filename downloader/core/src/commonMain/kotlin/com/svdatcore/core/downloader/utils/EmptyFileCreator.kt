@@ -117,8 +117,9 @@ class EmptyFileCreator(
 //        println("how much to be appended $much")
         withContext(Dispatchers.IO) {
             FileOutputStream(outputFile, true).use {
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                val buffer = ByteArray(much.coerceIn(0, FILL_BUFFER_SIZE).toInt())
                 var written = 0L
+                var percent = -1
                 while (isActive) {
                     val writeInThisLoop = if (much - written > buffer.size) {
                         buffer.size
@@ -129,9 +130,17 @@ class EmptyFileCreator(
 //                println(writeInThisLoop)
                     it.write(buffer, 0, writeInThisLoop)
                     written += writeInThisLoop
-                    onProgressUpdate(calcPercent(written, much))
+                    val newPercent = calcPercent(written, much)
+                    if (newPercent != percent) {
+                        percent = newPercent
+                        onProgressUpdate(newPercent)
+                    }
                 }
             }
         }
+    }
+
+    private companion object {
+        const val FILL_BUFFER_SIZE = 1024 * 1024L
     }
 }

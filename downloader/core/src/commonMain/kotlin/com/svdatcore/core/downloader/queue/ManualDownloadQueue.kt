@@ -39,11 +39,15 @@ class ManualDownloadQueue(
     // so we should make it thread safe
     private val trimmedItems = Collections.synchronizedCollection(mutableSetOf<Long>())
     private var totalItemsFlow: MutableStateFlow<List<Long>> = MutableStateFlow(emptyList())
+
+    // the server is too busy for them: they ask again by themselves, without the place of a download which can start
+    private val waitingItemsFlow: MutableStateFlow<Set<Long>> = MutableStateFlow(emptySet())
     val pendingItems = combine(
         activeItemsFlow.map { it.toSet() },
+        waitingItemsFlow,
         totalItemsFlow,
-    ) { active, total ->
-        total - active
+    ) { active, waiting, total ->
+        total - active - waiting
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
 
@@ -92,9 +96,27 @@ class ManualDownloadQueue(
     }
 
 
+    @Synchronized
+    private fun onDownloadWaiting(id: Long) {
+        if (id !in activeItems) return
+        waitingItemsFlow.update { it + id }
+        removeActiveItem(id)
+        shake()
+    }
+
+    @Synchronized
+    private fun onDownloadStarted(id: Long) {
+        if (id !in waitingItemsFlow.value) return
+        // being the last one, it is also the one which is stopped if there is no place left
+        addAnActiveItem(id)
+        waitingItemsFlow.update { it - id }
+        shake()
+    }
+
     private fun onDownloadFinished(id: Long) {
         removeFromQueue(id)
-        shake()
+        // the next download starts at once, unless other ones are being stopped: see [shakeDebounce]
+        shake(delayed = isShakePending || trimmedItems.isNotEmpty())
     }
 
     private fun ensureBooted() {
@@ -103,7 +125,12 @@ class ManualDownloadQueue(
         }
     }
 
+    @Volatile
+    private var isShakePending = false
+
+    @Synchronized
     private fun actualShake(): Boolean {
+        isShakePending = false
         val activeItems = activeItems
         val maxConcurrent = maxConcurrent
         if (activeItems.size < maxConcurrent) {
@@ -123,8 +150,10 @@ class ManualDownloadQueue(
         500, // this should be enough even for slow devices
     )
 
+    @Synchronized
     private fun shake(delayed: Boolean = true) {
         if (delayed) {
+            isShakePending = true
             shakeDebounce()
         } else {
             actualShake()
@@ -148,13 +177,16 @@ class ManualDownloadQueue(
                 )
 
                 is DownloadManagerEvents.OnJobCompleted -> onDownloadFinished(it.downloadItem.id)
-                is DownloadManagerEvents.OnJobStarted -> {}
+                is DownloadManagerEvents.OnJobStarted -> onDownloadStarted(it.downloadItem.id)
+                is DownloadManagerEvents.OnJobWaiting -> onDownloadWaiting(it.downloadItem.id)
 
                 is DownloadManagerEvents.OnJobStarting -> {
                     if (it.context[ResumedBy]?.by != me) {
                         // someone else resumed the download
                         // we just remove it
                         removeFromQueue(it.downloadItem.id)
+                        // its place is free
+                        shake()
                     }
                 }
 
@@ -275,8 +307,13 @@ class ManualDownloadQueue(
     private fun getAnInactiveITemFromTheQueue(): Long? {
         while (true) {
             val activeItems = activeItems
-            val item = totalItemsFlow.value
-                .firstOrNull { it !in activeItems }
+            val waitingItems = waitingItemsFlow.value
+            val item = totalItemsFlow.value.firstOrNull {
+                it !in activeItems && it !in waitingItems &&
+                        // a trimmed download takes its turn again once it is really stopped
+                        it !in trimmedItems &&
+                        !downloadEvents.isServerTooBusyFor(it, waitingItems)
+            }
             if (item == null) {
                 // no item returning now!
                 return null
@@ -302,6 +339,7 @@ class ManualDownloadQueue(
 
     fun clearQueue() {
         trimmedItems.clear()
+        waitingItemsFlow.value = emptySet()
         clearActiveItems()
         clearTotalItems()
     }
@@ -317,6 +355,7 @@ class ManualDownloadQueue(
                 it !in ids
             }
         }
+        waitingItemsFlow.update { it - ids }
         trimmedItems.removeAll(ids)
     }
 

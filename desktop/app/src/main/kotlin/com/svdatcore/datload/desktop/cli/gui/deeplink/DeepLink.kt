@@ -9,7 +9,7 @@ import com.github.ajalt.clikt.parameters.arguments.argument
 class DeepLink : SuspendingCliktCommand(
     AppArguments.Commands.DEEPLINK
 ) {
-    val deepLinkUri by argument(help = "Deeplink to be handled by the application. ${AppDeepLink.scheme}://....")
+    val deepLinkUri by argument(help = "Link to be handled by the application: ${AppDeepLink.scheme}://..., a magnet link or a .torrent file")
     override suspend fun run() {
         SingleInstanceManager.get().awokenAppSingleInstanceService().getService().useService {
             it.handleDeepLink(deepLinkUri)

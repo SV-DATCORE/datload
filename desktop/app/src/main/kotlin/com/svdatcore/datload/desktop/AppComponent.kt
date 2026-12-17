@@ -45,6 +45,7 @@ import com.svdatcore.datload.shared.util.category.CategorySelectionMode
 import com.svdatcore.datload.shared.util.category.DefaultCategories
 import com.svdatcore.datload.shared.util.downloaderror.DownloadErrorReason
 import com.svdatcore.datload.shared.util.extractors.linkextractor.AddDownloadDeepLink
+import com.svdatcore.datload.shared.util.extractors.linkextractor.OpenedTorrent
 import com.svdatcore.datload.shared.util.mvi.ContainsEffects
 import com.svdatcore.datload.shared.util.mvi.supportEffects
 import com.svdatcore.datload.shared.util.notification.platformNotificationSound
@@ -819,12 +820,30 @@ class AppComponent(
 
     fun handleDeepLink(uri: String) {
         scope.launch {
+            val openedTorrent = OpenedTorrent.linkOf(uri)
+            if (openedTorrent != null) {
+                openTorrent(openedTorrent)
+                return@launch
+            }
             AddDownloadDeepLink
                 .extractRequest(json, uri)
                 ?.let {
                     integrationHandler.addDownloadByGui(it)
                 }
         }
+    }
+
+    /**
+     * every website can contain a magnet link: the user must always see what it downloads
+     */
+    private fun openTorrent(link: String) {
+        val credentials = downloaderInUiRegistry.bestMatchForThisLink(link)?.createMinimumCredentials(link) ?: return
+        externalCredentialComingIntoApp(
+            AddDownloadIntegrationRequestInUi(
+                addDownloadCredentials = listOf(AddDownloadCredentialsInUiProps(credentials)),
+                options = ImportOptions(),
+            )
+        )
     }
 
     fun externalCredentialComingIntoApp(

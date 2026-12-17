@@ -21,6 +21,7 @@ import com.svdatcore.datload.desktop.pages.category.DesktopCategoryDialogManager
 import com.svdatcore.datload.desktop.storage.AppSettingsStorage
 import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.action.supportActionGroup
+import com.svdatcore.datload.shared.downloaderinui.DownloaderInUiRegistry
 import com.svdatcore.datload.shared.pagemanager.EditDownloadDialogManager
 import com.svdatcore.datload.shared.pagemanager.EnterNewURLDialogManager
 import com.svdatcore.datload.shared.pagemanager.FileChecksumDialogManager
@@ -32,6 +33,7 @@ import com.svdatcore.datload.shared.util.FileIconProvider
 import com.svdatcore.datload.shared.util.category.CategoryManager
 import com.svdatcore.datload.shared.util.category.DefaultCategories
 import com.svdatcore.datload.shared.util.extractors.linkextractor.DefaultDownloadCredentialsExtractor
+import com.svdatcore.datload.shared.util.extractors.linkextractor.DownloadCredentialsFromFiles
 import com.arkivanov.decompose.ComponentContext
 import com.svdatcore.core.downloader.monitor.*
 import com.svdatcore.core.downloader.queue.QueueManager
@@ -45,6 +47,12 @@ import com.svdatcore.core.util.platform.Platform
 import com.svdatcore.core.util.platform.isLinux
 import com.svdatcore.core.util.platform.isMac
 import com.svdatcore.core.util.platform.isWindows
+import com.svdatcore.core.util.torrent.TorrentLink
+import io.github.vinceglb.filekit.FileKit
+import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
+import io.github.vinceglb.filekit.dialogs.FileKitMode
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.openFilePicker
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -96,6 +104,7 @@ class HomeComponent(
     private val appSettings: AppSettingsStorage by inject()
     private val updateManager: UpdateManager by inject()
     private val appVersionTracker: AppVersionTracker by inject()
+    private val downloaderInUiRegistry: DownloaderInUiRegistry by inject()
     val mergeTopBarWithTitleBar = appSettings.mergeTopBarWithTitleBar
     val useNativeMenuBar = appSettings.useNativeMenuBar
 
@@ -176,6 +185,9 @@ class HomeComponent(
         subMenu(Res.string.file.asStringSource()) {
             +newDownloadAction
             +newDownloadFromClipboardAction
+            item(Res.string.torrent_open_file.asStringSource(), MyIcons.file) {
+                chooseTorrentFiles()
+            }
             +batchDownloadAction
             separator()
             +requestExitAction
@@ -320,13 +332,20 @@ class HomeComponent(
     }
 
     fun onExternalFilesDraggedIn(getFilePaths: () -> List<File>) {
-        val filePaths = kotlin.runCatching { getFilePaths() }
-            .getOrNull()?.filter { it.length() <= 1024 * 1024 } ?: return
-        onExternalTextDraggedIn {
-            filePaths
-                .firstOrNull()
-                ?.readText()
-                .orEmpty()
+        val files = kotlin.runCatching { getFilePaths() }.getOrNull() ?: return
+        val credentials = DownloadCredentialsFromFiles(downloaderInUiRegistry).extract(files)
+        currentActiveDrops.update { credentials }
+    }
+
+    private fun chooseTorrentFiles() {
+        scope.launch {
+            val files = FileKit.openFilePicker(
+                type = FileKitType.File(TorrentLink.FILE_EXTENSION),
+                mode = FileKitMode.Multiple(),
+                dialogSettings = FileKitDialogSettings(title = Res.string.torrent_open_file.asStringSource().getString()),
+            ).orEmpty()
+            val credentials = DownloadCredentialsFromFiles(downloaderInUiRegistry).extract(files.map { it.file })
+            importLinks(credentials.map(::AddDownloadCredentialsInUiProps))
         }
     }
 

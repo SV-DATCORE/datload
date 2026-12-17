@@ -6,20 +6,23 @@ import com.svdatcore.core.downloader.downloaditem.http.IHttpBasedDownloadCredent
 import com.svdatcore.core.downloader.downloaditem.http.IHttpDownloadCredentials
 import com.svdatcore.core.downloader.utils.await
 import okhttp3.*
-import java.net.InetSocketAddress
-import java.net.Proxy
-import java.net.ProxySelector
+import java.util.concurrent.TimeUnit
 
 class OkHttpHttpDownloaderClient(
     okHttpClient: OkHttpClient,
     private val customUserAgentProvider: UserAgentProvider,
     private val proxyStrategyProvider: ProxyStrategyProvider,
-    private val systemProxySelectorProvider: SystemProxySelectorProvider,
-    private val autoConfigurableProxyProvider: AutoConfigurableProxyProvider,
+    systemProxySelectorProvider: SystemProxySelectorProvider,
+    autoConfigurableProxyProvider: AutoConfigurableProxyProvider,
 ) : HttpDownloaderClient() {
-    private val okHttpClient = okHttpClient.newBuilder()
-        .addNetworkInterceptor(CrossSiteCookieInterceptor)
-        .build()
+    private val clients = ProxiedHttpClients(
+        directClient = okHttpClient.newBuilder()
+            .addNetworkInterceptor(CrossSiteCookieInterceptor)
+            .connectionPool(ConnectionPool(MAX_IDLE_CONNECTIONS, KEEP_ALIVE_MINUTES, TimeUnit.MINUTES))
+            .build(),
+        systemProxySelectorProvider = systemProxySelectorProvider,
+        autoConfigurableProxyProvider = autoConfigurableProxyProvider,
+    )
 
     private fun newCall(
         downloadCredentials: IHttpBasedDownloadCredentials,
@@ -30,8 +33,8 @@ class OkHttpHttpDownloaderClient(
         val rangeHeader = start?.let {
             createRangeHeader(start, end)
         }
-        return okHttpClient
-            .applyProxy(downloadCredentials)
+        return clients
+            .getClient(proxyStrategyProvider.getProxyStrategyFor(downloadCredentials.link))
             .newCall(
                 Request.Builder()
                     .url(downloadCredentials.link)
@@ -77,79 +80,25 @@ class OkHttpHttpDownloaderClient(
             )
     }
 
-    private fun OkHttpClient.applyProxy(
-        downloadCredentials: IHttpBasedDownloadCredentials,
-    ): OkHttpClient {
-        return when (
-            val strategy = proxyStrategyProvider.getProxyStrategyFor(downloadCredentials.link)
-        ) {
-            ProxyStrategy.Direct -> return this
-            ProxyStrategy.UseSystem -> {
-                newBuilder()
-                    .proxySelector(
-                        systemProxySelectorProvider.getSystemProxySelector()
-                            ?: ProxySelector.getDefault()
-                    )
-                    .build()
-            }
-
-            is ProxyStrategy.ByScript -> {
-                val proxySelector = autoConfigurableProxyProvider.getAutoConfigurableProxy(strategy.scriptPath)
-                if (proxySelector != null) {
-                    newBuilder()
-                        .proxySelector(proxySelector)
-                        .build()
-                } else {
-                    this
-                }
-            }
-
-            is ProxyStrategy.ManualProxy -> {
-                val proxy = strategy.proxy
-                return newBuilder()
-                    .proxy(
-                        Proxy(
-                            when (proxy.type) {
-                                ProxyType.HTTP -> Proxy.Type.HTTP
-                                ProxyType.SOCKS -> Proxy.Type.SOCKS
-                            },
-                            InetSocketAddress(proxy.host, proxy.port)
-                        )
-                    ).let {
-                        if (proxy.username != null && proxy.type == ProxyType.HTTP) {
-                            it.proxyAuthenticator { _, r ->
-                                val credentials = Credentials.basic(
-                                    proxy.username,
-                                    proxy.password.orEmpty()
-                                )
-                                r.request
-                                    .newBuilder()
-                                    .header("Proxy-Authorization", credentials)
-                                    .build()
-                            }
-                        } else {
-                            it
-                        }
-                    }.build()
-            }
-        }
-    }
-
-
     override suspend fun actualHead(
         credentials: IHttpDownloadCredentials,
         start: Long?,
         end: Long?,
     ): HttpResponseInfo {
-        newCall(
+        val call = newCall(
             downloadCredentials = credentials,
             start = start,
             end = end,
             extraBuilder = {
 //                head()
             }
-        ).await().use { response ->
+        )
+        call.await().use { response ->
 //            println(response.headers)
+            if (response.body.contentLength() !in 0..MAX_IGNORED_BODY_SIZE) {
+                // the server sends the whole file: without this, it would be received for nothing during the closing
+                call.cancel()
+            }
             return createFileInfo(response)
         }
     }
@@ -173,14 +122,15 @@ class OkHttpHttpDownloaderClient(
         start: Long?,
         end: Long?,
     ): Connection<HttpResponseInfo> {
-        val response = newCall(
+        val call = newCall(
             downloadCredentials = credentials,
             start = start,
             end = end,
             extraBuilder = {
                 get()
             }
-        ).await()
+        )
+        val response = call.await()
         val body = runCatching {
             requireNotNull(response.body) {
                 "body is null"
@@ -191,7 +141,17 @@ class OkHttpHttpDownloaderClient(
         return Connection(
             source = body.source(),
             contentLength = body.contentLength(),
-            responseInfo = createFileInfo(response)
+            responseInfo = createFileInfo(response),
+            abort = call::cancel,
         )
+    }
+
+    private companion object {
+        // a download can use many connections, the next one of the same site starts faster with them
+        const val MAX_IDLE_CONNECTIONS = 32
+        const val KEEP_ALIVE_MINUTES = 1L
+
+        // a short answer is worth reading to its end, because its connection can be used again
+        const val MAX_IGNORED_BODY_SIZE = 16 * 1024L
     }
 }

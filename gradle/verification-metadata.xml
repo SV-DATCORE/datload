@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The torrent engine is native code that is not on Maven Central: its files must be the ones its project has published
+     (SHA256SUMS.txt of the release). The other dependencies are not checked. -->
+<verification-metadata xmlns="https://schema.gradle.org/dependency-verification" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://schema.gradle.org/dependency-verification https://schema.gradle.org/dependency-verification/dependency-verification-1.3.xsd">
+   <configuration>
+      <verify-metadata>false</verify-metadata>
+      <verify-signatures>false</verify-signatures>
+      <trusted-artifacts>
+         <trust group="^(?!com[.]frostwire$).*" regex="true"/>
+      </trusted-artifacts>
+   </configuration>
+   <components>
+      <component group="com.frostwire" name="jlibtorrent" version="2.1.3.4">
+         <artifact name="jlibtorrent-2.1.3.4.jar">
+            <sha256 value="c82793be53648f27fc88dea3c14ad243790431303024211ea0940898569c6ae8" origin="SHA256SUMS.txt of the release"/>
+         </artifact>
+      </component>
+      <component group="com.frostwire" name="jlibtorrent-android-arm" version="2.1.3.4">
+         <artifact name="jlibtorrent-android-arm-2.1.3.4.jar">
+            <sha256 value="334872652914d7f41f16cb491a68fffbb2d9c44876eafcbc17160d7a6fb2b715" origin="SHA256SUMS.txt of the release"/>
+         </artifact>
+      </component>
+      <component group="com.frostwire" name="jlibtorrent-android-arm64" version="2.1.3.4">
+         <artifact name="jlibtorrent-android-arm64-2.1.3.4.jar">
+            <sha256 value="6533fb31f4402241e461da98d48202b487f378b4e0ebd14b012299f1debb9311" origin="SHA256SUMS.txt of the release"/>
+         </artifact>
+      </component>
+      <component group="com.frostwire" name="jlibtorrent-android-x86_64" version="2.1.3.4">
+         <artifact name="jlibtorrent-android-x86_64-2.1.3.4.jar">
+            <sha256 value="c8f492daa547529b00ebe7a737e1ec48b7ffcdced6623c9ec71f8178afbf1355" origin="SHA256SUMS.txt of the release"/>
+         </artifact>
+      </component>
+      <component group="com.frostwire" name="jlibtorrent-linux-arm64" version="2.1.3.4">
+         <artifact name="jlibtorrent-linux-arm64-2.1.3.4.jar">
+            <sha256 value="7fe1f02002f1174b504aca0b41f1b2bef864ea4e4274e968c1dc880afc9f06ae" origin="SHA256SUMS.txt of the release"/>
+         </artifact>
+      </component>
+      <component group="com.frostwire" name="jlibtorrent-linux-x86_64" version="2.1.3.4">
+         <artifact name="jlibtorrent-linux-x86_64-2.1.3.4.jar">
+            <sha256 value="9063b402db013ded792f101b8f851929e667935f1a433f1d46fb206a50afefb8" origin="SHA256SUMS.txt of the release"/>
+         </artifact>
+      </component>
+      <component group="com.frostwire" name="jlibtorrent-macosx-arm64" version="2.1.3.4">
+         <artifact name="jlibtorrent-macosx-arm64-2.1.3.4.jar">
+            <sha256 value="ed2198342a354ab0b71f045b778c68e81d4e3352fb064159a108dfb480a8757a" origin="SHA256SUMS.txt of the release"/>
+         </artifact>
+      </component>
+      <component group="com.frostwire" name="jlibtorrent-macosx-x86_64" version="2.1.3.4">
+         <artifact name="jlibtorrent-macosx-x86_64-2.1.3.4.jar">
+            <sha256 value="9e92db131f1da84fea7e99b49318ef54fdabfd921aea895519cbd4a31a89edf1" origin="SHA256SUMS.txt of the release"/>
+         </artifact>
+      </component>
+      <component group="com.frostwire" name="jlibtorrent-windows" version="2.1.3.4">
+         <artifact name="jlibtorrent-windows-2.1.3.4.jar">
+            <sha256 value="13e311a33dc8eead64f70d787b2bab8fed44cd9515b9a1f83b372a52a396c7f8" origin="SHA256SUMS.txt of the release"/>
+         </artifact>
+      </component>
+   </components>
+</verification-metadata>

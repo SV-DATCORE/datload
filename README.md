@@ -24,13 +24,14 @@ Ouvrez la [dernière version](https://github.com/SV-DATCORE/datload/releases/lat
 - Téléchargements accélérés (plusieurs connexions par fichier) et reprise après coupure
 - Capture des vidéos en streaming (HLS) depuis le navigateur
 - Vidéos et musique de YouTube sur ordinateur, au format de votre choix (MP4, MKV, WebM, MP3, M4A, FLAC…)
+- Torrents : liens magnet et fichiers `.torrent`, avec le choix des fichiers à garder (sauf sur Windows ARM)
 - Files d'attente et planificateur
 - [Extension](browser-extension/README.md) pour Chrome, Edge, Opera, Brave, Vivaldi et Firefox, avec un bouton de téléchargement sur les vidéos
 - Thèmes clair et sombre
 
 ## Compiler le projet
 
-Il faut un JDK 25.
+Il faut un JDK 25. Le moteur des torrents vient des versions publiées de [jlibtorrent](https://github.com/frostwire/frostwire-jlibtorrent) ; Gradle vérifie son empreinte.
 
 ```bash
 ./gradlew :desktop:app:run

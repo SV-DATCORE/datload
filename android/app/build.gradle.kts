@@ -67,6 +67,7 @@ dependencies {
     implementation(libs.zxing.core)
     
     implementation(project(":shared:app"))
+    implementation(project(":shared:torrent"))
     ksp(libs.arrow.opticKsp)
 
     testImplementation(libs.kotest.assertions)
@@ -75,6 +76,10 @@ dependencies {
 }
 
 aboutLibraries {
+    collect {
+        // the torrent engine does not come from a Maven repository, so its licences are written by hand
+        configPath = rootProject.layout.projectDirectory.dir("config/aboutlibraries")
+    }
     export {
         prettyPrint = true
     }

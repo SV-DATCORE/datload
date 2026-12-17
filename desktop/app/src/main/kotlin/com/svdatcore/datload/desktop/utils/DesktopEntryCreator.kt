@@ -52,18 +52,14 @@ private object LinuxDesktopEntryCreator {
             appendLine("Comment=$comment")
             appendLine("GenericName=Downloader")
             appendLine("Categories=Utility;Network;")
-            if (supportsDeepLink) {
-                appendLine("Exec=\"$execFile\" %u")
-            } else {
-                appendLine("Exec=\"$execFile\"")
-            }
             appendLine("Exec=\"$execFile\"${if (supportsDeepLink) " %u" else ""}")
             appendLine("Icon=${iconFilePath}")
             appendLine("Terminal=false")
             appendLine("Type=Application")
             appendLine("StartupWMClass=${startupWMClass}")
             if (supportsDeepLink) {
-                appendLine("MimeType=x-scheme-handler/${AppDeepLink.scheme};")
+                val schemes = listOf(AppDeepLink.scheme, "magnet").joinToString("") { "x-scheme-handler/$it;" }
+                appendLine("MimeType=${schemes}application/x-bittorrent;")
             }
         }
         val desktopEntryFile = desktopEntryFile(desktopEntryFilename)

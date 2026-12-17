@@ -32,7 +32,9 @@ data class RangedParts(
 @SerialName("mediaSegments")
 @Serializable
 data class MediaSegments(
-    val list: List<MediaSegment>
+    val list: List<MediaSegment>,
+    /** where the [list] comes from, null when it was saved by an older version */
+    val playlistLink: String? = null,
 ) : Parts {
     override fun clone(): Parts {
         return copy()

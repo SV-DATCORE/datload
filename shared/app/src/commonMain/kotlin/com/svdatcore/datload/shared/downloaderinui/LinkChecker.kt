@@ -37,6 +37,12 @@ abstract class LinkChecker<
 
     abstract fun infoUpdated(responseInfo: ResponseInfo?)
     abstract suspend fun actualCheck(credentials: Credentials): ResponseInfo
+
+    /**
+     * nothing is sent for a link that is still being typed
+     */
+    protected open fun canCheck(link: String): Boolean = HttpUrlUtils.isValidUrl(link)
+
     fun isValidCredentials(credentials: Credentials): Boolean {
         return runCatching {
             credentials.validateCredentials()
@@ -56,10 +62,17 @@ abstract class LinkChecker<
         _isValid.update { isValid }
     }
 
+    @Volatile
+    private var checkedCredentials: Credentials? = null
+
+    /** false when the server was already asked about the same link, with the same headers and password */
+    fun needsCheck(): Boolean = credentials.value != checkedCredentials
+
     suspend fun check() {
         val downloadCredentials = credentials.value
+        checkedCredentials = downloadCredentials
         val link = downloadCredentials.link
-        val canCheck = link.isNotBlank() && HttpUrlUtils.isValidUrl(link)
+        val canCheck = link.isNotBlank() && canCheck(link)
         setResult(null)
         _isLoading.update { canCheck }
         if (!canCheck) {

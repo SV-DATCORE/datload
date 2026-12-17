@@ -76,9 +76,7 @@ class DownloadSystem(
         queueId: Long? = null,
         categorySelectionMode: CategorySelectionMode? = null,
     ): List<Long> {
-        val createdIds = newItemsToAdd.map {
-            downloadManager.addDownload(it)
-        }
+        val createdIds = downloadManager.addDownloads(newItemsToAdd)
         createdIds.also { ids ->
             queueId?.let {
                 queueManager.addToQueue(

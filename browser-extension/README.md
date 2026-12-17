@@ -82,9 +82,11 @@ L'extension n'envoie rien à SV DATCORE ni à un service tiers. Elle transmet à
 
 ## Publier
 
+Le guide pas à pas, navigateur par navigateur, avec les textes à copier : [PUBLIER.md](PUBLIER.md).
+
 | Magasin | Paquet dans `dist/packages` |
 |---|---|
-| Chrome Web Store, Microsoft Edge Add-ons, Opera Add-ons | `datload-chrome-edge-store.zip` |
+| Chrome Web Store (aussi pour Opera, Brave et Vivaldi), Microsoft Edge Add-ons | `datload-chrome-edge-store.zip` |
 | Firefox Add-ons | `datload-firefox.zip` |
 
 Chrome Web Store et Edge Add-ons donnent chacun leur propre identifiant à l'extension. Dans Chrome Web Store, il est visible dès l'envoi du paquet en brouillon, avant l'examen. L'ordre à suivre :

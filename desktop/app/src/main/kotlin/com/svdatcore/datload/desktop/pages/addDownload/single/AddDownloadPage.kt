@@ -26,6 +26,9 @@ import com.svdatcore.datload.desktop.pages.addDownload.shared.*
 import com.svdatcore.datload.desktop.window.custom.BaseOptionDialog
 import com.svdatcore.datload.desktop.window.moveSafe
 import com.svdatcore.datload.desktop.youtube.ui.YouTubeNewDownloadInputs
+import com.svdatcore.datload.shared.torrent.ui.TorrentFilesSection
+import com.svdatcore.datload.shared.torrent.ui.TorrentNewDownloadInputs
+import com.svdatcore.datload.shared.torrent.ui.TorrentSearchText
 import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.downloaderinui.add.CanAddResult
 import com.svdatcore.datload.shared.pages.adddownload.shared.LastUsedLocationsProp
@@ -193,6 +196,10 @@ fun AddDownloadPage(
         val inputs = component.downloadInputsComponent
         if (inputs is YouTubeNewDownloadInputs) {
             YouTubeFormatSection(inputs, Modifier.padding(top = 8.dp))
+        }
+        if (inputs is TorrentNewDownloadInputs) {
+            TorrentSearchText(inputs, Modifier.padding(top = 8.dp))
+            TorrentFilesSection(inputs.files, Modifier.padding(top = 8.dp))
         }
         Spacer(Modifier.weight(1f))
         MainActionButtons(component)

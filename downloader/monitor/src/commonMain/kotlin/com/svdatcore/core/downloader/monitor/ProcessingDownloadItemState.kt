@@ -85,7 +85,10 @@ data class DurationBasedProcessingDownloadItemState(
     override val progress: Long,
     override val percent: Int,
     override val isWaiting: Boolean,
-
+    /**
+     * people who are sending the file, null when it comes from a server
+     */
+    val peers: Int? = null,
 ) : ProcessingDownloadItemState {
 
     override val hasProgress get() = progress > 0

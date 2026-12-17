@@ -1,0 +1,15 @@
+{
+  "uniqueId": "org.openssl:openssl",
+  "artifactVersion": "4.1.1",
+  "name": "OpenSSL",
+  "description": "Secure connections, inside jlibtorrent",
+  "website": "https://www.openssl.org",
+  "developers": [
+    {
+      "name": "The OpenSSL Project Authors"
+    }
+  ],
+  "licenses": [
+    "Apache-2.0"
+  ]
+}

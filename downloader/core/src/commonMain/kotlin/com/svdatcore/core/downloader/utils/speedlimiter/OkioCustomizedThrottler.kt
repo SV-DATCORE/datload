@@ -124,6 +124,16 @@ class OkioCustomizedThrottler internal constructor(
         return -minWaitNanos
     }
 
+    /** Gives back bytes which were taken but not used. */
+    private fun refund(byteCount: Long) {
+        if (byteCount <= 0) return
+        lock.withLock {
+            if (bytesPerSecond == 0L) return
+            allocatedUntil -= byteCount.bytesToNanos()
+            condition.signalAll()
+        }
+    }
+
     private fun Long.nanosToBytes() = this * bytesPerSecond / 1_000_000_000L
 
     private fun Long.bytesToNanos() = this * 1_000_000_000L / bytesPerSecond
@@ -134,7 +144,14 @@ class OkioCustomizedThrottler internal constructor(
             override fun read(sink: Buffer, byteCount: Long): Long {
                 try {
                     val toRead = take(byteCount)
-                    return super.read(sink, toRead)
+                    var readCount = 0L
+                    try {
+                        readCount = super.read(sink, toRead)
+                        return readCount
+                    } finally {
+                        // a connection often gives less than asked: without this, the speed would stay under the limit
+                        refund(toRead - readCount.coerceAtLeast(0))
+                    }
                 } catch (e: InterruptedException) {
                     Thread.currentThread().interrupt()
                     throw InterruptedIOException("interrupted")

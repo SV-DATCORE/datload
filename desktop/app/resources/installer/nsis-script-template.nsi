@@ -41,7 +41,12 @@ SetCompressor /SOLID lzma
 !define REG_EDGE_EXTENSIONS_KEY "Software\Microsoft\Edge\Extensions"
 !define BROWSER_EXTENSION_DIR_NAME "browser-extension"
 !define REG_BROWSER_EXTENSION_VALUE "BrowserExtension"
+!define REG_TORRENTS_VALUE "Torrents"
 !define DEEPLINK_SCHEME "{{ deeplink_scheme }}"
+; the app writes the same keys in its settings page (WindowsTorrentAssociation.kt)
+!define TORRENT_FILE_TYPE "Datload.Torrent"
+!define REG_MAGNET_KEY "Software\Classes\magnet"
+!define REG_TORRENT_EXTENSION_KEY "Software\Classes\.torrent"
 
 ; icon for this installer!
 
@@ -71,6 +76,7 @@ InstallDir "$LOCALAPPDATA\${APP_NAME}"
 
 
 !define INSTALL_DIR `$INSTDIR`
+!define OPEN_LINK_COMMAND `"${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe" "%1"`
 Function .onInit
 
     ; Call RestorePreviousInstallLocation
@@ -113,6 +119,8 @@ LangString TEXT_DESKTOP_SHORTCUT ${LANG_ENGLISH} "Desktop Shortcut"
 LangString TEXT_DESKTOP_SHORTCUT ${LANG_FRENCH} "Raccourci sur le Bureau"
 LangString TEXT_DEEPLINK ${LANG_ENGLISH} "Open ${DEEPLINK_SCHEME}:// links"
 LangString TEXT_DEEPLINK ${LANG_FRENCH} "Ouvrir les liens ${DEEPLINK_SCHEME}://"
+LangString TEXT_TORRENTS ${LANG_ENGLISH} "Open torrents (magnet links, .torrent files)"
+LangString TEXT_TORRENTS ${LANG_FRENCH} "Ouvrir les torrents (liens magnet, fichiers .torrent)"
 LangString TEXT_BROWSER_EXTENSION ${LANG_ENGLISH} "Browser extension (Chrome, Edge)"
 LangString TEXT_BROWSER_EXTENSION ${LANG_FRENCH} "Extension de navigateur (Chrome, Edge)"
 LangString TEXT_UNINSTALL ${LANG_ENGLISH} "Uninstall ${APP_DISPLAY_NAME}"
@@ -227,6 +235,36 @@ FunctionEnd
     RmDir /r "${INSTALL_DIR}\${APP_DATA_DIR_NAME}\${BROWSER_EXTENSION_DIR_NAME}"
 !macroend
 
+; another torrent app stays the one that opens them, the user can choose in the settings of Windows
+!macro AddTorrentAssociation
+    WriteRegStr SHCTX "Software\Classes\${TORRENT_FILE_TYPE}" "" "Torrent"
+    WriteRegStr SHCTX "Software\Classes\${TORRENT_FILE_TYPE}\shell\open\command" "" `${OPEN_LINK_COMMAND}`
+    WriteRegStr SHCTX "${REG_TORRENT_EXTENSION_KEY}\OpenWithProgids" "${TORRENT_FILE_TYPE}" ""
+    ReadRegStr $0 HKCR ".torrent" ""
+    ${If} $0 == ""
+        WriteRegStr SHCTX "${REG_TORRENT_EXTENSION_KEY}" "" "${TORRENT_FILE_TYPE}"
+    ${EndIf}
+    ReadRegStr $0 HKCR "magnet\shell\open\command" ""
+    ${If} $0 == ""
+        WriteRegStr SHCTX "${REG_MAGNET_KEY}" "" "URL:Magnet"
+        WriteRegStr SHCTX "${REG_MAGNET_KEY}" "URL Protocol" ""
+        WriteRegStr SHCTX "${REG_MAGNET_KEY}\shell\open\command" "" `${OPEN_LINK_COMMAND}`
+    ${EndIf}
+!macroend
+
+!macro RemoveTorrentAssociation
+    DeleteRegKey SHCTX "Software\Classes\${TORRENT_FILE_TYPE}"
+    DeleteRegValue SHCTX "${REG_TORRENT_EXTENSION_KEY}\OpenWithProgids" "${TORRENT_FILE_TYPE}"
+    ReadRegStr $0 SHCTX "${REG_TORRENT_EXTENSION_KEY}" ""
+    ${If} $0 == "${TORRENT_FILE_TYPE}"
+        DeleteRegValue SHCTX "${REG_TORRENT_EXTENSION_KEY}" ""
+    ${EndIf}
+    ReadRegStr $0 SHCTX "${REG_MAGNET_KEY}\shell\open\command" ""
+    ${If} $0 == `${OPEN_LINK_COMMAND}`
+        DeleteRegKey SHCTX "${REG_MAGNET_KEY}"
+    ${EndIf}
+!macroend
+
 !macro RemoveUserData
 	RMDir /r "$PROFILE\${APP_DATA_DIR_NAME}"
 	RmDir /r "${INSTALL_DIR}\${APP_DATA_DIR_NAME}"
@@ -292,6 +330,23 @@ Section "$(TEXT_DEEPLINK)"
     WriteRegStr SHCTX "Software\Classes\${DEEPLINK_SCHEME}\shell\open\command" "" "$\"${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe$\" $\"%1$\""
 SectionEnd
 
+; updates are silent and run every section: they must not add what the user has unticked
+Section "-RememberTorrents"
+    ${IfNot} ${Silent}
+        WriteRegStr SHCTX "${REG_APP_KEY}" "${REG_TORRENTS_VALUE}" "0"
+    ${EndIf}
+SectionEnd
+
+Section "$(TEXT_TORRENTS)"
+    ${IfNot} ${Silent}
+        WriteRegStr SHCTX "${REG_APP_KEY}" "${REG_TORRENTS_VALUE}" "1"
+    ${EndIf}
+    ReadRegStr $0 SHCTX "${REG_APP_KEY}" "${REG_TORRENTS_VALUE}"
+    ${If} $0 != "0"
+        !insertmacro AddTorrentAssociation
+    ${EndIf}
+SectionEnd
+
 !if "${CHROME_STORE_ID}${EDGE_STORE_ID}" != ""
 ; updates are silent and run every section: they must not add what the user has unticked
 Section "-RememberBrowserExtension"
@@ -324,6 +379,7 @@ Section "un.$(TEXT_UNINSTALL)"
     !insertmacro RemoveStartMenu
     !insertmacro RemoveDesktopShortCut
     !insertmacro RemoveBrowserExtension
+    !insertmacro RemoveTorrentAssociation
 
     DeleteRegKey SHCTX "${REG_UNINSTALL_KEY}"
     DeleteRegKey SHCTX "${REG_APP_KEY}"

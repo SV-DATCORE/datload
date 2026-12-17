@@ -46,7 +46,10 @@ class DatloadFileHandle(
 
     fun sink(offset: Long): Sink {
         return RuinAwareSink(
-            delegate.sink(fileOffset = offset),
+            when (delegate) {
+                is SharedFileHandle -> delegate.blockSink(offset)
+                else -> delegate.sink(fileOffset = offset)
+            },
             ::markRuined
         )
     }

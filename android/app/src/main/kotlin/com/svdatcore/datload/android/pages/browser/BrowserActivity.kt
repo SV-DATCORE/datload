@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import com.svdatcore.datload.android.util.AndroidIntentUtils
 import com.svdatcore.datload.android.util.activity.DatloadActivity
+import com.svdatcore.datload.shared.torrent.ui.TorrentDownloaderInUi
 import com.svdatcore.datload.shared.util.mvi.HandleEffects
 import com.arkivanov.decompose.defaultComponentContext
 import com.svdatcore.core.util.HttpUrlUtils
@@ -19,12 +20,14 @@ import com.svdatcore.datload.android.storage.BrowserBookmarksStorage
 class BrowserActivity : DatloadActivity() {
     private val browserBookmarksStorage: BrowserBookmarksStorage by inject()
     private val json: Json by inject()
+    private val torrents: TorrentDownloaderInUi by inject()
     val component by lazy {
         BrowserComponent(
             componentContext = defaultComponentContext(),
             context = applicationContext,
             json = json,
             browserBookmarksStorage = browserBookmarksStorage,
+            torrents = torrents,
         )
     }
 

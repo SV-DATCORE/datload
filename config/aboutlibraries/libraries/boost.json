@@ -1,0 +1,15 @@
+{
+  "uniqueId": "org.boost:boost",
+  "artifactVersion": "",
+  "name": "Boost",
+  "description": "C++ libraries, inside jlibtorrent",
+  "website": "https://www.boost.org",
+  "developers": [
+    {
+      "name": "The Boost authors"
+    }
+  ],
+  "licenses": [
+    "BSL-1.0"
+  ]
+}

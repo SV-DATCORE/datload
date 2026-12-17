@@ -88,6 +88,10 @@ import com.svdatcore.datload.shared.util.category.*
 import com.svdatcore.datload.shared.util.di.BaseOKHttpClientQualifier
 import com.svdatcore.datload.shared.util.dns.AppDns
 import com.svdatcore.datload.shared.util.dns.DnsOptionProvider
+import com.svdatcore.datload.shared.torrent.di.torrentModule
+import com.svdatcore.datload.shared.torrent.download.TorrentDownloader
+import com.svdatcore.datload.shared.torrent.ui.TorrentDownloadErrorMapper
+import com.svdatcore.datload.shared.torrent.ui.TorrentDownloaderInUi
 import com.svdatcore.datload.shared.util.downloaderror.DownloadErrorMapperRegistryFactory
 import com.svdatcore.datload.shared.util.downloaderror.faileddownloads.FailedDownloadErrorStorageInMemory
 import com.svdatcore.datload.shared.util.downloaderror.faileddownloads.FailedDownloads
@@ -233,6 +237,8 @@ val downloaderModule = module {
     }
     single {
         DownloaderInUiRegistry().apply {
+            // the first one that supports a link is chosen, and the HTTP downloader takes them all
+            add(get<TorrentDownloaderInUi>())
             add(get<HttpDownloaderInUi>())
             add(get<HLSDownloaderInUi>())
         }
@@ -241,6 +247,7 @@ val downloaderModule = module {
         DownloaderRegistry().apply {
             add(get<HttpDownloader>())
             add(get<HLSDownloader>())
+            add(get<TorrentDownloader>())
         }
     }
     single {
@@ -454,6 +461,7 @@ val startUpModule = module {
 
 fun getAppModule(context: DatloadApp) = module {
     includes(downloaderModule)
+    includes(torrentModule)
     includes(downloadSystemModule)
     includes(coroutineModule)
     includes(jsonModule)
@@ -653,7 +661,9 @@ fun getAppModule(context: DatloadApp) = module {
         PerHostSettingsManager(get())
     }
     single {
-        DownloadErrorMapperRegistryFactory().createRegistry()
+        DownloadErrorMapperRegistryFactory().createRegistry(
+            platformMappers = listOf(TorrentDownloadErrorMapper)
+        )
     }
     single<IFailedDownloadErrorStorage> {
         FailedDownloadErrorStorageInMemory()

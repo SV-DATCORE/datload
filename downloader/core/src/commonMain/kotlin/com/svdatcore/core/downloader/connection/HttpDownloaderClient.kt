@@ -57,22 +57,33 @@ abstract class HttpDownloaderClient {
     }
 
     suspend fun test(credentials: IHttpDownloadCredentials): HttpResponseInfo {
-        try {
-            val rangeStart = 0L
-            val rangeEnd = 255L
-            val rangeLength = rangeEnd - rangeStart + 1 // 256
-            val response = head(credentials, rangeStart, rangeEnd)
+        val rangeTest = testRange(credentials)
+        rangeTest.response?.let { return it }
+        // server may return un-standard response we use headless (without resuming support)
+        val wholeFile = head(credentials, null, null)
+        if (rangeTest.mayWorkLater && wholeFile.isSuccessFul) {
+            // without a second chance, a short failure would leave the whole download with a single connection
+            testRange(credentials).response?.let { return it }
+        }
+        return wholeFile
+    }
 
-            if (response.isSuccessFul && response.totalLength != rangeLength) {
-                return response
-            }
+    /** @param response null when the server did not give a piece of the file correctly */
+    private class RangeTest(val response: HttpResponseInfo?, val mayWorkLater: Boolean)
+
+    private suspend fun testRange(credentials: IHttpDownloadCredentials): RangeTest {
+        val response = try {
+            head(credentials, 0, TESTED_LENGTH - 1)
         } catch (e: Exception) {
             e.throwIf { ExceptionUtils.isNormalCancellation(e) }
             // some servers may reset the connection (ECONNRESET) if we ask for bytes=0-255
-            // so we don't provide resume support for them
+            return RangeTest(response = null, mayWorkLater = true)
         }
-        // server may return un-standard response we use headless (without resuming support)
-        return head(credentials, null, null)
+        val isCorrect = response.isSuccessFul && response.totalLength != TESTED_LENGTH
+        return RangeTest(
+            response = response.takeIf { isCorrect },
+            mayWorkLater = response.statusCode == TOO_MANY_REQUESTS || response.statusCode >= SERVER_ERROR,
+        )
     }
 
     private suspend fun <T> usingNetwork(block: suspend () -> T): T {
@@ -82,6 +93,10 @@ abstract class HttpDownloaderClient {
     }
 
     companion object {
+        private const val TESTED_LENGTH = 256L
+        private const val TOO_MANY_REQUESTS = 429
+        private const val SERVER_ERROR = 500
+
         fun createRangeHeader(start: Long, end: Long?) = "Range" to "bytes=$start-${end ?: ""}"
         fun getDefaultUserAgent(): String = UserAgent.getDefault()
     }

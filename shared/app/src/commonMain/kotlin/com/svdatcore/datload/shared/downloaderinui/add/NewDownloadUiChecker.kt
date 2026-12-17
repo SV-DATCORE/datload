@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -95,7 +96,8 @@ abstract class NewDownloadUiChecker<
 
     init {
         merge(
-            scheduleRefreshResponseInfo.debounce(500.milliseconds),
+            // many links added together are checked at once, the server must not be asked again half a second later
+            scheduleRefreshResponseInfo.debounce(500.milliseconds).filter { linkChecker.needsCheck() },
             refreshResponseInfoImmediately
         ).onEachLatest {
             linkChecker.check()

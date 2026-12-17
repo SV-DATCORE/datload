@@ -9,6 +9,7 @@ import com.svdatcore.core.downloader.downloaditem.DownloadJob
 import com.svdatcore.core.downloader.downloaditem.DownloadJobExtraConfig
 import com.svdatcore.core.downloader.downloaditem.DownloadJobStatus
 import com.svdatcore.core.downloader.downloaditem.DownloadStatus
+import com.svdatcore.core.downloader.downloaditem.RetryDelays
 import com.svdatcore.core.downloader.downloaditem.IDownloadItem
 import com.svdatcore.core.downloader.exception.DownloadValidationException
 import com.svdatcore.core.downloader.exception.PrepareDestinationFailedException
@@ -26,7 +27,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.time.Duration.Companion.milliseconds
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.Duration
+import kotlin.time.measureTimedValue
 
 
 /**
@@ -42,7 +45,9 @@ class HttpDownloadJob(
 ) {
     val listDb by downloadManager::dlListDb
     val partListDb by downloadManager::partListDb
-    private val parts: MutableList<RangedPart> = mutableListOf()
+    // replaced, never modified: it is read while parts are split
+    @Volatile
+    private var parts: List<RangedPart> = emptyList()
     private lateinit var destination: SimpleDownloadDestination
     override fun getDestination(): DownloadDestination {
         return destination
@@ -76,13 +81,12 @@ class HttpDownloadJob(
     }
 
     private fun setParts(list: List<RangedPart>) {
-        this.parts.clear()
         list.forEach {
             if (it.isCompleted) {
                 it.statusFlow.update { PartDownloadStatus.Completed }
             }
         }
-        this.parts.addAll(list)
+        this.parts = list.toList()
     }
 
     val itemSaveLock = Mutex()
@@ -92,6 +96,8 @@ class HttpDownloadJob(
             partListDb.getParts(id)
         } as? RangedParts
         setParts(rangedParts?.list.orEmpty())
+        // if nothing more can be saved, this is the state to go back to
+        lastSavedParts = parts.map { it.copy() }
     }
 
 
@@ -134,7 +140,8 @@ class HttpDownloadJob(
         _isDownloadActive.update { true }
         resumeWithNewScope(
             newActiveScope = createAndInitializeDownloadScope(),
-            isInFirstResume = true
+            isInFirstResume = true,
+            isFirstAttempt = true,
         )
     }
 
@@ -143,12 +150,18 @@ class HttpDownloadJob(
             .also {
                 activeDownloadScope = it
             }
+        isFailureHandled.set(false)
         return newActiveScope
     }
 
+    /**
+     * @param isInFirstResume stays true for the next tries, until the link has worked once
+     * @param isFirstAttempt false for the next tries: the window of the download must not open again for each of them
+     */
     private suspend fun resumeWithNewScope(
         newActiveScope: CoroutineScope,
         isInFirstResume: Boolean,
+        isFirstAttempt: Boolean = false,
     ) {
 
 //        println(parts.filter { !it.isCompleted })
@@ -161,7 +174,7 @@ class HttpDownloadJob(
                 onDownloadFinished()
                 return@launch
             }
-            onDownloadResuming(isInFirstResume)
+            onDownloadResuming(isFirstAttempt)
             try {
                 fetchDownloadInfoAndValidate()
                 createPartsIfNotCreated()
@@ -171,6 +184,7 @@ class HttpDownloadJob(
                 createPartDownloaderList()
 //                println("part downloaders created")
                 beginDownloadParts()
+                newActiveScope.launch { partScheduler.watch() }
                 startAutoSaver()
                 downloadItem.status = DownloadStatus.Downloading
                 if (downloadItem.startTime == null) {
@@ -346,90 +360,58 @@ class HttpDownloadJob(
         saveState()
     }
 
+    // protects the limits of the parts, and the list of them
     private val partSplitLock = Any()
-    private val partLoopLock = Mutex()
 
-    //    private val c = AtomicInteger(0)
+    private val partScheduler = PartScheduler(
+        getPartDownloaders = ::getPartDownloaderList,
+        getConnectionCount = ::getRequestedPartitionCount,
+        getNextPart = { getIdlePart() ?: splitSlowestPart() },
+        canReconnect = { supportsConcurrent == true },
+        onTooManyConnections = ::stopLastParts,
+    )
+
     private fun beginDownloadParts() {
-        if (partLoopLock.isLocked) {
-            return
-        }
         activeDownloadScope?.launch {
-            if (!partLoopLock.tryLock()) {
-                return@launch
-            }
-//            c.incrementAndGet()
-            try {
-                val activeCount = getPartDownloaderList()
-                    .count { it.active }
-                val howMuchCreate = getRequestedPartitionCount() - activeCount
-                if (howMuchCreate > 0) {
-                    val mutableInactivePartDownloaderList = getPartDownloaderList()
-                        .filter { !it.active && !it.part.isCompleted }
-                        .sortedBy { it.part.from }
-                        .toMutableList()
-//                    println(mutableInactivePartDownloaderList)
-
-                    fun getPartDownloader(): HttpPartDownloader? {
-                        val inactivePart =
-                            runCatching { mutableInactivePartDownloaderList.removeAt(0) }.getOrNull()
-                        if (inactivePart != null) return inactivePart
-                        if (supportsConcurrent == true && downloadManager.settings.dynamicPartCreationMode) {
-                            synchronized(partSplitLock) {
-                                val candidates = getPartDownloaderList()
-                                    .toList()
-                                    .filter { it.canBeSplit() }
-                                    .sortedByDescending {
-                                        it.part.remainingLength
-                                    }
-                                for (i in candidates) {
-                                    val newPart = i.splitPart()
-                                    if (newPart != null) {
-//                                        println("a part split")
-                                        parts.add(newPart)
-                                        parts.sortBy { it.from }
-                                        return getOrCreatePartDownloader(newPart)
-                                    }
-                                }
-                            }
-                        }
-                        return null
-                    }
-                    for (i in 1..howMuchCreate) {
-                        val partDownloader = getPartDownloader()
-                        if (partDownloader == null) {
-//                            println("part downloader is null")
-                            break
-                        }
-                        if (partDownloader.part.isCompleted) {
-//                            println("it seems part is downloaded!")
-                            continue
-                        }
-//                        println("got new part downloader ${partDownloader.part}")
-                        partDownloader.start()
-                    }
-                }
-                if (howMuchCreate < 0) {
-                    partDownloaderList.values
-                        .toList()
-                        .filter { it.active }
-                        .sortedByDescending { it.part.from }
-                        .take(-howMuchCreate)
-                        .onEach {
-                            it.stop()
-                        }.onEach {
-                            it.join()
-                            it.awaitIdle()
-                        }
-                }
-            } catch (e: Exception) {
-                throw e
-            } finally {
-//                println("C:" + c)
-                partLoopLock.unlock()
-//                c.decrementAndGet()
-            }
+            partScheduler.fillConnections()
         }
+    }
+
+    private fun getIdlePart(): HttpPartDownloader? {
+        return getPartDownloaderList()
+            .filter { !it.active && !it.part.isCompleted }
+            .minByOrNull { it.part.from }
+    }
+
+    private fun splitSlowestPart(): HttpPartDownloader? {
+        if (supportsConcurrent != true || !downloadManager.settings.dynamicPartCreationMode) {
+            return null
+        }
+        val partDownloaders = getPartDownloaderList()
+        val plans = SplitPlanner.plan(
+            candidates = partDownloaders.filter { it.isWorking }.map { it.toSplitCandidate() },
+            expectedSpeed = partDownloaders.mapNotNull { it.meter.bytesPerSecond() }
+                .takeIf { it.isNotEmpty() }?.average()?.toLong(),
+            minPartSize = downloadManager.settings.minPartSize,
+            answerTime = partDownloaders.mapNotNull { it.meter.answerTime }.minOrNull() ?: Duration.ZERO,
+        )
+        synchronized(partSplitLock) {
+            val newPart = plans.firstNotNullOfOrNull { it.owner.splitPart(it) } ?: return null
+            parts = (parts + newPart).sortedBy { it.from }
+            return getOrCreatePartDownloader(newPart)
+        }
+    }
+
+    private suspend fun stopLastParts(working: List<HttpPartDownloader>, count: Int) {
+        working
+            .sortedByDescending { it.part.from }
+            .take(count)
+            .onEach {
+                it.stop()
+            }.onEach {
+                it.join()
+                it.awaitIdle()
+            }
     }
 
     private fun onPartHaveToManyError(throwable: Throwable) {
@@ -448,7 +430,7 @@ class HttpDownloadJob(
             .all {
                 it.injured()
             }
-        if (allHaveError && !paused) {
+        if (allHaveError && !paused && !partScheduler.hasReceivedRecently()) {
 //            println("all have error!")
             downloadFailedRetryOrPause(
                 e = throwable,
@@ -464,25 +446,34 @@ class HttpDownloadJob(
     }
 
     var failedDownloadTries = 0
-    val delayForEachRetry = 3_000L
     private var downloadedSizeBeforeRetry = 0L
 
     private var retryJob: Job? = null
 
     private val retryLock = Mutex()
 
+    // the connections fail together when the network is cut: it is only one failure
+    private val isFailureHandled = AtomicBoolean(false)
+
+    override fun isRefusedByBusyServer(): Boolean = partScheduler.isRefusedByBusyServer()
+
     // I have to improve this function to not allow accessing it concurrently
     private fun downloadFailedRetryOrPause(
         e: Throwable,
         isInFirstResume: Boolean,
     ) {
+        if (!isFailureHandled.compareAndSet(false, true)) return
         //moving to the main scope and request to cancel activeDownload scope!
         scope.launch {
-            if (isInFirstResume && failedDownloadTries == 0 && shouldRetryIfInitialFailed()) {
-                if (ExceptionUtils.isNetworkError(e) || ExceptionUtils.isResponseError(e)) {
-                    pause(e)
-                    return@launch
-                }
+            if (mustWaitForOtherDownloads(e)) {
+                failedDownloadTries = 0
+                onDownloadWaiting()
+                retry(isInFirstResume)
+                return@launch
+            }
+            if (isInFirstResume && failedDownloadTries == 0 && shouldStopAtFirstError(e)) {
+                pause(e)
+                return@launch
             }
             // can't proceed
             if (e is DownloadValidationException && e.isCritical()) {
@@ -515,8 +506,9 @@ class HttpDownloadJob(
                     saveState()
                     cancelDownloadScope()
                     stopAllParts()
-                    _status.update { DownloadJobStatus.Retrying(delayForEachRetry) }
-                    delay(delayForEachRetry.milliseconds)
+                    val wait = RetryDelays.after(failedDownloadTries)
+                    _status.update { DownloadJobStatus.Retrying(wait.inWholeMilliseconds) }
+                    delay(wait)
                     createAndInitializeDownloadScope()
                 }
                 retryJob = job
@@ -528,9 +520,8 @@ class HttpDownloadJob(
         }
     }
 
-    fun shouldRetryIfInitialFailed(): Boolean {
-        return true
-    }
+    override fun hasLinkWorkedBefore(): Boolean =
+        super.hasLinkWorkedBefore() || downloadItem.contentLength != IDownloadItem.LENGTH_UNKNOWN
 
 
     private fun onPartStatusChanged(
@@ -544,12 +535,14 @@ class HttpDownloadJob(
 
             PartDownloadStatus.Completed -> {
                 destination.onPartCancelled(partDownloader.part)
-                if (getParts().all { it.isCompleted }) {
+                usualSilence.onLongestWait(partDownloader.meter.longestWait)
+                partScheduler.onPartFinished()
+                // a part which is being split is shorter before its other half is in the list
+                val isDownloaded = synchronized(partSplitLock) { parts.all { it.isCompleted } }
+                if (isDownloaded) {
                     onDownloadFinished()
                 } else {
-                    scope.launch {
-                        beginDownloadParts()
-                    }
+                    beginDownloadParts()
                 }
             }
 
@@ -563,7 +556,8 @@ class HttpDownloadJob(
     private fun createPartDownloaderList() {
         synchronized(partDownloaderList) {
             parts.forEach {
-                getOrCreatePartDownloader(it)
+                // the silences of the previous tries say nothing about this one
+                getOrCreatePartDownloader(it).silenceLimit = usualSilence.limit
             }
         }
     }
@@ -577,6 +571,7 @@ class HttpDownloadJob(
     }
 
     private val jobThrottler = SpeedLimiter()
+    private val usualSilence = UsualSilence()
 
     private val partDownloaderList = ConcurrentHashMap<Long, HttpPartDownloader>()
     private val listenerJobs: MutableMap<Long, Job> = ConcurrentHashMap<Long, Job>()
@@ -602,8 +597,8 @@ class HttpDownloadJob(
                     ),
                     strictMode = strictDownload,
                     partSplitLock = partSplitLock,
-                    minPartProvider = { downloadManager.settings.minPartSize }
                 ).also { partDownloader: HttpPartDownloader ->
+                    partDownloader.silenceLimit = usualSilence.limit
                     partDownloader.onTooManyErrors = {
                         onPartHaveToManyError(it)
                     }
@@ -631,7 +626,9 @@ class HttpDownloadJob(
 //        println("fetch download ")
 
 //        thisLogger().info("fetchDownloadInfoAndValidate")
-        val response = client.test(downloadItem).expectSuccess()
+        val (response, answerTime) = measureTimedValue { client.test(downloadItem) }
+        usualSilence.onLongestWait(answerTime)
+        response.expectSuccess()
 
         supportsConcurrent?.let { previouslyConcurrentWasSupported ->
             if (previouslyConcurrentWasSupported && !response.resumeSupport) {
@@ -747,7 +744,8 @@ class HttpDownloadJob(
 
     private suspend fun saveParts() {
         partLock.withLock {
-            val copy = getParts().map { it.copy() }
+            // without the lock, the second half of a part could be missing
+            val copy = synchronized(partSplitLock) { parts.map { it.copy() } }
             if (lastSavedParts != copy) {
                 destination.flush()
                 partListDb.setParts(id, RangedParts(copy))
@@ -767,8 +765,7 @@ class HttpDownloadJob(
     }
 
     fun getParts(): List<RangedPart> {
-        //Make a copy because of CMException
-        return parts.toList()
+        return parts
     }
 
     override fun reloadSettings() {

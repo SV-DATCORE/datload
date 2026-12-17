@@ -12,6 +12,7 @@ import com.svdatcore.datload.android.ui.widget.WebContent
 import com.svdatcore.datload.android.ui.widget.WebViewState
 import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.pages.adddownload.AddDownloadConfig
+import com.svdatcore.datload.shared.torrent.ui.TorrentDownloaderInUi
 import com.svdatcore.datload.shared.util.BaseComponent
 import com.svdatcore.datload.shared.util.ClipboardUtil
 import com.svdatcore.datload.shared.util.mvi.ContainsEffects
@@ -37,11 +38,14 @@ class BrowserComponent(
     private val context: Context,
     private val json: Json,
     private val browserBookmarksStorage: BrowserBookmarksStorage,
+    torrents: TorrentDownloaderInUi,
 ) : BaseComponent(
     componentContext,
 ), ContainsEffects<BrowserComponent.Effects> by supportEffects() {
     val downloadInterceptor = DownloadInterceptor(
-        scope, {
+        scope = scope,
+        recognize = torrents::recognizeTorrent,
+        onNewDownload = {
             val intent = when (it.size) {
                 0 -> null
                 1 -> AddSingleDownloadActivity.createIntent(

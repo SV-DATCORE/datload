@@ -31,11 +31,10 @@ data class HttpResponseInfo(
 
     //total length of whole file even if it is partial content
     val totalLength by lazy {
-        val responseLength = contentLength ?: return@lazy null
-        // partial length only valid when we have content-length header
+        // a partial answer says the size of the file itself, its own length may be missing
         if (isPartial) {
-            contentRange?.fullSize ?: responseLength
-        } else responseLength
+            contentRange?.fullSize ?: contentLength
+        } else contentLength
     }
     override val requiresAuth by lazy {
         statusCode == 401
@@ -50,8 +49,8 @@ data class HttpResponseInfo(
     }
 
     override val resumeSupport by lazy {
-        // maybe server does not give us content-length or content-range, so we ignore resume support
-        isPartial && contentLength != null && contentRange?.fullSize != null
+        // maybe server does not give us content-range, so we ignore resume support
+        isPartial && contentRange?.range != null && contentRange?.fullSize != null
     }
 
     override val isWebPage: Boolean by lazy {

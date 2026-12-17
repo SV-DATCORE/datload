@@ -1,10 +1,20 @@
 package com.svdatcore.datload.shared.util.extractors.linkextractor
 
-import com.svdatcore.datload.shared.util.extractors.Extractor
 import com.svdatcore.core.util.HttpUrlUtils
+import com.svdatcore.core.util.torrent.TorrentLink
+import com.svdatcore.datload.shared.util.extractors.Extractor
 
 object StringUrlExtractor : Extractor<String, List<String>> {
-    private val urlRegex by lazy { Regex("""\b(https?|ftp|file)://[-a-zA-Z0-9+&@#/%?=~_|!:,.;]*[-a-zA-Z0-9+&@#/%=~_|]""") }
+    /**
+     * magnet links come first: the addresses they contain are not downloads
+     */
+    private val linkRegex by lazy {
+        Regex(
+            """\bmagnet:\?[^\s"'<>()]+|\b(https?|ftp|file)://[-a-zA-Z0-9+&@#/%?=~_|!:,.;]*[-a-zA-Z0-9+&@#/%=~_|]""",
+            RegexOption.IGNORE_CASE,
+        )
+    }
+
     override fun extract(input: String): List<String> {
         // maybe each line is a link
         val linksInEachLines = byEachLine(input)
@@ -18,15 +28,24 @@ object StringUrlExtractor : Extractor<String, List<String>> {
     private fun byEachLine(input: String): List<String> {
         return input
             .lineSequence()
-            .map { it.trim() }
-            .filter { HttpUrlUtils.isValidUrl(it) }
+            // Windows puts quotes around the path of a copied file
+            .map { it.trim().removeSurrounding("\"") }
+            .filter(::isDownloadLink)
             .toList()
     }
 
     private fun byRegex(input: String): List<String> {
-        return urlRegex.findAll(input)
+        return linkRegex.findAll(input)
             .map { it.value }
-            .filter { HttpUrlUtils.isValidUrl(it) }
+            .filter(::isDownloadLink)
             .toList()
+    }
+
+    private fun isDownloadLink(link: String): Boolean {
+        return HttpUrlUtils.isValidUrl(link) || when (val torrent = TorrentLink.parse(link)) {
+            is TorrentLink.Magnet -> true
+            is TorrentLink.LocalFile -> !torrent.isOnNetwork
+            is TorrentLink.Web, null -> false
+        }
     }
 }

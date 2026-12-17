@@ -25,6 +25,9 @@ import com.svdatcore.datload.desktop.youtube.tools.ToolboxState
 import com.svdatcore.datload.desktop.youtube.ui.YouTubeNewDownloadInputs
 import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.pages.adddownload.AddDownloadComponent
+import com.svdatcore.datload.shared.torrent.ui.TORRENT_FILES_HEIGHT
+import com.svdatcore.datload.shared.torrent.ui.TorrentFileSelection
+import com.svdatcore.datload.shared.torrent.ui.TorrentNewDownloadInputs
 import com.svdatcore.datload.shared.util.ui.icon.MyIcons
 import com.svdatcore.datload.shared.util.ui.theme.LocalUiScale
 import com.svdatcore.core.util.compose.resources.myStringResource
@@ -128,16 +131,31 @@ private fun AddDownloadWindow(
  */
 @Composable
 private fun BaseAddSingleDownloadComponent.windowHeight(): Int {
-    val inputs = downloadInputsComponent as? YouTubeNewDownloadInputs ?: return SINGLE_WINDOW_HEIGHT
+    return SINGLE_WINDOW_HEIGHT + when (val inputs = downloadInputsComponent) {
+        is YouTubeNewDownloadInputs -> youTubeHeight(inputs)
+        is TorrentNewDownloadInputs -> torrentFilesHeight(inputs.files)
+        else -> 0
+    }
+}
+
+@Composable
+private fun youTubeHeight(inputs: YouTubeNewDownloadInputs): Int {
     val components by inputs.components.state.collectAsState()
     val panelHeight = when (components) {
         is ToolboxState.Missing, is ToolboxState.Installing -> YOUTUBE_PANEL_HEIGHT
         is ToolboxState.Ready, ToolboxState.Unknown -> 0
     }
-    return SINGLE_WINDOW_HEIGHT + YOUTUBE_FORMAT_HEIGHT + panelHeight
+    return YOUTUBE_FORMAT_HEIGHT + panelHeight
+}
+
+@Composable
+internal fun torrentFilesHeight(selection: TorrentFileSelection): Int {
+    val files by selection.files.collectAsState()
+    return if (files.isEmpty()) 0 else TORRENT_FILES_HEIGHT.value.toInt() + TORRENT_FILES_MARGIN
 }
 
 private const val SINGLE_WINDOW_HEIGHT = 265
+private const val TORRENT_FILES_MARGIN = 8
 private const val YOUTUBE_FORMAT_HEIGHT = 44
 private const val YOUTUBE_PANEL_HEIGHT = 80
 

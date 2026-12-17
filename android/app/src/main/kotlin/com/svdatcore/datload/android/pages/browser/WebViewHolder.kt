@@ -8,6 +8,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
+import com.svdatcore.core.util.torrent.TorrentLink
+import com.svdatcore.datload.android.pages.add.AddDownloadActivity
 import com.svdatcore.datload.android.ui.widget.AccompanistWebChromeClient
 import com.svdatcore.datload.android.ui.widget.AccompanistWebViewClient
 import com.svdatcore.datload.android.ui.widget.WebContent
@@ -194,6 +196,12 @@ class DatloadWebViewClient(
             } catch (e: Exception) {
                 e.printStackTrace()
             }
+            return true
+        }
+
+        // The other torrent apps are not asked: the user is already in an app that downloads them
+        if (TorrentLink.parse(url) is TorrentLink.Magnet) {
+            view.context.startActivity(AddDownloadActivity.createIntent(view.context, request.url))
             return true
         }
 

@@ -312,6 +312,7 @@ class DownloadMonitor(
                     is DownloadManagerEvents.OnJobRemoved -> true
                     is DownloadManagerEvents.OnJobStarted -> false
                     is DownloadManagerEvents.OnJobStarting -> false
+                    is DownloadManagerEvents.OnJobWaiting -> false
                 }
             }
         if (event is DownloadManagerEvents.OnJobCanceled) {

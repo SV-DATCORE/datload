@@ -4,9 +4,8 @@ import com.svdatcore.core.downloader.anntation.HeavyCall
 import com.svdatcore.core.downloader.part.DownloadPart
 import com.svdatcore.core.downloader.utils.EmptyFileCreator
 import com.svdatcore.core.util.tryAtomicMove
-import okio.FileSystem
-import okio.Path.Companion.toOkioPath
 import java.io.File
+import java.io.IOException
 
 class SimpleDownloadDestination(
     file: File,
@@ -42,8 +41,7 @@ class SimpleDownloadDestination(
         // let's open a file for writing to it!
         // it will be removed when all parts are cancelled so this method
         // maybe called multiple times
-        val handle = FileSystem.SYSTEM.openReadWrite(fileToWrite.toOkioPath())
-            .let(::DatloadFileHandle)
+        val handle = DatloadFileHandle(SharedFileHandle(fileToWrite))
         _fileHandle = handle
         return handle
     }
@@ -76,7 +74,7 @@ class SimpleDownloadDestination(
                 completeFile.delete()
             }
             try {
-                incompleteFile.tryAtomicMove(completeFile)
+                renameIncompleteFile()
             } catch (e: Exception) {
                 // prevent remove the part file if it can't be moved by us!
                 throw IllegalStateException(
@@ -89,6 +87,18 @@ class SimpleDownloadDestination(
         super.onAllPartsCompleted(onProgressUpdate)
     }
 
+    /** Windows does not rename an open file: the last connection or an antivirus may still hold it for an instant. */
+    private fun renameIncompleteFile() {
+        repeat(RENAME_MAX_TRIES - 1) {
+            try {
+                return incompleteFile.tryAtomicMove(outputFile)
+            } catch (_: IOException) {
+                Thread.sleep(RENAME_RETRY_DELAY)
+            }
+        }
+        incompleteFile.tryAtomicMove(outputFile)
+    }
+
     var outputSize: Long = -1
     override fun getWriterFor(
         part: DownloadPart,
@@ -96,23 +106,27 @@ class SimpleDownloadDestination(
         if (!canGetFileWriter()) {
             throw IllegalStateException("First check then ask for...")
         }
-        val outFile = fileToWrite
-        val returned = returnIfAlreadyHaveWriter(part.getID())
-        returned?.let { return it }
-        val writer = DestWriter(
-            part.getID(),
-            outFile,
-            part.current,
-            fileHandle,
-        )
+        // the file is closed when its last writer leaves, it must not happen between these lines
         synchronized(this) {
-            fileParts.add(writer)
+            returnIfAlreadyHaveWriter(part.getID())?.let { return it }
+            return DestWriter(
+                part.getID(),
+                fileToWrite,
+                part.current,
+                fileHandle,
+            ).also(fileParts::add)
         }
-        return writer
     }
 
     override fun flush() {
-        _fileHandle?.flushOrThrowIfRuined()
+        val handle = synchronized(this) { _fileHandle }
+        if (handle != null) {
+            handle.flushOrThrowIfRuined()
+        } else {
+            // the last connection has just closed the file, which is not a proof that it is on the disk
+            val file = if (fileToWrite.exists()) fileToWrite else outputFile
+            file.syncToDisk()
+        }
     }
 
     fun prepareDestinationFolder() {
@@ -175,5 +189,10 @@ class SimpleDownloadDestination(
         if (incompleteFile.exists()) {
             incompleteFile.delete()
         }
+    }
+
+    private companion object {
+        const val RENAME_MAX_TRIES = 20
+        const val RENAME_RETRY_DELAY = 100L
     }
 }

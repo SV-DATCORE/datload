@@ -7,6 +7,7 @@ import com.svdatcore.datload.desktop.cli.Cli
 import com.svdatcore.datload.desktop.utils.EntryType
 import com.svdatcore.datload.desktop.utils.EntrypointInitializer
 import com.svdatcore.datload.shared.util.extractors.linkextractor.AppDeepLink
+import com.svdatcore.datload.shared.util.extractors.linkextractor.OpenedTorrent
 import com.github.ajalt.clikt.command.main
 import kotlinx.coroutines.runBlocking
 
@@ -17,7 +18,7 @@ import kotlinx.coroutines.runBlocking
 class DefaultAppLauncher {
     fun getDeeplink(args: Array<String>): String? {
         if (args.size == 1) {
-            return args[0].takeIf(AppDeepLink::isAppDeepLink)
+            return args[0].takeIf(AppDeepLink::isAppDeepLink) ?: OpenedTorrent.linkOf(args[0])
         }
         return null
     }

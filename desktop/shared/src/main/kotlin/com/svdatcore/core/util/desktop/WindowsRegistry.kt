@@ -58,6 +58,8 @@ object WindowsRegistry {
         val (root, subKey) = splitPath(path)
 
         if (Advapi32Util.registryKeyExists(root, subKey)) {
+            // Windows refuses to delete a key that contains others
+            Advapi32Util.registryGetKeys(root, subKey).forEach { removePathInRegistry("$path\\$it") }
             Advapi32Util.registryDeleteKey(root, subKey)
         }
     }

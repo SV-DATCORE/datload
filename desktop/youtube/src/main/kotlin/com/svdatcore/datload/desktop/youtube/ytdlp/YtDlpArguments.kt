@@ -74,7 +74,16 @@ object YtDlpArguments {
             "--merge-output-format", mergeContainer(container),
             change, container.extension,
             "--embed-metadata",
-        )
+        ) + mergeSpeedup(container)
+    }
+
+    /**
+     * yt-dlp puts the index of an MP4 at its beginning after each step, which writes the whole video again each time.
+     * The title is added after the merge: doing it once, at that moment, is enough.
+     */
+    private fun mergeSpeedup(container: VideoContainer): List<String> = when (mergeContainer(container)) {
+        "mp4" -> listOf("--postprocessor-args", "Merger+ffmpeg_o:-movflags 0")
+        else -> emptyList()
     }
 
     private fun videoSelector(container: VideoContainer): String = when (container) {

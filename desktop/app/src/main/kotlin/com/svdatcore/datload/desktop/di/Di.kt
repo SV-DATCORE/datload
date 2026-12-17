@@ -34,6 +34,10 @@ import com.svdatcore.datload.desktop.utils.proxy.AutoConfigurableProxyProviderFo
 import com.svdatcore.datload.desktop.youtube.download.YouTubeDownloader
 import com.svdatcore.datload.desktop.youtube.ui.YouTubeDownloadErrorMapper
 import com.svdatcore.datload.desktop.youtube.ui.YouTubeDownloaderInUi
+import com.svdatcore.datload.shared.torrent.di.torrentModule
+import com.svdatcore.datload.shared.torrent.download.TorrentDownloader
+import com.svdatcore.datload.shared.torrent.ui.TorrentDownloadErrorMapper
+import com.svdatcore.datload.shared.torrent.ui.TorrentDownloaderInUi
 import com.svdatcore.datload.desktop.utils.proxy.DesktopSystemProxySelectorProvider
 import com.svdatcore.datload.desktop.utils.proxy.ProxyCachingConfig
 import com.svdatcore.datload.desktop.utils.renderapi.CustomRenderApi
@@ -251,6 +255,7 @@ val downloaderModule = module {
         DownloaderInUiRegistry().apply {
             // the first one that supports a link is chosen, and the HTTP downloader takes them all
             add(get<YouTubeDownloaderInUi>())
+            add(get<TorrentDownloaderInUi>())
             add(get<HttpDownloaderInUi>())
             add(get<HLSDownloaderInUi>())
         }
@@ -260,6 +265,7 @@ val downloaderModule = module {
             add(get<HttpDownloader>())
             add(get<HLSDownloader>())
             add(get<YouTubeDownloader>())
+            add(get<TorrentDownloader>())
         }
     }
     single {
@@ -514,6 +520,7 @@ val browserExtensionModule = module {
 val appModule = module {
     includes(downloaderModule)
     includes(youTubeModule)
+    includes(torrentModule)
     includes(downloadSystemModule)
     includes(coroutineModule)
     includes(jsonModule)
@@ -725,7 +732,7 @@ val appModule = module {
     }
     single {
         DownloadErrorMapperRegistryFactory().createRegistry(
-            platformMappers = listOf(YouTubeDownloadErrorMapper)
+            platformMappers = listOf(YouTubeDownloadErrorMapper, TorrentDownloadErrorMapper)
         )
     }
     single<IFailedDownloadErrorStorage> {

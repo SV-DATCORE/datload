@@ -12,6 +12,8 @@ class DownloadKindTest : FunSpec({
         withData(
             KindCase("clip.mp4", "https://www.youtube.com/watch?v=abc", DownloadKind.YouTube),
             KindCase("clip.mp4", "https://YOUTU.BE/abc", DownloadKind.YouTube),
+            KindCase("film.mkv", "magnet:?xt=urn:btih:${"a".repeat(40)}&tr=https://youtu.be", DownloadKind.Torrent),
+            KindCase("film.mkv", "https://site.example/film.torrent", DownloadKind.Torrent),
             KindCase("film.mkv", "https://site.example/film.mkv", DownloadKind.Video),
             KindCase("FILM.MP4", "https://site.example/film", DownloadKind.Video),
             KindCase("song.flac", "https://site.example/song", DownloadKind.Audio),

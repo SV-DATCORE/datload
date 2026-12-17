@@ -1,10 +1,13 @@
 package myPlugins
 
+import buildlogic.torrentEngineReleases
+
 plugins {
     kotlin("multiplatform")
 }
 
 repositories {
+    torrentEngineReleases()
     mavenCentral()
     google()
     maven("https://jitpack.io")

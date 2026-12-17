@@ -1,0 +1,15 @@
+{
+  "uniqueId": "com.frostwire:jlibtorrent",
+  "artifactVersion": "2.1.3.4",
+  "name": "jlibtorrent",
+  "description": "Java version of libtorrent",
+  "website": "https://github.com/frostwire/frostwire-jlibtorrent",
+  "developers": [
+    {
+      "name": "FrostWire, LLC"
+    }
+  ],
+  "licenses": [
+    "MIT-jlibtorrent"
+  ]
+}

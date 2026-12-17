@@ -78,6 +78,17 @@ class YtDlpArgumentsTest : FunSpec({
         download(YouTubeFormat.Video(VideoContainer.MOV)).valueOf("--remux-video") shouldBe "mov"
     }
 
+    test("the index of an MP4 is only moved once, when the title is added") {
+        listOf(VideoContainer.MP4, VideoContainer.MOV).forEach {
+            val arguments = download(YouTubeFormat.Video(it))
+            arguments.valueOf("--postprocessor-args") shouldBe "Merger+ffmpeg_o:-movflags 0"
+            arguments shouldContain "--embed-metadata"
+        }
+        listOf(VideoContainer.MKV, VideoContainer.WEBM).forEach {
+            download(YouTubeFormat.Video(it)) shouldNotContain "--postprocessor-args"
+        }
+    }
+
     test("every audio codec extracts the sound with its yt-dlp name") {
         AudioCodec.entries.forEach { codec ->
             val arguments = download(YouTubeFormat.Audio(codec))

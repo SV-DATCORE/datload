@@ -8,6 +8,7 @@ import com.svdatcore.datload.android.pages.enterurl.AndroidEnterNewURLComponent
 import com.svdatcore.datload.android.pages.home.sections.sort.DownloadSortBy
 import com.svdatcore.datload.android.storage.HomePageStorage
 import com.svdatcore.datload.android.util.pagemanager.IBrowserPageManager
+import com.svdatcore.datload.android.util.shareableFilesOf
 import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.action.createCheckForUpdateAction
 import com.svdatcore.datload.shared.action.createDownloadFromClipboardAction
@@ -173,8 +174,8 @@ class HomeComponent(
     )
 
     private fun shareFiles(finishedDownloads: List<CompletedDownloadItemState>) {
-        finishedDownloads.mapNotNull {
-            File(it.folder, it.name).takeIf { file -> file.exists() }
+        finishedDownloads.flatMap {
+            shareableFilesOf(File(it.folder, it.name))
         }.takeIf { it.isNotEmpty() }?.let {
             sendEffect(Effects.ShareFiles(it))
         }

@@ -103,6 +103,9 @@ psd
 ai
 eps
 
+# torrents
+torrent
+
 # miscellaneous
 dat
 bin

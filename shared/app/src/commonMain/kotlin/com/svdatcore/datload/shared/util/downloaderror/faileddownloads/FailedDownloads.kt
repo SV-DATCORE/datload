@@ -28,6 +28,7 @@ class FailedDownloads(
     private fun onEvent(event: DownloadManagerEvents) {
         when (event) {
             is DownloadManagerEvents.OnJobStarted,
+            is DownloadManagerEvents.OnJobWaiting,
             is DownloadManagerEvents.OnJobAdded -> {
             }
 

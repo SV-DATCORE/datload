@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import com.svdatcore.datload.shared.torrent.ui.TorrentFilesSection
+import com.svdatcore.datload.shared.torrent.ui.TorrentNewDownloadInputs
+import com.svdatcore.datload.shared.torrent.ui.TorrentSearchText
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -195,6 +198,10 @@ fun ResponsiveDialogScope.AddSingleDownloadPage(
                             else -> null
                         }.takeIf { name.isNotEmpty() }
                     )
+                    (component.downloadInputsComponent as? TorrentNewDownloadInputs)?.let { inputs ->
+                        TorrentSearchText(inputs, Modifier.padding(top = 8.dp))
+                        TorrentFilesSection(inputs.files, Modifier.padding(top = 8.dp), rowHeight = 44.dp)
+                    }
                 }
             }
             Column {
