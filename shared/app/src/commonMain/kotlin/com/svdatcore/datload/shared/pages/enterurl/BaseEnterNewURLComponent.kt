@@ -3,7 +3,6 @@ package com.svdatcore.datload.shared.pages.enterurl
 import com.svdatcore.datload.shared.downloaderinui.DownloaderInUiRegistry
 import com.svdatcore.datload.shared.downloaderinui.TADownloaderInUI
 import com.svdatcore.datload.shared.util.ClipboardUtil
-import com.svdatcore.datload.shared.util.extractors.linkextractor.DownloadCredentialsFromSimpleLink
 import com.svdatcore.datload.shared.util.BaseComponent
 import com.svdatcore.datload.shared.util.extractors.linkextractor.StringUrlExtractor
 import com.svdatcore.datload.shared.util.mvi.ContainsEffects

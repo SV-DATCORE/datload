@@ -1,6 +1,5 @@
 package com.svdatcore.datload.desktop.cli.nativemessaging.run
 
-import com.svdatcore.datload.desktop.AppArguments
 import com.svdatcore.datload.desktop.nativemessaging.host.NativeMessagingHostLauncher
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.core.Context

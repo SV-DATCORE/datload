@@ -33,7 +33,6 @@ import com.mikepenz.aboutlibraries.entity.Organization
 import com.svdatcore.core.util.compose.resources.myStringResource
 import com.svdatcore.core.util.compose.StringSource
 import com.svdatcore.core.util.compose.asStringSource
-import kotlinx.collections.immutable.ImmutableSet
 
 @Composable
 fun LibraryDialog(

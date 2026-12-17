@@ -15,13 +15,6 @@ enum class InstallerTargetFormat(
     Msi("msi", Platform.Desktop.Windows),
     Apk("apk", Platform.Android);
 
-    val isCompatibleWithCurrentOS: Boolean by lazy { isCompatibleWith(Platform.getCurrentPlatform()) }
-
-    fun isCompatibleWith(os: Platform): Boolean = os == targetOS
-
-    val outputDirName: String
-        get() = id
-
     val fileExt: String
         get() {
             return ".$id"

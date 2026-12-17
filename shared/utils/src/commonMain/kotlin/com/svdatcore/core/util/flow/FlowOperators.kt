@@ -3,7 +3,6 @@
 package com.svdatcore.core.util.flow
 
 import kotlinx.coroutines.*
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import java.util.*
 import kotlin.time.Duration
@@ -52,60 +51,6 @@ fun <T> Flow<T>.rest(time: Long, emitLastEmissionWithoutRest: Boolean = false): 
 
     }
 }
-
-fun <T, R> Flow<T>.concurrentMap(
-    capacity: Int = Channel.BUFFERED,
-    transformBlock: suspend (T) -> R,
-): Flow<R> {
-    return flow {
-        coroutineScope {
-            map {
-                async(start = CoroutineStart.LAZY) {
-                    transformBlock(
-                        it
-                    )
-                }
-            }
-                .buffer(capacity)
-                .map {
-                    it.start()
-                    it.await()
-                }
-                .let {
-                    emitAll(it)
-                }
-        }
-    }
-}
-
-fun <T> Flow<T>.throttle(waitMillis: Int) = flow {
-    coroutineScope {
-        val context = coroutineContext
-        var nextTime = 0L
-        var delayPost: Deferred<Unit>? = null
-        collect {
-            val current = System.currentTimeMillis()
-            if (nextTime < current) {
-                nextTime = current + waitMillis
-                emit(it)
-                delayPost?.cancel()
-            } else {
-                val delayNext = nextTime
-                delayPost?.cancel()
-                delayPost = async(Dispatchers.Default) {
-                    delay((nextTime - current).milliseconds)
-                    if (delayNext == nextTime) {
-                        nextTime = System.currentTimeMillis() + waitMillis
-                        withContext(context) {
-                            emit(it)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 
 fun <T> Flow<T>.rateLimit(limit: Long, per: Duration): Flow<T> {
     return rateLimit(limit, per.inWholeMilliseconds)
@@ -195,17 +140,6 @@ fun <T> Flow<List<T>>.pad(capacity: Int, fillAfter: Boolean) = map { actual ->
         if (fillAfter) actual + pad
         else pad + actual
     } else actual
-}
-
-fun <T> Flow<T>.takeFirstEmitInEvery(millis: Long) = flow<T> {
-    var lastEmitTime = 0L
-    collect {
-        val now = System.currentTimeMillis()
-        if (now - lastEmitTime >= millis) {
-            lastEmitTime = now
-            emit(it)
-        }
-    }
 }
 
 fun <T> Flow<T>.chunked(count: Int): Flow<List<T>> = flow {

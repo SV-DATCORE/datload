@@ -11,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,7 +41,6 @@ import com.svdatcore.datload.shared.util.div
 import com.svdatcore.datload.shared.util.ui.LocalContentColor
 import com.svdatcore.datload.shared.util.ui.icon.MyIcons
 import com.svdatcore.datload.shared.util.ui.myColors
-import com.svdatcore.datload.shared.util.ui.theme.myShapes
 import com.svdatcore.datload.shared.util.ui.theme.mySpacings
 import com.svdatcore.datload.shared.util.ui.theme.myTextSizes
 import com.svdatcore.datload.shared.util.ui.widget.MyIcon

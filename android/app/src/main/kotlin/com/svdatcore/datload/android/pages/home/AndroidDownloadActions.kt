@@ -19,7 +19,6 @@ import com.svdatcore.core.util.compose.asStringSource
 import com.svdatcore.core.util.flow.mapStateFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class AndroidDownloadActions(

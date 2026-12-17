@@ -6,8 +6,6 @@ import com.svdatcore.datload.desktop.ui.configurable.platform.item.FontConfigura
 import com.svdatcore.datload.desktop.utils.renderapi.CustomRenderApi
 import com.svdatcore.datload.desktop.utils.renderapi.RenderApi
 import com.svdatcore.datload.resources.Res
-import com.svdatcore.datload.shared.repository.BaseAppRepository
-import com.svdatcore.datload.shared.ui.configurable.Configurable
 import com.svdatcore.datload.shared.ui.configurable.item.BooleanConfigurable
 import com.svdatcore.datload.shared.ui.configurable.item.ClickableConfigurable
 import com.svdatcore.datload.shared.ui.configurable.item.EnumConfigurable
@@ -20,7 +18,6 @@ import com.svdatcore.core.util.platform.Platform
 import com.svdatcore.core.util.platform.isMac
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 
 object DesktopSettings {
     fun mergeTopBarWithTitleBarConfig(appSettings: AppSettingsStorage): BooleanConfigurable {

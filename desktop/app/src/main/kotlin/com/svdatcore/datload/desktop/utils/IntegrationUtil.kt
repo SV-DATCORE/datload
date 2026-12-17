@@ -1,13 +1,10 @@
 package com.svdatcore.datload.desktop.utils
 
-import java.io.File
-import kotlin.concurrent.thread
 
 object IntegrationPortBroadcaster {
     const val INTEGRATION_DISABLED=-1
     const val INTEGRATION_UNKNOWN=-2
 
-    private var requestedToCleanOnClose = false
     /*fun cleanOnClose() {
         if (requestedToCleanOnClose) return
         Runtime.getRuntime().addShutdownHook(

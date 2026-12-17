@@ -2,7 +2,6 @@ package com.svdatcore.datload.desktop.nativemessaging
 
 import com.svdatcore.datload.desktop.utils.AppInfo
 import com.svdatcore.datload.shared.util.SharedConstants
-import io.ktor.util.Platform
 import com.svdatcore.core.util.logger.thisLogger
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

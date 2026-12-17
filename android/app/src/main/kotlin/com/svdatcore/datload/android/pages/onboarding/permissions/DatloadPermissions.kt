@@ -4,10 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.os.Build
 import android.os.Environment
-import android.os.PowerManager
 import androidx.annotation.RequiresApi
 import com.svdatcore.datload.resources.Res
-import com.svdatcore.datload.shared.util.EmptyStringSource
 import com.svdatcore.datload.shared.util.ui.icon.MyIcons
 import com.svdatcore.core.util.compose.asStringSource
 

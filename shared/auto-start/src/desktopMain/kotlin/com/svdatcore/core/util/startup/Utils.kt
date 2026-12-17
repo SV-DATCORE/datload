@@ -3,7 +3,6 @@ package com.svdatcore.core.util.startup
 import com.svdatcore.core.util.platform.Platform
 import java.awt.GraphicsEnvironment
 import java.io.BufferedReader
-import java.io.File
 import java.io.InputStreamReader
 
 object Utils {

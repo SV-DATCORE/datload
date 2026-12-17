@@ -3,7 +3,6 @@ package com.svdatcore.core.downloader.monitor
 import androidx.compose.runtime.Immutable
 import com.svdatcore.core.downloader.downloaditem.DownloadJobStatus
 import com.svdatcore.core.downloader.downloaditem.IDownloadItem
-import com.svdatcore.core.downloader.part.PartDownloadStatus
 import com.svdatcore.core.downloader.utils.calcPercent
 
 sealed interface ProcessingDownloadItemState : IDownloadItemState {

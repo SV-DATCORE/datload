@@ -23,11 +23,6 @@ sealed class SearchEngines(
         home = "https://www.google.com",
     )
 
-    data object Bing : SearchEngines(
-        baseUrl = "https://www.bing.com/search",
-        query = "q",
-    )
-
     data object Brave : SearchEngines(
         baseUrl = "https://search.brave.com/search",
         query = "q",

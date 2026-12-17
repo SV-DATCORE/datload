@@ -1,8 +1,6 @@
 package com.svdatcore.datload.android.pages.onboarding.permissions
 
 import android.content.Context
-import android.content.pm.PackageManager
-import androidx.core.content.ContextCompat
 
 class PermissionManager(
     val permissions: List<AppPermission>,

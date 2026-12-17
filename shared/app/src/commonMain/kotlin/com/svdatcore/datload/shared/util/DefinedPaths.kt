@@ -1,7 +1,6 @@
 package com.svdatcore.datload.shared.util
 
 import okio.Path
-import java.io.File
 import kotlin.io.resolve
 
 abstract class DefinedPaths(

@@ -1,7 +1,6 @@
 package com.svdatcore.core.downloader.connection.proxy
 
 import java.net.ProxySelector
-import java.net.URI
 
 interface AutoConfigurableProxyProvider {
     fun getAutoConfigurableProxy(

@@ -46,10 +46,3 @@ fun DnsSettings.toDnsOptionOrDefault(): DNSOption {
         DnsOverHttps -> DNSOption.parse(address)
     } ?: DNSOption.System
 }
-
-fun DNSOption.toEnum(): DnsModes {
-    return when (this) {
-        is DNSOption.DnsOverHttps -> DnsModes.DnsOverHttps
-        DNSOption.System -> DnsModes.System
-    }
-}

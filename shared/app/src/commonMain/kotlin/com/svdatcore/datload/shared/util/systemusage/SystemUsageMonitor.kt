@@ -2,7 +2,6 @@ package com.svdatcore.datload.shared.util.systemusage
 
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**

@@ -3,7 +3,6 @@ package com.svdatcore.datload.shared.util
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.key
-import javax.swing.KeyStroke
 
 abstract class ShortcutManager {
     private val shortcuts = mutableMapOf<PlatformKeyStroke, () -> Unit>()

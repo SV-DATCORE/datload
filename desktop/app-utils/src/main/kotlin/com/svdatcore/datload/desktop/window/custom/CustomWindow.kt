@@ -58,8 +58,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
-import java.awt.event.ComponentAdapter
-import java.awt.event.ComponentEvent
 import java.awt.event.MouseEvent
 
 
@@ -289,27 +287,6 @@ internal fun Modifier.customTitleBarMouseEventHandler(
             }
         }
     }
-
-@Composable
-private fun FrameWindowScope.getCurrentWindowSize(): DpSize {
-    var windowSize by remember {
-        mutableStateOf(DpSize(window.width.dp, window.height.dp))
-    }
-    //observe window size
-    DisposableEffect(window) {
-        val listener = object : ComponentAdapter() {
-            override fun componentResized(p0: ComponentEvent?) {
-                windowSize = DpSize(window.width.dp, window.height.dp)
-            }
-        }
-        window.addComponentListener(listener)
-        onDispose {
-            window.removeComponentListener(listener)
-        }
-    }
-    return windowSize
-}
-
 
 @Composable
 private fun FrameContent(
@@ -551,19 +528,6 @@ fun WindowEnd(content: @Composable () -> Unit) {
     DisposableEffect(Unit) {
         onDispose {
             c.end = null
-        }
-    }
-}
-
-@Composable
-fun WindowTitle(title: String) {
-    val c = LocalWindowController.current
-    LaunchedEffect(title) {
-        c.title = title
-    }
-    DisposableEffect(Unit) {
-        onDispose {
-            c.title = null
         }
     }
 }

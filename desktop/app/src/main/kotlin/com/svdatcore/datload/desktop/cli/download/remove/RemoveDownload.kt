@@ -3,7 +3,6 @@ package com.svdatcore.datload.desktop.cli.download.remove
 import arrow.core.raise.option
 import com.svdatcore.datload.desktop.utils.singleInstance.SingleInstanceManager
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
-import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.arguments.multiple

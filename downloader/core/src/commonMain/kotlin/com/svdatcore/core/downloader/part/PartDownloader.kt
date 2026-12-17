@@ -443,33 +443,6 @@ abstract class PartDownloader<
         }.first()
     }
 
-    suspend fun awaitToEnsureDataBeingTransferred(): Boolean {
-        return withTimeoutOrNull(5.seconds) {
-            val isThatOk = statusFlow.filter {
-                when (it) {
-                    PartDownloadStatus.Completed,
-                    PartDownloadStatus.ReceivingData,
-                        -> true
-
-                    is PartDownloadStatus.Canceled,
-                    PartDownloadStatus.Connecting,
-                    PartDownloadStatus.IDLE,
-                        -> false
-                }
-            }.first().let {
-                when (it) {
-                    is PartDownloadStatus.Canceled -> false
-                    PartDownloadStatus.Completed -> true
-                    PartDownloadStatus.ReceivingData -> true
-                    PartDownloadStatus.Connecting,
-                    PartDownloadStatus.IDLE,
-                        -> error("should not happen")
-                }
-            }
-            isThatOk
-        } ?: false
-    }
-
     suspend fun awaitIdle() {
         statusFlow.filter {
             when (it) {
@@ -492,5 +465,3 @@ abstract class PartDownloader<
         data object NoAndStopDownloadJob : CanRetryResult
     }
 }
-
-

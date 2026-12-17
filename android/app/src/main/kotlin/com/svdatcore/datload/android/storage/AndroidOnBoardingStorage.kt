@@ -17,8 +17,6 @@ data class OnBoardingData(
 class AndroidOnBoardingStorage(
     dataStore: DataStore<OnBoardingData>,
 ) : ConfigBaseSettingsByJson<OnBoardingData>(dataStore) {
-    val onBoardingFlow = data
-
     val initialSetupPassed = from(OnBoardingData.initialSetupPassed)
     val permissionsPassedAtLeastOnce = from(OnBoardingData.permissionsPassedAtLeastOnce)
 

@@ -1,7 +1,5 @@
 package com.svdatcore.datload.android.pages.credits.thirdpartylibraries
 
-import androidx.activity.OnBackPressedDispatcher
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import com.svdatcore.datload.shared.util.ui.ProvideTextStyle
 import com.svdatcore.datload.shared.util.ui.theme.myTextSizes
@@ -25,12 +23,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.svdatcore.datload.android.ui.page.FooterFade
-import com.svdatcore.datload.android.ui.page.HeaderFade
 import com.svdatcore.datload.android.ui.page.PageHeader
 import com.svdatcore.datload.resources.Res
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
-import com.svdatcore.datload.android.ui.page.PageTitle
 import com.svdatcore.datload.android.ui.page.PageTitleWithDescription
 import com.svdatcore.datload.android.ui.page.PageUi
 import com.svdatcore.datload.android.ui.page.rememberHeaderAlpha

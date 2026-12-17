@@ -42,7 +42,6 @@ interface CiReferenceProvider {
             registeredItems.add(ciReferenceProvider)
         }
 
-        fun isInCi() = getAll().any { it.isAvailable() }
         fun getAll(): Set<CiReferenceProvider> {
             return registeredItems
         }
@@ -114,4 +113,3 @@ object JenkinsCiReferenceProvider : CiReferenceProvider {
         return null
     }
 }
-

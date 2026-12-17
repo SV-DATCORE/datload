@@ -2,7 +2,6 @@ package com.svdatcore.core.downloader.db
 
 import com.svdatcore.core.util.tryAtomicMove
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializer
 import kotlinx.serialization.json.Json
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath

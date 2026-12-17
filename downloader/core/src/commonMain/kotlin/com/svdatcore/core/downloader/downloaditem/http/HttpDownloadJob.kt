@@ -106,17 +106,6 @@ class HttpDownloadJob(
     @Volatile
     private var strictDownload = true
 
-    fun expectValid(size: Long, parts: List<LongRange>) {
-        val parts = parts.sortedBy { it.first }
-        require(parts.first().first == 0L)
-        require(parts.last().last == size - 1)
-        for (i in 1..<parts.size) {
-            val a = parts[i - 1]
-            val b = parts[i]
-            require(a.last + 1 == b.first)
-        }
-    }
-
     override suspend fun reset() {
         pause()
         clearPartDownloaderList()

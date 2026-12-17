@@ -40,16 +40,5 @@ class KermitServiceProvider : SLF4JServiceProvider {
             set(value) {
                 config = config.copy(minSeverity = value)
             }
-
-        fun addWriter(writer: LogWriter) {
-            writers.add(writer)
-            config = config.copy(logWriterList = writers)
-        }
-
-        fun setWriters(vararg writer: LogWriter) {
-            writers.clear()
-            writers.addAll(writer)
-            config = config.copy(logWriterList = writers)
-        }
     }
 }

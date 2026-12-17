@@ -1,6 +1,5 @@
 package com.svdatcore.datload.desktop.cli.nativemessaging
 
-import com.svdatcore.datload.desktop.AppArguments
 import com.svdatcore.datload.desktop.cli.nativemessaging.install.NativeMessagingInstallCommand
 import com.svdatcore.datload.desktop.cli.nativemessaging.run.NativeMessagingRunRunCommand
 import com.svdatcore.datload.desktop.cli.nativemessaging.uninstall.NativeMessagingUninstallCommand

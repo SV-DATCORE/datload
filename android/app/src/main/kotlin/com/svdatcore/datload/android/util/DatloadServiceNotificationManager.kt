@@ -27,7 +27,6 @@ import com.svdatcore.core.downloader.DownloadManagerMinimalControl
 import com.svdatcore.core.downloader.downloaditem.DownloadJobStatus
 import com.svdatcore.core.downloader.downloaditem.IDownloadItem
 import com.svdatcore.core.downloader.downloaditem.contexts.ResumedBy
-import com.svdatcore.core.downloader.downloaditem.contexts.StoppedBy
 import com.svdatcore.core.downloader.downloaditem.contexts.User
 import com.svdatcore.core.downloader.monitor.IDownloadMonitor
 import com.svdatcore.core.downloader.monitor.ProcessingDownloadItemState
@@ -396,7 +395,6 @@ class DatloadServiceNotificationManager(
     }
 
     companion object {
-        private const val DOWNLOAD_GROUP_NAME = "Downloads"
     }
 }
 

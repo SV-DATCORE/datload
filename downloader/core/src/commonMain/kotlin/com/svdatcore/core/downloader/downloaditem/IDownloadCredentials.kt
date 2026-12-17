@@ -2,7 +2,6 @@ package com.svdatcore.core.downloader.downloaditem
 
 import arrow.core.None
 import arrow.core.Option
-import arrow.core.none
 
 
 interface IDownloadCredentials {

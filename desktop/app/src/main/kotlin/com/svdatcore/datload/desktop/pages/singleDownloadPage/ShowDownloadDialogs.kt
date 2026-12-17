@@ -25,7 +25,6 @@ import com.svdatcore.core.downloader.monitor.ProcessingDownloadItemState
 import com.svdatcore.core.downloader.monitor.statusOrFinished
 import com.svdatcore.core.downloader.utils.ExceptionUtils
 import com.svdatcore.core.util.desktop.screen.applyUiScale
-import java.awt.Dimension
 import java.awt.Taskbar
 import java.awt.Window
 

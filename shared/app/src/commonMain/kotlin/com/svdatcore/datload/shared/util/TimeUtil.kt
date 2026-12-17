@@ -4,44 +4,10 @@ import androidx.compose.runtime.*
 import com.svdatcore.datload.resources.Res
 import com.svdatcore.core.util.compose.StringSource
 import com.svdatcore.core.util.compose.asStringSourceWithARgs
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.datetime.DateTimePeriod
 import kotlinx.datetime.LocalDateTime
 import kotlin.math.absoluteValue
 import kotlin.time.Duration.Companion.seconds
-
-fun formatTime(
-    value: Long,
-    forceUseHour: Boolean = false
-): String? {
-    if (value < 0) {
-        return null
-    }
-    //10_000_000
-    var remaining = value
-    //10_000
-    val _SEC = 1000
-    val _MIN = 60 * _SEC
-    val _HOUR = 60 * _MIN
-    val hour = remaining / _HOUR
-    remaining %= _HOUR
-    val min = remaining / _MIN
-    remaining %= _MIN
-    val sec = remaining / _SEC
-    val padded: (Long) -> String = {
-        "$it".padStart(2, '0')
-    }
-    return buildString {
-        if (hour == 0L || forceUseHour) {
-            append(hour)
-            append(":")
-        }
-        append(padded(min))
-        append(":")
-        append(padded(sec))
-    }
-}
 
 fun prettifyRelativeTime(
     duration: DateTimePeriod,
@@ -169,29 +135,6 @@ private fun relativeTime(
     return relativeTime
 }
 
-
-@Composable
-fun rememberTimeFormatedValue(value: Long): String? {
-    return remember(value) {
-        formatTime(value)
-    }
-}
-
-@Composable
-fun rememberTimeEllapsed(value: Long): Long {
-    var result by remember { mutableStateOf(0L) }
-    LaunchedEffect(value) {
-        while (isActive) {
-            result = if (value < 0) {
-                -1
-            } else {
-                System.currentTimeMillis() - value
-            }
-            delay(1.seconds)
-        }
-    }
-    return result
-}
 
 fun convertTimeRemainingToHumanReadable(
     totalSecs: Long,

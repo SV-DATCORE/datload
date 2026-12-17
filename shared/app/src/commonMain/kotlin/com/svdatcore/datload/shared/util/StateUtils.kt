@@ -5,38 +5,6 @@ import com.svdatcore.core.util.flow.DerivedStateFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.*
 
-@Composable
-fun <T> MutableStateFlow<T>.collectAsModifiableState(): MutableState<T> {
-    val upStream = this
-    val state = remember(this) {
-        mutableStateOf(upStream.value)
-    }
-    LaunchedEffect(this) {
-        upStream.onEach {
-            state.value = it
-        }.launchIn(this)
-        snapshotFlow { state.value }
-            .onEach { each ->
-                upStream.update { each }
-            }.launchIn(this)
-    }
-    return state
-}
-
-fun <T> MutableStateFlow<T>.asMutableState(
-    scope: CoroutineScope,
-): MutableState<T> {
-    val upStream = this
-    val state = mutableStateOf(upStream.value)
-    upStream.onEach {
-        state.value = it
-    }.launchIn(scope)
-    snapshotFlow { state.value }
-        .onEach { each ->
-            upStream.update { each }
-        }.launchIn(scope)
-    return state
-}
 fun <T> StateFlow<T>.asState(
     scope: CoroutineScope,
 ): State<T> {

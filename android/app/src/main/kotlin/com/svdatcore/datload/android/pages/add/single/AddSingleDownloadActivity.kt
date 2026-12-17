@@ -194,7 +194,6 @@ class AddSingleDownloadActivity : DatloadActivity() {
 
     companion object {
         const val COMPONENT_CONFIG_KEY = "ComponentConfig"
-        const val LINK_KEY = "link"
         fun createIntent(
             context: Context,
             singleAddConfig: AddDownloadConfig.SingleAddConfig,

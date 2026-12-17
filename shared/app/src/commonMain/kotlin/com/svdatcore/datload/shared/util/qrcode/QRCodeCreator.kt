@@ -11,12 +11,6 @@ sealed interface CreatedQRCode {
     @Immutable
     data class Multiple(val items: List<String>) : CreatedQRCode
 
-    fun firstItem(): String {
-        return when (this) {
-            is Multiple -> items.first()
-            is Single -> item
-        }
-    }
     fun asList(): List<String> {
         return when (this) {
             is Single -> listOf(item)

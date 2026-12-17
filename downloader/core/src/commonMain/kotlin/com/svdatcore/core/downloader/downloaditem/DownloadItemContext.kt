@@ -119,13 +119,6 @@ fun <T> DownloadItemContext.map(transform: (DownloadItemContext.Element) -> T): 
     }
 }
 
-fun DownloadItemContext.minusKeys(vararg keys: DownloadItemContext.Key<*>) {
-    var cur = this
-    for (key in keys) {
-        cur = cur.minusKey(key)
-    }
-}
-
 fun DownloadItemContext.toList() = map { it }
 
 fun DownloadItemContext.keys() = map { it.getKey() }
@@ -149,13 +142,4 @@ fun DownloadItemContext.contains(element: DownloadItemContext.Element): Boolean 
 
 fun DownloadItemContext.contains(key: DownloadItemContext.Key<*>): Boolean {
     return this[key] != null
-}
-
-fun DownloadItemContext.containsAll(elements: Collection<DownloadItemContext.Element>): Boolean {
-    for (el in elements) {
-        if (!contains(el)) {
-            return false
-        }
-    }
-    return true
 }

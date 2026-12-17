@@ -1,7 +1,5 @@
 package com.svdatcore.core.resources.contracts
 
-import okio.FileSystem
-import okio.Path
 
 sealed interface MyLanguageResource {
     val language: String
@@ -11,17 +9,4 @@ sealed interface MyLanguageResource {
         override val language: String,
         override val getData: suspend () -> ByteArray,
     ) : MyLanguageResource
-
-    class ExternalLanguageResource(
-        val path: Path,
-    ) : MyLanguageResource {
-        override val language: String
-            get() = path.name.substringBeforeLast(".")
-        override val getData: suspend () -> ByteArray = {
-            FileSystem.SYSTEM.read(path) {
-                readByteArray()
-            }
-        }
-
-    }
 }

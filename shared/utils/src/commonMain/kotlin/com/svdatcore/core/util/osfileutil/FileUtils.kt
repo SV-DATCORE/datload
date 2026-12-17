@@ -10,9 +10,7 @@ interface FileUtils {
     fun canWriteInThisFolder(folder: String): Boolean
     fun isRemovableStorage(path: String): Boolean
 
-    open val isOpenFileSupported: Boolean get() = true
     open val isOpenFileWithSupported: Boolean get() = true
-    open val isOpenFolderSupported: Boolean get() = true
 
     companion object : FileUtils by getPlatformFileUtil()
 }

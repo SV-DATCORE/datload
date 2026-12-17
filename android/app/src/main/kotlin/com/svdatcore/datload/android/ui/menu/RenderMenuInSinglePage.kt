@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +32,6 @@ import com.svdatcore.datload.shared.util.ui.myColors
 import com.svdatcore.datload.shared.util.ui.theme.mySpacings
 import com.svdatcore.datload.shared.util.ui.widget.MyIcon
 import com.svdatcore.core.util.compose.action.MenuItem
-import com.svdatcore.core.util.compose.asStringSource
 import com.svdatcore.core.util.compose.localizationmanager.WithLanguageDirection
 import com.svdatcore.core.util.compose.modifiers.autoMirror
 

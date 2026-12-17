@@ -45,8 +45,6 @@ class GitStatus(
             }
         }
     }
-
-    fun isDetached() = branch == null
 }
 
 sealed interface GitReference {

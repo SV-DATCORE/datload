@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -34,7 +33,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -452,28 +450,5 @@ private fun SortIndicator(
             }
         }
         BottomNavigationSelectedIndicator(isSelected)
-    }
-}
-
-private fun Modifier.changeStatusOnSwipe(
-    goToPrevious: () -> Unit,
-    goToNext: () -> Unit,
-): Modifier {
-    return pointerInput(Unit) {
-        val threshold = 100f
-        var drag = 0f
-        detectHorizontalDragGestures(
-            onDragEnd = {
-                if (drag > threshold) {
-                    goToPrevious()
-                    drag = 0f
-                } else if (drag < -threshold) {
-                    goToNext()
-                    drag = 0f
-                }
-            }
-        ) { _, dragAmount ->
-            drag += dragAmount
-        }
     }
 }

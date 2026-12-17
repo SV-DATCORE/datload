@@ -1,7 +1,6 @@
 package com.svdatcore.core.util.compose.localizationmanager
 
 import androidx.compose.runtime.Immutable
-import com.svdatcore.core.resources.contracts.MyLanguageResource
 
 @Immutable
 data class MyLocale(

@@ -580,13 +580,6 @@ fun RenderFileTypeAndSize(
     }
 }
 
-fun getExtension(s: String): String? {
-    if (s.isBlank()) return null
-    return s.substringAfterLast(".", "")
-        .takeIf { it.isNotBlank() }
-}
-
-
 @Composable
 private fun DownloadErrorInfoButton(
     onClick: () -> Unit,
@@ -648,4 +641,3 @@ private fun NameTextField(
         errorText = errorText,
     )
 }
-

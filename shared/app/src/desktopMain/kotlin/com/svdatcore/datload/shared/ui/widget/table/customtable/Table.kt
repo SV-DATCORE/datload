@@ -419,11 +419,6 @@ interface TableScope {
     fun deltaWidthFraction(key: Any): Float {
         return lastWidths(key).run { second / first }
     }
-
-    @Composable
-    fun deltaWidth(key: Any): Dp {
-        return lastWidths(key).run { second - first }
-    }
 }
 
 @Composable

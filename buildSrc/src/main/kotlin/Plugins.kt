@@ -1,4 +1,3 @@
-import com.svdatcore.core.util.platform.Platform
 
 object MyPlugins {
     private const val namespace = "myPlugins"
@@ -9,9 +8,6 @@ object MyPlugins {
     const val composeDesktop = "$namespace.composeDesktop"
     const val composeBase = "$namespace.composeBase"
     const val proguardDesktop = "$namespace.proguardDesktop"
-}
-object MyPlatform{
-    fun getPlatform() = Platform
 }
 object Plugins {
     object Kotlin {
@@ -29,11 +25,8 @@ object Plugins {
     const val ksp = "com.google.devtools.ksp"
     const val kotlinRpc = "org.jetbrains.kotlinx.rpc.plugin"
     const val compose = "org.jetbrains.compose"
-    const val composeCompiler = "org.jetbrains.kotlin.plugin.compose"
     const val changeLog = "org.jetbrains.changelog"
     const val buildConfig = "com.github.gmazzo.buildconfig"
     const val aboutLibraries = "com.mikepenz.aboutlibraries.plugin"
     const val aboutLibrariesAndroid = "com.mikepenz.aboutlibraries.plugin.android"
-
-    const val multiplatformResources = "dev.icerock.mobile.multiplatform-resources"
 }

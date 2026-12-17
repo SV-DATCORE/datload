@@ -3,9 +3,6 @@ package com.svdatcore.core.util.desktop.mac.event
 import java.awt.Desktop
 import java.awt.desktop.AppReopenedEvent
 import java.awt.desktop.AppReopenedListener
-import java.awt.desktop.QuitEvent
-import java.awt.desktop.QuitHandler
-import java.awt.desktop.QuitResponse
 
 object MacEventHandler {
     fun configure(

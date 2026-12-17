@@ -3,7 +3,6 @@ package com.svdatcore.core.downloader.downloaditem.http
 import com.svdatcore.core.downloader.DownloadManager
 import com.svdatcore.core.downloader.Downloader
 import com.svdatcore.core.downloader.connection.HttpDownloaderClient
-import com.svdatcore.core.downloader.downloaditem.IDownloadCredentials
 import com.svdatcore.core.downloader.downloaditem.IDownloadItem
 import kotlinx.serialization.KSerializer
 import kotlin.reflect.KClass

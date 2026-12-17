@@ -9,10 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.svdatcore.datload.android.ui.SheetHeader
 import com.svdatcore.datload.android.ui.SheetTitle
@@ -23,8 +19,6 @@ import com.svdatcore.datload.shared.util.OnFullyDismissed
 import com.svdatcore.datload.shared.util.ResponsiveDialog
 import com.svdatcore.datload.shared.util.rememberResponsiveDialogState
 import com.svdatcore.datload.shared.util.ui.MultiplatformVerticalScrollbar
-import com.svdatcore.datload.shared.util.ui.theme.LocalUiScale
-import com.svdatcore.datload.shared.util.ui.theme.myShapes
 import io.github.oikvpqya.compose.fastscroller.rememberScrollbarAdapter
 
 @Composable

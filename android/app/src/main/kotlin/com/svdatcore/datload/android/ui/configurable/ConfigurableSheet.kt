@@ -6,7 +6,6 @@ import androidx.compose.runtime.LaunchedEffect
 import com.svdatcore.datload.android.ui.SheetHeader
 import com.svdatcore.datload.android.ui.SheetTitle
 import com.svdatcore.datload.android.ui.SheetUI
-import com.svdatcore.datload.shared.ui.widget.Text
 import com.svdatcore.datload.shared.util.OnFullyDismissed
 import com.svdatcore.datload.shared.util.ResponsiveDialog
 import com.svdatcore.datload.shared.util.rememberResponsiveDialogState

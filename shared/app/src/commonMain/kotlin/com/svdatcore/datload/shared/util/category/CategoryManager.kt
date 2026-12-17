@@ -65,14 +65,6 @@ class CategoryManager(
             .firstOrNull { it.id == id }
     }
 
-    fun getCategoryOfType(extension: String): Category? {
-        return getCategories().firstOrNull { c ->
-            c.acceptedFileTypes.any {
-                it.equals(extension, true)
-            }
-        }
-    }
-
     fun getCategoryOfFileName(fileName: String): Category? {
         return getCategories()
             .firstOrNull {
@@ -99,13 +91,6 @@ class CategoryManager(
                     .thenBy { it.acceptedFileTypes.size }
             )
             .firstOrNull()
-    }
-
-    fun getCategoryOfItem(id: Long): Category? {
-        return getCategories()
-            .firstOrNull {
-                it.items.contains(id)
-            }
     }
 
     fun deleteCategory(category: Category) {
@@ -189,10 +174,6 @@ class CategoryManager(
         }
     }
 
-    fun isDefaultCategory(category: Category): Boolean {
-        return category.id in 0..DEFAULT_CATEGORY_END_ID
-    }
-
     fun autoAddItemsToCategoriesBasedOnFileNames(
         unCategorizedItems: List<CategoryItemWithId>,
     ) {
@@ -210,11 +191,6 @@ class CategoryManager(
                 it.withExtraItems(itemsToAdd)
             }
         }
-    }
-
-    fun isThisPathBelongsToACategory(folder: String): Boolean {
-        return getCategories()
-            .mapNotNull { it.getDownloadPath() }.contains(folder)
     }
 
     @Suppress("NAME_SHADOWING")

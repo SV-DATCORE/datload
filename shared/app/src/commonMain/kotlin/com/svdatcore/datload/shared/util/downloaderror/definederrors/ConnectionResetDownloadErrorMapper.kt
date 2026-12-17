@@ -5,7 +5,6 @@ import com.svdatcore.datload.shared.util.downloaderror.DownloadErrorMapper
 import com.svdatcore.datload.shared.util.downloaderror.DownloadErrorMapper.Companion.createErrorReason
 import com.svdatcore.datload.shared.util.downloaderror.DownloadErrorReason
 import com.svdatcore.core.util.compose.asStringSource
-import com.svdatcore.core.util.compose.asStringSourceWithARgs
 import java.net.SocketException
 
 object ConnectionResetDownloadErrorMapper : DownloadErrorMapper {

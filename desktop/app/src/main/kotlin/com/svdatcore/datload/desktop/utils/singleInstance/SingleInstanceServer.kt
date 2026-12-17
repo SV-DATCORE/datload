@@ -138,7 +138,3 @@ class IPCServiceProviderAwakerSupport<T>(
         return serviceProvider.getService()
     }
 }
-
-fun <T> IPCServiceProvider<T>.withAwake(): IPCServiceProviderAwakerSupport<T> {
-    return IPCServiceProviderAwakerSupport(this)
-}

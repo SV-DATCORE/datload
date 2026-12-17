@@ -3,7 +3,6 @@ package com.svdatcore.core.util.compose
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
-import arrow.core.combine
 import com.svdatcore.core.util.compose.localizationmanager.LanguageManager
 import com.svdatcore.core.util.compose.localizationmanager.withReplacedArgs
 import com.svdatcore.core.util.compose.resources.MyStringResource

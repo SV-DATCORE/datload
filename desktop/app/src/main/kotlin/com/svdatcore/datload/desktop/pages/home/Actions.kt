@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import com.svdatcore.datload.shared.ui.widget.Tooltip
-import com.svdatcore.datload.shared.util.ui.LocalMultiplatformScrollbarStyle
 import com.svdatcore.datload.shared.util.ui.MultiplatformHorizontalScrollbar
 import com.svdatcore.datload.shared.util.ui.needScroll
 import com.svdatcore.core.util.compose.IconSource

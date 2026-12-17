@@ -409,26 +409,6 @@ class DownloadQueue(
         }
     }
 
-    fun swapQueueItem(item: Long, toPosition: (List<Long>) -> Int) {
-        _queueModel.update {
-            val q = it.queueItems
-            val currentIndex = q.indexOf(item).takeIf { it >= 0 }
-            if (currentIndex == null) {
-                it
-            } else {
-                val swapToThisPosition = toPosition(q)
-                val modifiedItems = q
-                    .swapped(currentIndex, swapToThisPosition)
-                it.copy(
-                    queueItems = modifiedItems
-                )
-            }
-
-        }
-//        println("going to swipe $currentIndex , ${queue.size}")
-    }
-
-
     private fun trim() {
         val count = activeItems.size - maxConcurrent
         repeat(count) {

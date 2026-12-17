@@ -1,6 +1,5 @@
 package com.svdatcore.datload.shared.util.mvi
 
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.*
 
 interface ContainsScreenState<ScreenState> {

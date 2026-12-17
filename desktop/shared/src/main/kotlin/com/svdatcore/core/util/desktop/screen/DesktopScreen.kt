@@ -2,14 +2,6 @@ package com.svdatcore.core.util.desktop.screen
 
 import androidx.compose.ui.unit.*
 import com.svdatcore.datload.shared.util.ui.theme.DEFAULT_UI_SCALE
-import java.awt.GraphicsEnvironment
-
-fun getGlobalScale(): Float {
-    val graphicsEnvironment = GraphicsEnvironment.getLocalGraphicsEnvironment()
-    val defaultScreenDevice = graphicsEnvironment.defaultScreenDevice
-    val defaultTransform = defaultScreenDevice.defaultConfiguration.defaultTransform
-    return defaultTransform.scaleX.toFloat() // Assuming uniform scaling
-}
 
 fun Int.applyUiScale(
     userUiScale: Float,

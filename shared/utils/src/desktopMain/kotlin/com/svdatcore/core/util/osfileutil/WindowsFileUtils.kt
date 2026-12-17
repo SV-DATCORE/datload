@@ -138,7 +138,6 @@ private interface Shell32Ex : StdCallLibrary {
 
     companion object {
         const val OAIF_ALLOW_REGISTRATION = 0x00000001
-        const val OAIF_REGISTER_EXT = 0x00000002
         const val OAIF_EXEC = 0x00000004
 
         val INSTANCE: Shell32Ex = Native.load("shell32", Shell32Ex::class.java, W32APIOptions.DEFAULT_OPTIONS)

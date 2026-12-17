@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import com.svdatcore.datload.shared.ui.theme.myMarkdownColors
 import com.svdatcore.datload.shared.ui.theme.myMarkdownTypography
 import com.svdatcore.datload.resources.Res
-import com.svdatcore.datload.shared.util.ui.LocalMultiplatformScrollbarStyle
 import com.svdatcore.datload.shared.util.ui.MultiplatformVerticalScrollbar
 import io.github.z4kn4fein.semver.Version
 import com.svdatcore.datload.updatechecker.UpdateInfo

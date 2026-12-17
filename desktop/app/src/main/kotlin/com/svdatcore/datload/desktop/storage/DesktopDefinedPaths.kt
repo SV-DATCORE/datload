@@ -2,7 +2,6 @@ package com.svdatcore.datload.desktop.storage
 
 import com.svdatcore.datload.shared.util.DefinedPaths
 import okio.Path
-import java.io.File
 
 class DesktopDefinedPaths(
     dataDir: Path

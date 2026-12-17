@@ -15,8 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.AlignmentLine
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.svdatcore.datload.android.pages.onboarding.AppIcon
@@ -28,7 +26,6 @@ import com.svdatcore.datload.shared.ui.configurable.ConfigurableUiProps
 import com.svdatcore.datload.shared.ui.configurable.RenderConfigurable
 import com.svdatcore.datload.shared.ui.widget.PrimaryMainActionButton
 import com.svdatcore.datload.shared.ui.widget.Text
-import com.svdatcore.datload.shared.util.ui.LocalContentAlpha
 import com.svdatcore.datload.shared.util.ui.LocalContentColor
 import com.svdatcore.datload.shared.util.ui.myColors
 import com.svdatcore.datload.shared.util.ui.theme.myShapes

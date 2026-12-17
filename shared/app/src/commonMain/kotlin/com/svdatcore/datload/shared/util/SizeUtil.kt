@@ -12,7 +12,6 @@ import com.svdatcore.core.util.compose.asStringSource
 import com.svdatcore.core.util.datasize.*
 import com.svdatcore.core.util.datasize.SizeWithUnit.Companion.DefaultFormat
 import com.svdatcore.core.util.datasize.SizeWithUnit.Companion.SmallFormat
-import java.text.NumberFormat
 
 val LocalSpeedUnit = compositionLocalOf {
     CommonSizeConvertConfigs.BinaryBytes

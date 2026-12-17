@@ -27,7 +27,6 @@ import com.svdatcore.datload.android.ui.page.PageHeader
 import com.svdatcore.datload.android.ui.page.PageTitle
 import com.svdatcore.datload.android.ui.page.PageUi
 import com.svdatcore.datload.android.ui.page.createAlphaForHeader
-import com.svdatcore.datload.android.ui.page.rememberHeaderAlpha
 import com.svdatcore.datload.android.util.compose.useBack
 import com.svdatcore.datload.shared.util.SharedConstants
 import com.svdatcore.datload.shared.util.ui.widget.MyIcon

@@ -3,10 +3,8 @@ package com.svdatcore.core.git_version.core
 import org.eclipse.jgit.lib.RepositoryBuilder
 import org.intellij.lang.annotations.Language
 import org.slf4j.Logger
-import org.slf4j.LoggerFactory
 import org.slf4j.helpers.NOPLogger
 import java.io.File
-import kotlin.math.log
 
 open class MatchedRef<T : GitReference>(
     val refInfo: T

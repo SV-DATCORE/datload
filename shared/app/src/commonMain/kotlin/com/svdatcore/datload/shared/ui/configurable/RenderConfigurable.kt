@@ -2,7 +2,6 @@ package com.svdatcore.datload.shared.ui.configurable
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.Modifier
 
 @Immutable
 data class ConfigGroupInfo(

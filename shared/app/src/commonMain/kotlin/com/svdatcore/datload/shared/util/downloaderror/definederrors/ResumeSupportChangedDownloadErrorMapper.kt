@@ -4,7 +4,6 @@ import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.util.downloaderror.DownloadErrorMapper
 import com.svdatcore.datload.shared.util.downloaderror.DownloadErrorMapper.Companion.createErrorReason
 import com.svdatcore.datload.shared.util.downloaderror.DownloadErrorReason
-import com.svdatcore.core.downloader.exception.ServerPartIsNotTheSameAsWeExpectException
 import com.svdatcore.core.downloader.exception.ServerResumeSupportChangeException
 import com.svdatcore.core.util.compose.asStringSource
 

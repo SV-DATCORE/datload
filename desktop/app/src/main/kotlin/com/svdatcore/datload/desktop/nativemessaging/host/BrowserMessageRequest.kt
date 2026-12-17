@@ -4,7 +4,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.util.*
 
-const val BROWSER_ID_PREFIX = "B_"
 const val NATIVE_ID_PREFIX = "N_"
 
 @Serializable
@@ -14,9 +13,6 @@ data class NativeMessagingMessage(
 ) {
     typealias Id = String
 
-    fun Id.byBrowser() = startsWith(BROWSER_ID_PREFIX)
-    fun Id.byNative() = startsWith(NATIVE_ID_PREFIX)
-
     @Serializable
     data class Content(
         val action: String?, // in case that we have action it means this is a request
@@ -24,8 +20,6 @@ data class NativeMessagingMessage(
         val payload: String,
     ) {
         companion object {
-            const val TYPE_ERROR = "error"
-
             context(json: Json)
             inline fun <reified T> create(
                 payload: T,

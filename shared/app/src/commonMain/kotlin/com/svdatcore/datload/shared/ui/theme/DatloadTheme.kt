@@ -1,6 +1,5 @@
 package com.svdatcore.datload.shared.ui.theme
 
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity

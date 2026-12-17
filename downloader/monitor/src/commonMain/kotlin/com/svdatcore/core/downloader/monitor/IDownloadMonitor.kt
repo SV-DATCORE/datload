@@ -1,6 +1,5 @@
 package com.svdatcore.core.downloader.monitor
 
-import com.svdatcore.core.downloader.downloaditem.DownloadJobStatus
 import com.svdatcore.core.util.flow.mapStateFlow
 import kotlinx.coroutines.flow.StateFlow
 

@@ -2,7 +2,6 @@ package com.svdatcore.datload.desktop.nativemessaging.host.stdio
 
 import com.svdatcore.datload.desktop.nativemessaging.host.NativeMessagingMessage
 import kotlinx.serialization.json.Json
-import java.io.EOFException
 import java.io.InputStream
 import java.io.OutputStream
 

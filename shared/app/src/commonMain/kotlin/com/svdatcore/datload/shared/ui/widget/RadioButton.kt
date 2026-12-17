@@ -1,8 +1,6 @@
 package com.svdatcore.datload.shared.ui.widget
 
 import com.svdatcore.datload.shared.util.ui.LocalContentColor
-import com.svdatcore.datload.shared.util.ui.widget.MyIcon
-import com.svdatcore.datload.shared.util.ui.icon.MyIcons
 import com.svdatcore.datload.shared.util.ui.myColors
 import com.svdatcore.core.util.ifThen
 import com.svdatcore.datload.shared.util.div
@@ -18,13 +16,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState

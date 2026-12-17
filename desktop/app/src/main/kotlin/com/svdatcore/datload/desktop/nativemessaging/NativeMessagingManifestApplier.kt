@@ -19,10 +19,6 @@ abstract class NativeMessagingManifestApplier(val json: Json) : KoinComponent {
         return json.encodeToString(data)
     }
 
-    protected inline fun <reified T : Any> deserialize(string: String): T {
-        return json.decodeFromString(string)
-    }
-
     abstract fun updateManifests(manifests: NativeMessagingManifests)
     abstract fun removeManifests()
 

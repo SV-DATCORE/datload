@@ -59,7 +59,6 @@ import com.arkivanov.decompose.router.slot.childSlot
 import com.arkivanov.decompose.router.slot.dismiss
 import com.svdatcore.core.SelectionUtil
 import com.svdatcore.core.downloader.db.QueueModel
-import com.svdatcore.core.downloader.downloaditem.DownloadJobStatus
 import com.svdatcore.core.downloader.monitor.CompletedDownloadItemState
 import com.svdatcore.core.downloader.monitor.IDownloadItemState
 import com.svdatcore.core.downloader.monitor.ProcessingDownloadItemState
@@ -456,35 +455,6 @@ class HomeComponent(
         val lastItemId = queueItems.lastOrNull { itemsToMove.contains(it) }
         lastItemId?.let {
             sendEffect(BaseHomeComponent.Effects.Common.ScrollToDownloadItem(it, true))
-        }
-    }
-
-    fun reorderQueueItems(fromIndex: Int, toIndex: Int) {
-        val downloadQueue = getCurrentDownloadQueue() ?: return
-        val currentDraggingItem = runCatching {
-            downloadQueue.getQueueItemFromOrder(fromIndex)
-        }.getOrNull()
-        val listOfIds = selectionList.value
-            .let {
-                if (currentDraggingItem != null && !it.contains(currentDraggingItem)) {
-                    it.plus(currentDraggingItem)
-                } else {
-                    it
-                }
-            }
-
-        val delta = toIndex - fromIndex
-        downloadQueue.move(
-            listOfIds, delta
-        )
-        val queueItems = downloadQueue.queueModel.value.queueItems
-        val itemToScroll = if (delta > 0) {
-            queueItems.lastOrNull { listOfIds.contains(it) }
-        } else {
-            queueItems.firstOrNull { listOfIds.contains(it) }
-        }
-        itemToScroll?.let {
-            sendEffect(BaseHomeComponent.Effects.Common.ScrollToDownloadItem(it))
         }
     }
 

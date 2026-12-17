@@ -5,7 +5,6 @@ import com.svdatcore.core.downloader.connection.response.headers.getContentRange
 import com.svdatcore.core.downloader.connection.response.headers.extractFileNameFromContentDisposition
 import com.svdatcore.core.downloader.exception.UnSuccessfulResponseException
 import com.svdatcore.core.downloader.utils.FileNameUtil
-import com.svdatcore.core.downloader.utils.throwIf
 import com.svdatcore.core.util.HttpUrlUtils
 import com.svdatcore.core.util.ifThen
 

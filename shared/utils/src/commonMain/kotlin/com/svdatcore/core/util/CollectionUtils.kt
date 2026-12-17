@@ -39,11 +39,3 @@ fun <T> MutableList<T>.shift(index: Int, delta: Int): List<T> {
     add(newPosition, removeAt(index))
     return this
 }
-
-fun <T> MutableList<T>.shiftToLast(index: Int): List<T> {
-    return shift(index, lastIndex - index)
-}
-
-fun <T> MutableList<T>.shiftToFirst(index: Int): List<T> {
-    return shift(index, -index)
-}

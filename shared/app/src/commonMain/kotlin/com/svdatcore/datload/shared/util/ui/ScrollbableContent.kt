@@ -2,64 +2,20 @@ package com.svdatcore.datload.shared.util.ui
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import io.github.oikvpqya.compose.fastscroller.ScrollbarAdapter
 import io.github.oikvpqya.compose.fastscroller.ScrollbarStyle
 import io.github.oikvpqya.compose.fastscroller.rememberScrollbarAdapter
 
-
-@Composable
-fun TwoDimensionScrollableContent(
-    modifier: Modifier,
-    content: @Composable () -> Unit,
-    verticalAdapter: ScrollbarAdapter,
-    horizontalAdapter: ScrollbarAdapter
-) {
-    Row(modifier) {
-        Column(Modifier.weight(1f)) {
-            Box(Modifier.weight(1f)) {
-                content()
-            }
-            if (horizontalAdapter.needScroll()) {
-                MultiplatformHorizontalScrollbar(
-                    horizontalAdapter,
-                    Modifier.padding(
-                        top = 4.dp,
-                        bottom = 4.dp,
-                    )
-                )
-            }
-        }
-        if (verticalAdapter.needScroll()) {
-            MultiplatformVerticalScrollbar(
-                verticalAdapter,
-                Modifier.padding(
-                    start = 4.dp,
-                    end = 4.dp,
-                    bottom = 4.dp
-                )
-            )
-        }
-    }
-}
 
 @Composable
 fun VerticalScrollableContent(

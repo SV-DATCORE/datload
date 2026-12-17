@@ -216,17 +216,6 @@ fun createOpenOpenSourceThirdPartyLibrariesPage(
     }
 }
 
-fun createOpenTranslatorsPageAction(
-    opeTranslatorsPageManager: TranslatorsPageManager,
-): AnAction {
-    return simpleAction(
-        title = Res.string.meet_the_translators.asStringSource(),
-        icon = MyIcons.language,
-    ) {
-        opeTranslatorsPageManager.openTranslatorsPage()
-    }
-}
-
 val supportActionGroup = MenuItem.SubMenu(
     title = Res.string.support_and_community.asStringSource(),
     icon = MyIcons.group,

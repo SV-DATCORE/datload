@@ -1,7 +1,5 @@
 package com.svdatcore.datload.shared.ui.configurable.item
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import com.svdatcore.datload.shared.ui.configurable.Configurable
 import com.svdatcore.core.util.compose.StringSource
 import kotlinx.coroutines.flow.MutableStateFlow

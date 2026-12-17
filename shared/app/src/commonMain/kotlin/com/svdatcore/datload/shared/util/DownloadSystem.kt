@@ -6,7 +6,6 @@ import com.svdatcore.datload.shared.util.category.CategoryItemWithId
 import com.svdatcore.datload.shared.util.category.CategoryManager
 import com.svdatcore.datload.shared.util.category.CategorySelectionMode
 import com.svdatcore.datload.shared.util.downloaderror.IDownloadErrorMapperRegistry
-import com.svdatcore.datload.shared.util.downloaderror.faileddownloads.FailedDownloadErrorStorageInMemory
 import com.svdatcore.datload.shared.util.downloaderror.faileddownloads.FailedDownloads
 import com.svdatcore.datload.shared.util.downloaderror.faileddownloads.IFailedDownloadErrorStorage
 import com.svdatcore.datload.shared.util.ondownloadcompletion.OnDownloadCompletionActionRunner
@@ -15,21 +14,14 @@ import com.svdatcore.core.downloader.DownloadManager
 import com.svdatcore.core.downloader.NewDownloadItemProps
 import com.svdatcore.core.downloader.db.IDownloadListDb
 import com.svdatcore.core.downloader.downloaditem.*
-import com.svdatcore.core.downloader.downloaditem.contexts.ResumedBy
-import com.svdatcore.core.downloader.downloaditem.contexts.StoppedBy
-import com.svdatcore.core.downloader.downloaditem.contexts.User
-import com.svdatcore.core.downloader.downloaditem.DownloadStatus
 import com.svdatcore.core.downloader.monitor.IDownloadItemState
 import com.svdatcore.core.downloader.monitor.IDownloadMonitor
 import com.svdatcore.core.downloader.monitor.ProcessingDownloadItemState
 import com.svdatcore.core.downloader.monitor.isDownloadActiveFlow
 import com.svdatcore.core.downloader.queue.ManualDownloadQueue
 import com.svdatcore.core.downloader.queue.QueueManager
-import com.svdatcore.core.downloader.utils.OnDuplicateStrategy
 import com.svdatcore.core.util.suspendGuardedEntry
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -196,39 +188,8 @@ class DownloadSystem(
         return downloadListDB.getById(id) ?: return null
     }
 
-    suspend fun getDownloadItemByLink(link: String): List<IDownloadItem> {
-        return downloadListDB.getAll().filter {
-            it.link == link
-        }
-    }
-
     suspend fun getDownloadItemsBy(selector: (IDownloadItem) -> Boolean): List<IDownloadItem> {
         return downloadListDB.getAll().filter(selector)
-    }
-
-    suspend fun getOrCreateDownloadByLink(
-        downloadItem: IDownloadItem,
-    ): Long {
-        val items = getDownloadItemByLink(downloadItem.link)
-        if (items.isNotEmpty()) {
-            val completedFound = items.find { it.status == DownloadStatus.Completed }
-            if (completedFound != null) {
-                return completedFound.id
-            }
-            val id = items.sortedByDescending { it.dateAdded }.first().id
-            return id
-        }
-        val id = addDownload(
-            newDownload = NewDownloadItemProps(
-                downloadItem = downloadItem,
-                onDuplicateStrategy = OnDuplicateStrategy.AddNumbered,
-                extraConfig = null,
-                context = EmptyContext,
-            ),
-            queueId = null,
-            categoryId = null,
-        )
-        return id
     }
 
     fun getDownloadFile(downloadItem: IDownloadItem): File {
@@ -247,11 +208,6 @@ class DownloadSystem(
         }
     }
 
-
-    suspend fun getFilePathById(id: Long): File? {
-        val item = getDownloadItemById(id) ?: return null
-        return downloadManager.calculateOutputFile(item)
-    }
 
     fun addQueue(name: String) {
         scope.launch {

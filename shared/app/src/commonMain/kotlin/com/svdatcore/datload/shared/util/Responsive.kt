@@ -12,12 +12,6 @@ interface ResponsiveSize {
 }
 
 @Immutable
-data class WindowSize(
-    override val maxHeight: Dp,
-    override val maxWidth: Dp,
-) : ResponsiveSize
-
-@Immutable
 data class ContainerSize(
     override val maxHeight: Dp,
     override val maxWidth: Dp,
@@ -35,14 +29,6 @@ fun provideContainerSize(
         maxWidth,
         name ?: "not specified container"
     )
-}
-
-@Composable
-fun provideWindowSize(
-    maxHeight: Dp,
-    maxWidth: Dp,
-): ProvidedValue<WindowSize> {
-    return LocalWindowSize provides WindowSize(maxHeight, maxWidth)
 }
 
 @Composable
@@ -75,5 +61,4 @@ fun rememberResponsiveWidth(): ResponsiveTarget {
 }
 
 
-val LocalWindowSize = compositionLocalOf<WindowSize> { error("not initialized") }
 val LocalContainerSize = compositionLocalOf<ContainerSize> { error("not initialized") }

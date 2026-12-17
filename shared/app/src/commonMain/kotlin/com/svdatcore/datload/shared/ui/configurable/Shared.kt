@@ -274,11 +274,6 @@ private val LocalConfigurableIsVisible = compositionLocalOf<Boolean> {
 }
 
 @Composable
-fun isConfigVisible(): Boolean {
-    return LocalConfigurableIsVisible.current
-}
-
-@Composable
 fun isConfigEnabled(): Boolean {
     return LocalConfigurableIsEnabled.current
 }

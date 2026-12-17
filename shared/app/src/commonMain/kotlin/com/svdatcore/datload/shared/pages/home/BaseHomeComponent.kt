@@ -26,7 +26,6 @@ import com.svdatcore.datload.shared.util.category.DefaultCategories
 import com.svdatcore.datload.shared.util.extractors.linkextractor.DownloadCredentialsFromJson
 import com.svdatcore.datload.shared.util.mvi.ContainsEffects
 import com.svdatcore.datload.shared.util.mvi.supportEffects
-import com.svdatcore.datload.shared.util.qrcode.QRCodeCreator
 import com.arkivanov.decompose.ComponentContext
 import com.svdatcore.core.downloader.DownloadManagerEvents
 import com.svdatcore.core.downloader.db.QueueModel

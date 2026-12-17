@@ -22,27 +22,6 @@ import androidx.compose.ui.unit.Dp
 import com.svdatcore.datload.shared.util.ui.myColors
 
 @Composable
-fun BoxScope.HeaderFade(
-    topHeight: Dp,
-    color: Color = myColors.background,
-) {
-    Box(
-        Modifier
-            .align(Alignment.TopCenter)
-            .fillMaxWidth()
-            .height(topHeight)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        color,
-                        Color.Transparent,
-                    )
-                )
-            )
-    )
-}
-
-@Composable
 fun BoxScope.FooterFade(
     bottomHeight: Dp,
     color: Color = myColors.background,

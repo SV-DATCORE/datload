@@ -11,7 +11,6 @@ import com.svdatcore.datload.shared.ui.widget.table.customtable.TableState
 import com.svdatcore.datload.desktop.utils.*
 import com.svdatcore.core.util.compose.action.MenuItem
 import com.svdatcore.core.util.compose.action.buildMenu
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.svdatcore.datload.UpdateManager
@@ -46,7 +45,6 @@ import com.svdatcore.core.util.compose.asStringSourceWithARgs
 import com.svdatcore.core.util.platform.Platform
 import com.svdatcore.core.util.platform.isLinux
 import com.svdatcore.core.util.platform.isMac
-import com.svdatcore.core.util.platform.isWindows
 import com.svdatcore.core.util.torrent.TorrentLink
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
@@ -165,9 +163,6 @@ class HomeComponent(
         }
     )
     val categoriesWidth = _categoriesWidth.asStateFlow()
-    fun setCategoriesWidth(updater: (Dp) -> Dp) {
-        _categoriesWidth.value = updater(_categoriesWidth.value)
-    }
 
     private val _useCardView = homePageStateToPersist.mapTwoWayStateFlow(
         map = { it.useCardView },

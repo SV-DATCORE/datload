@@ -12,10 +12,6 @@ operator fun Color.div(percent: Float): Color = run {
     copy(alpha = percent)
 }
 
-fun Color.lighter(amount: Float = 0.1f): Color {
-    return toHsl().apply { laminate += amount }.toColor()
-}
-
 fun Color.darker(amount: Float = 0.1f): Color {
     return toHsl().apply { laminate -= amount }.toColor()
 }
@@ -37,15 +33,6 @@ value class HSLColor(val hsl: FloatArray) {
 
     override fun toString(): String {
         return """HSLColor( hue=$hue , saturation=$saturation , laminate=$laminate )"""
-    }
-
-    fun getHueInt(): Int {
-        return (hue * 360).toInt()
-    }
-
-    fun setHue(value: Int) {
-        val h = value.coerceIn(0..360)
-        hue = h / 360f
     }
 
     var hue

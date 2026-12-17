@@ -199,10 +199,6 @@ abstract class BaseAddMultiDownloadComponent(
         return itemId in selectionList
     }
 
-    val isTotalSelected by derivedStateOf {
-        totalList.all { it.getUniqueId() in selectionList }
-    }
-
     var lastSelectedId by mutableStateOf(null as NewDownloadInputsUniqueIdType?)
 
     fun setSelect(id: NewDownloadInputsUniqueIdType, selected: Boolean) {

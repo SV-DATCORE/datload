@@ -1,7 +1,6 @@
 package com.svdatcore.datload.android.pages.onboarding.initialsetup
 
 import com.svdatcore.datload.shared.settings.CommonSettings
-import com.svdatcore.datload.shared.ui.configurable.ConfigurableGroup
 import com.svdatcore.datload.shared.ui.theme.ThemeManager
 import com.svdatcore.datload.shared.util.BaseComponent
 import com.arkivanov.decompose.ComponentContext

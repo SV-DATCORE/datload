@@ -3,8 +3,6 @@ package com.svdatcore.core.downloader.downloaditem.hls
 import arrow.core.Option
 import arrow.core.getOrElse
 import com.svdatcore.core.downloader.downloaditem.IDownloadCredentials
-import com.svdatcore.core.downloader.downloaditem.http.HttpDownloadCredentials
-import com.svdatcore.core.downloader.downloaditem.http.IHttpDownloadCredentials
 import com.svdatcore.core.util.HttpUrlUtils
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

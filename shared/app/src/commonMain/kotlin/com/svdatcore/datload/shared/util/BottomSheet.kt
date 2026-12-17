@@ -54,12 +54,6 @@ class ResponsiveDialogState(
     var currentIsOpened by mutableStateOf(isOpened)
         internal set
 
-    val isFullyVisible by derivedStateOf {
-        val targetIsOpened = targetIsOpened
-        val currentIsOpened = currentIsOpened
-        targetIsOpened == currentIsOpened && targetIsOpened
-    }
-
     val isFullyInvisible by derivedStateOf {
         val targetIsOpened = targetIsOpened
         val currentIsOpened = currentIsOpened
@@ -68,10 +62,6 @@ class ResponsiveDialogState(
 
     val onFullyInvisibleFlow = snapshotFlow { isFullyInvisible }
         .filter { it }.map { }
-
-    val isIdle by derivedStateOf {
-        targetIsOpened == currentIsOpened
-    }
 
     fun show() {
         targetIsOpened = true

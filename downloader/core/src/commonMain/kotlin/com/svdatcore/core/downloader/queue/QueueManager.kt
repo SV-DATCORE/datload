@@ -128,15 +128,6 @@ class QueueManager(
         }
     }
 
-    fun getMainQueue(): DownloadQueue {
-        ensureBooted()
-        return requireNotNull(
-            queues.value.find {
-                it.id == DefaultQueueInfo.ID
-            }
-        ) { "we can't find main queue" }
-    }
-
     private fun createQueue(queueModel: QueueModel): DownloadQueue {
         return DownloadQueue(
             persistedData = QueueInfoPersistedData(
@@ -166,10 +157,6 @@ class QueueManager(
         //        return if (queue in 0..RESERVED_UNTIL_QUEUE_ID) {
 //            false
 //        } else true
-    }
-
-    fun isItemInQueue(downloadId: Long): Boolean {
-        return findItemInQueue(downloadId) != null
     }
 
     fun findItemInQueue(downloadId: Long): Long? {

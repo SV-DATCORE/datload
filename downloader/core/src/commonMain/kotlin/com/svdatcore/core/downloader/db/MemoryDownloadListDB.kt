@@ -50,10 +50,4 @@ class MemoryDownloadListDB : IDownloadListDb {
     private val flow = MutableSharedFlow<List<IDownloadItem>>(
         replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
-
-    suspend fun onDbUpdate() {
-        flow.tryEmit(getAll())
-    }
-
-    suspend fun allAsFlow() = flow
 }

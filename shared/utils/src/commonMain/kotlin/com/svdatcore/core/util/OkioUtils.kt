@@ -2,7 +2,6 @@ package com.svdatcore.core.util
 
 import okio.FileSystem
 import okio.Path
-import okio.Path.Companion.toPath
 
 fun Path.writeText(
     text: String,
@@ -39,22 +38,12 @@ fun Path.isDirectory(
     return fileSystem.metadataOrNull(this)?.isDirectory == true
 }
 
-fun Path.toAbsolute(
-    fileSystem: FileSystem = FileSystem.SYSTEM
-): Path {
-    return ifThen(!isAbsolute) {
-        fileSystem.canonicalize("".toPath()) / this
-    }
-}
-
 fun Path.listFiles(fileSystem: FileSystem = FileSystem.SYSTEM): List<Path> {
     return fileSystem.list(this)
 }
 fun Path.listFilesOrNull(fileSystem: FileSystem = FileSystem.SYSTEM): List<Path>? {
     return fileSystem.listOrNull(this)
 }
-
-fun Path.pathString(): String = toString()
 
 fun Path.createDirectories(
     fileSystem: FileSystem = FileSystem.SYSTEM
