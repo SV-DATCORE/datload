@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-21
+
 ### Added
 
 - Torrents, sur ordinateur et Android : collez un lien magnet, ou ouvrez un fichier `.torrent` (menu Fichier, glisser-déposer ou double-clic). Vous choisissez les fichiers à garder, puis la file d'attente, la pause, la reprise et les limites de vitesse marchent comme pour les autres téléchargements.
