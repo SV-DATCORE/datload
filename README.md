@@ -2,12 +2,12 @@
   <img width="140" src="assets/logo/app_logo_with_background.svg" alt="Logo Datload">
   <h1>Datload</h1>
   <p>Le gestionnaire de téléchargement rapide pour Windows, macOS, Linux et Android.</p>
-  <p><a href="https://github.com/SV-DATCORE/datload/releases/latest"><strong>Télécharger la dernière version</strong></a></p>
+  <p><a href="https://svdatcore.com/telecharger/datload"><strong>Télécharger la dernière version</strong></a></p>
 </div>
 
 ## Télécharger
 
-Ouvrez la [dernière version](https://github.com/SV-DATCORE/datload/releases/latest), puis choisissez le fichier de votre appareil :
+Téléchargez Datload sur [svdatcore.com/telecharger/datload](https://svdatcore.com/telecharger/datload) ; le site propose directement le fichier adapté à votre appareil :
 
 | Appareil | Fin du nom du fichier |
 |---|---|

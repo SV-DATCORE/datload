@@ -137,7 +137,7 @@ Datload envoie les téléchargements de votre navigateur à l'application Datloa
 • Le menu du clic droit envoie un lien, une image ou tous les liens d'un texte sélectionné.
 • Vous choisissez les types de fichiers, la taille minimale et les sites à ignorer.
 
-L'extension a besoin de l'application Datload, gratuite : https://github.com/SV-DATCORE/datload/releases
+L'extension a besoin de l'application Datload, gratuite : https://svdatcore.com/telecharger/datload
 
 Vos données restent sur votre ordinateur : rien n'est envoyé à SV DATCORE ni à un service tiers.
 
@@ -153,7 +153,7 @@ Datload sends the downloads of your browser to the Datload app installed on your
 • The right-click menu sends a link, an image or every link of a selected text.
 • You choose the file types, the minimum size and the websites to ignore.
 
-The extension needs the Datload app, which is free: https://github.com/SV-DATCORE/datload/releases
+The extension needs the Datload app, which is free: https://svdatcore.com/telecharger/datload
 
 Your data stays on your computer: nothing is sent to SV DATCORE or to any third party.
 
@@ -206,7 +206,7 @@ Send downloads (videos, links and files) from the browser to the Datload downloa
 
 ## Note pour les examinateurs (Chrome, Edge et Firefox)
 
-The extension works with the Datload desktop app (free, open source): https://github.com/SV-DATCORE/datload/releases
+The extension works with the Datload desktop app (free, open source): https://svdatcore.com/telecharger/datload
 1. Install and open Datload.
 2. Open any page with an MP4 or HLS video: the Datload button appears in a corner of the video. Click it.
 3. The "Add download" window opens in the app.
