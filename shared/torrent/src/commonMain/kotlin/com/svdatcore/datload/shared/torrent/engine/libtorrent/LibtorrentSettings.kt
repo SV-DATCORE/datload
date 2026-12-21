@@ -3,6 +3,7 @@ package com.svdatcore.datload.shared.torrent.engine.libtorrent
 import com.frostwire.jlibtorrent.SessionManager
 import com.frostwire.jlibtorrent.SettingsPack
 import com.frostwire.jlibtorrent.swig.settings_pack.bool_types
+import com.frostwire.jlibtorrent.swig.settings_pack.int_types
 import com.frostwire.jlibtorrent.swig.settings_pack.string_types
 import com.svdatcore.core.downloader.connection.proxy.Proxy
 import com.svdatcore.core.downloader.connection.proxy.ProxyType
@@ -21,8 +22,17 @@ internal fun settingsOf(network: TorrentNetwork, proxy: Proxy?): SettingsPack {
         // the limit is for the data only: with the acknowledgements of what is received, it would stop the downloads
         // at about 9 MB/s
         setBoolean(bool_types.rate_limit_ip_overhead.swigValue(), false)
-        // without this, a tracker which does not answer keeps the next one waiting for 10 seconds
+        // Allow slow links to connect without making other tracker tiers wait in line.
         setBoolean(bool_types.announce_to_all_tiers.swigValue(), true)
+        setInteger(int_types.tracker_receive_timeout.swigValue(), 30)
+        setInteger(int_types.tracker_completion_timeout.swigValue(), 45)
+        setInteger(int_types.peer_connect_timeout.swigValue(), 45)
+        setInteger(int_types.handshake_timeout.swigValue(), 45)
+        // libtorrent multiplies this delay by (failures + 1). Leave time for a
+        // second handshake with the only known peer before the 3-minute search ends.
+        setInteger(int_types.min_reconnect_time.swigValue(), 8)
+        // The first uTP packet uses milliseconds. Keep TCP fallback reasonably fast.
+        setInteger(int_types.utp_connect_timeout.swigValue(), 6_000)
         userAgent(network.clientName)
         setString(string_types.peer_fingerprint.swigValue(), SessionManager.peerFingerprint(FINGERPRINT))
         setEnableDht(network.findsPeers && !onlyTcp)

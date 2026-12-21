@@ -1,8 +1,11 @@
 package com.svdatcore.datload.shared.torrent.engine.libtorrent
 
 import com.frostwire.jlibtorrent.AddTorrentParams
+import com.frostwire.jlibtorrent.SessionManager
+import com.frostwire.jlibtorrent.SessionParams
 import com.frostwire.jlibtorrent.SettingsPack
 import com.frostwire.jlibtorrent.swig.settings_pack.bool_types
+import com.frostwire.jlibtorrent.swig.settings_pack.int_types
 import com.svdatcore.core.downloader.connection.proxy.Proxy
 import com.svdatcore.core.downloader.connection.proxy.ProxyType
 import com.svdatcore.datload.shared.torrent.engine.TorrentNetwork
@@ -14,6 +17,23 @@ class LibtorrentSettingsTest : FunSpec({
     fun proxy(type: ProxyType, user: String? = null) = Proxy(type, "proxy.example", 1080, user, user?.let { "secret" })
     fun settings(proxy: Proxy?) = settingsOf(TorrentNetwork("Datload/1.0"), proxy)
     fun SettingsPack.has(type: bool_types) = getBoolean(type.swigValue())
+
+    test("the running engine allows slow peer and tracker connections") {
+        val local = TorrentNetwork("test", listenOn = "127.0.0.1:0", findsPeers = false)
+        val session = SessionManager()
+        try {
+            session.start(SessionParams(settingsOf(local, null)))
+            val active = session.settings()
+            active.getInteger(int_types.peer_connect_timeout.swigValue()) shouldBe 45
+            active.getInteger(int_types.handshake_timeout.swigValue()) shouldBe 45
+            active.getInteger(int_types.min_reconnect_time.swigValue()) shouldBe 8
+            active.getInteger(int_types.utp_connect_timeout.swigValue()) shouldBe 6_000
+            active.getInteger(int_types.tracker_receive_timeout.swigValue()) shouldBe 30
+            active.getInteger(int_types.tracker_completion_timeout.swigValue()) shouldBe 45
+        } finally {
+            session.stop()
+        }
+    }
 
     test("never opens a port of the router") {
         val settings = settings(proxy = null)

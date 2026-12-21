@@ -39,10 +39,10 @@ internal class TorrentEvents(hashes: InfoHash) : AlertListener {
     private val deleted = CompletableDeferred<Unit>()
 
     // null when there is nothing to save
-    private val savedData = Channel<ByteArray?>(Channel.CONFLATED)
+    private val savedData = Channel<Any?>(Channel.CONFLATED)
 
     @Volatile
-    private var serialize: (AddTorrentParams) -> ByteArray = ::resumeFileOf
+    private var serialize: (AddTorrentParams) -> Any = ::resumeFileOf
 
     override fun types(): IntArray = handledTypes
 
@@ -76,7 +76,7 @@ internal class TorrentEvents(hashes: InfoHash) : AlertListener {
                 v2 != null && hashes.hasV2() && hashes.v2.toHex() == v2
     }
 
-    private fun read(params: AddTorrentParams): ByteArray? {
+    private fun read(params: AddTorrentParams): Any? {
         return runCatching { serialize(params) }.onFailure { it.printStackTrace() }.getOrNull()
     }
 
@@ -106,19 +106,24 @@ internal class TorrentEvents(hashes: InfoHash) : AlertListener {
     /**
      * null when the people who share it have not sent it yet
      */
-    suspend fun askTorrentFile(handle: TorrentHandle): ByteArray? {
-        return ask(handle, TorrentHandle.SAVE_INFO_DICT, ::torrentFileOf)
+    suspend fun askTorrentFile(handle: TorrentHandle): FetchedTorrent? {
+        return ask(handle, TorrentHandle.SAVE_INFO_DICT) { params ->
+            // The .torrent format omits peers. Copy them before the native alert is released.
+            val peers = params.peers().take(50).map { it.clone() }
+            FetchedTorrent(torrentFileOf(params), peers)
+        }
     }
 
-    private suspend fun ask(
+    @Suppress("UNCHECKED_CAST")
+    private suspend fun <T : Any> ask(
         handle: TorrentHandle,
         flags: resume_data_flags_t,
-        serialize: (AddTorrentParams) -> ByteArray,
-    ): ByteArray? {
+        serialize: (AddTorrentParams) -> T,
+    ): T? {
         this.serialize = serialize
         savedData.tryReceive()
         handle.saveResumeData(flags)
-        return withTimeoutOrNull(ANSWER_TIMEOUT) { savedData.receive() }
+        return withTimeoutOrNull(ANSWER_TIMEOUT) { savedData.receive() } as T?
     }
 
     suspend fun awaitDeletion() {

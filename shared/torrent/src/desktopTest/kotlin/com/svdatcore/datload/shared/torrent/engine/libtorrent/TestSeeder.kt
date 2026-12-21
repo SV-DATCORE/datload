@@ -12,7 +12,7 @@ import java.net.ServerSocket
  * Somebody who has the whole torrent, on this computer: nothing goes out to the internet.
  */
 class TestSeeder(private val files: File) : AutoCloseable {
-    private val port = ServerSocket(0).use { it.localPort }
+    val port = ServerSocket(0).use { it.localPort }
     val content: ByteArray = TorrentBuilder().path(files).generate().entry().bencode()
     private val info = TorrentInfo(content)
     private val session = SessionManager().apply {

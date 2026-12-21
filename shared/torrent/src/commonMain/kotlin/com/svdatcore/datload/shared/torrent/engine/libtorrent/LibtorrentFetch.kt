@@ -3,6 +3,7 @@ package com.svdatcore.datload.shared.torrent.engine.libtorrent
 import com.frostwire.jlibtorrent.AddTorrentParams
 import com.frostwire.jlibtorrent.SessionHandle
 import com.frostwire.jlibtorrent.SessionManager
+import com.frostwire.jlibtorrent.TcpEndpoint
 import com.frostwire.jlibtorrent.TorrentFlags
 import com.svdatcore.datload.shared.torrent.TorrentException
 import com.svdatcore.datload.shared.torrent.TorrentFailure
@@ -10,6 +11,8 @@ import java.io.File
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.withTimeoutOrNull
+
+internal class FetchedTorrent(val content: ByteArray, val peers: List<TcpEndpoint>)
 
 /**
  * Gets the .torrent file of a magnet link from the people who have it, without downloading anything else.
@@ -21,7 +24,7 @@ internal class LibtorrentFetch(
     private val folder: File,
     private val timeout: Duration,
 ) {
-    suspend fun run(magnet: String): ByteArray {
+    suspend fun run(magnet: String): FetchedTorrent {
         val params = try {
             AddTorrentParams.parseMagnetUri(magnet)
         } catch (e: IllegalArgumentException) {

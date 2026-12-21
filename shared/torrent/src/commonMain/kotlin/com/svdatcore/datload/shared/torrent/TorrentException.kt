@@ -10,7 +10,7 @@ enum class TorrentFailure(val canRetry: Boolean = false) {
     INVALID_TORRENT,
 
     /**
-     * a magnet link only tells which torrent to look for, nobody answered with its list of files
+     * Nobody responded with metadata or connected to start the transfer.
      */
     NO_PEERS(canRetry = true),
     TORRENT_FILE_UNREACHABLE(canRetry = true),

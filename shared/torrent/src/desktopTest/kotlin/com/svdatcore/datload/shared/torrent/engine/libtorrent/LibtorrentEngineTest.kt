@@ -1,5 +1,8 @@
 package com.svdatcore.datload.shared.torrent.engine.libtorrent
 
+import com.frostwire.jlibtorrent.SessionManager
+import com.frostwire.jlibtorrent.SessionParams
+import com.frostwire.jlibtorrent.swig.settings_pack.bool_types
 import com.svdatcore.datload.shared.torrent.TestFolders
 import com.svdatcore.datload.shared.torrent.TorrentException
 import com.svdatcore.datload.shared.torrent.TorrentFailure
@@ -14,11 +17,14 @@ import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import java.io.File
+import java.net.InetAddress
+import java.net.ServerSocket
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -26,7 +32,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeout
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 
 private const val MB = 1024 * 1024
 
@@ -83,6 +92,25 @@ class LibtorrentEngineTest : FunSpec({
             }
             // nothing is kept open
             transfer.output.deleteRecursively() shouldBe true
+        }
+    }
+
+    test("keeps the peer that supplied the metadata when the tracker only returns it once") {
+        val file = folders.create().resolve("sample.bin").apply { writeBytes(Random(4).nextBytes(MB)) }
+        TestSeeder(file).use { seeder ->
+            MockWebServer().use { tracker ->
+                tracker.start()
+                val peer = "d2:ip9:127.0.0.14:porti${seeder.port}ee"
+                tracker.enqueue(MockResponse.Builder().body("d8:intervali1800e5:peersl${peer}ee").build())
+                repeat(6) { tracker.enqueue(MockResponse.Builder().body("d8:intervali1800e5:peers0:e").build()) }
+                val magnet = seeder.magnet.substringBefore("&x.pe=") +
+                        "&tr=http%3A%2F%2F127.0.0.1%3A${tracker.port}%2Fannounce"
+                val torrent = engine.fetch(magnet)
+                // A saved job reads the .torrent again before starting the transfer.
+                val transfer = transferOf(engine.read(torrent.content), magnet)
+                withTimeout(12.seconds) { engine.download(transfer).last() }
+                transfer.output.readBytes() contentEquals file.readBytes() shouldBe true
+            }
         }
     }
 
@@ -155,6 +183,54 @@ class LibtorrentEngineTest : FunSpec({
         )
         shouldThrow<TorrentException> { lonely.fetch("magnet:?xt=urn:btih:${"a".repeat(40)}") }
             .failure shouldBe TorrentFailure.NO_PEERS
+    }
+
+    test("a TCP connection without a BitTorrent handshake cannot keep the search alive") {
+        val network = TorrentNetwork("test", listenOn = "127.0.0.1:0", findsPeers = false)
+        val settings = settingsOf(network, null)
+        // Prevent the initial uTP attempt from consuming the entire test timeout.
+        settings.setBoolean(bool_types.enable_outgoing_utp.swigValue(), false)
+        TestSeeder(createAlbum()).use { seeder ->
+            ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { silent ->
+                val magnet = seeder.magnet.substringBefore("&x.pe=") + "&x.pe=127.0.0.1:${silent.localPort}"
+                val transfer = transferOf(engine.read(seeder.content), magnet)
+                val session = SessionManager().apply { start(SessionParams(settings)) }
+                silent.soTimeout = 5000
+                val socket = scope.async(Dispatchers.IO) { silent.accept() }
+                var maxPeers = 0
+                try {
+                    val task = LibtorrentTransfer(session, transfer, Mutex(), 3.seconds) { emptyList() }
+                    val error = shouldThrow<TorrentException> {
+                        withTimeout(7.seconds) { task.run { maxPeers = maxOf(maxPeers, it.peers) } }
+                    }
+                    maxPeers shouldBe 0
+                    error.failure shouldBe TorrentFailure.NO_PEERS
+                } finally {
+                    session.stop()
+                    // Prove a real TCP connection was made during the test.
+                    socket.await().close()
+                }
+            }
+        }
+    }
+
+    test("a transfer with metadata but no peers can be retried and resumed") {
+        val lonely = LibtorrentEngine(
+            network = TorrentNetwork("test", listenOn = "127.0.0.1:0", findsPeers = false),
+            scope = scope, folder = folders.create(), peerTimeout = 1.seconds, idleTime = 0.seconds,
+        )
+        TestSeeder(createAlbum()).use { seeder ->
+            val transfer = transferOf(lonely.read(seeder.content), magnet = null)
+            val error = shouldThrow<TorrentException> {
+                withTimeout(10.seconds) { lonely.download(transfer).last() }
+            }
+            error.failure shouldBe TorrentFailure.NO_PEERS
+            error.isCritical() shouldBe false
+            transfer.resumeFile.length() shouldBeGreaterThan 0
+            val retry = transferOf(transfer.torrent, seeder.magnet, transfer.output, resumeFile = transfer.resumeFile)
+            val last = withTimeout(30.seconds) { engine.download(retry).last() }
+            last.receivedBytes shouldBe last.wantedBytes
+        }
     }
 
     test("refuses what is not a torrent") {

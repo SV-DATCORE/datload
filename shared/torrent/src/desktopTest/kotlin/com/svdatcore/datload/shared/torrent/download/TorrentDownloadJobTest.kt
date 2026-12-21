@@ -346,6 +346,21 @@ class TorrentDownloadJobTest : FunSpec({
         bench.output.relativeFiles() shouldBe listOf("ubuntu.iso")
     }
 
+    test("retries a peer timeout after metadata without changing the destination") {
+        var attempts = 0
+        val bench = Bench(FakeTorrentEngine(onDownload = { transfer ->
+            emit(TorrentProgress(0, 60))
+            if (++attempts == 1) throw TorrentException(TorrentFailure.NO_PEERS, "no peers")
+            complete(transfer)
+        }), maxRetries = 1)
+        val id = bench.add()
+        bench.manager.resume(id)
+        bench.waitUntilCompleted(id)
+        bench.engine.fetched.toList() shouldBe listOf(MAGNET)
+        bench.engine.transfers shouldHaveSize 2
+        bench.engine.transfers.first().output shouldBe bench.engine.transfers.last().output
+    }
+
     test("tries again when nobody answers, then says why it stops") {
         var calls = 0
         val bench = Bench(
