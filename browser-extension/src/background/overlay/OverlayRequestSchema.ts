@@ -1,5 +1,5 @@
 import {OverlayMessages} from "~/overlay/OverlayProtocol";
-import {z} from "~/utils/Zod";
+import * as z from "~/utils/Zod";
 
 const MAX_URL_LENGTH = 32_768
 

@@ -32,6 +32,7 @@ export const fakeBrowser = {
         },
     },
     tabs: {
+        onCreated: createEvent(),
         get: vi.fn(),
         query: vi.fn(async (): Promise<{ id?: number }[]> => []),
         sendMessage: vi.fn(async () => undefined),
@@ -40,5 +41,24 @@ export const fakeBrowser = {
     },
     cookies: {
         getAll: vi.fn(async (): Promise<{ name: string, value: string }[]> => []),
+    },
+    contextMenus: {
+        create: vi.fn(),
+        removeAll: vi.fn(async () => undefined),
+        onClicked: createEvent(),
+    },
+    webRequest: {
+        onSendHeaders: createEvent(),
+        onHeadersReceived: createEvent(),
+        onErrorOccurred: createEvent(),
+        onResponseStarted: createEvent(),
+        onCompleted: createEvent(),
+    },
+    downloads: {
+        onCreated: createEvent(),
+        cancel: vi.fn(async (_id: number) => undefined),
+        erase: vi.fn(async () => []),
+        pause: vi.fn(async (_id: number) => undefined),
+        resume: vi.fn(async (_id: number) => undefined),
     },
 }

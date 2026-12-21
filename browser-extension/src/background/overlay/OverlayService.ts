@@ -3,6 +3,7 @@ import {parseOverlayRequest} from "~/background/overlay/OverlayRequestSchema";
 import {DownloadRequestExtraInfo} from "~/interfaces/DownloadRequestExtraInfo";
 import {DownloadRequestHeaders, DownloadRequestItem} from "~/interfaces/DownloadRequestItem";
 import {DetectedMedia} from "~/media/MediaOnTab";
+import {isYouTubeUrl} from "~/media/MediaBlackList";
 import {createStreamFileName, toOverlayMedia} from "~/media/MediaPresentation";
 import {DownloadResult, DownloadTarget, OverlayMessages, OverlayState} from "~/overlay/OverlayProtocol";
 
@@ -82,7 +83,8 @@ export class OverlayService {
             return null
         }
         const link = known?.url ?? (target.kind === "direct" ? target.url : null)
-        if (link === null || !isWebUrl(link)) {
+        if (link === null || !isWebUrl(link) || isYouTubeUrl(link) ||
+            !this.dependencies.isEnabledFor([frame.page.url, frame.frameUrl])) {
             return null
         }
         const isStream = known?.type === "hls"

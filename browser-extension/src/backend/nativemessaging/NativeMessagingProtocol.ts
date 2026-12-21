@@ -1,5 +1,5 @@
 import {NativeMessagingApiError, NetworkError} from "~/backend/BackendError";
-import {z} from "~/utils/Zod";
+import * as z from "~/utils/Zod";
 
 const BROWSER_ID_PREFIX = "B_";
 const NATIVE_ID_PREFIX = "N_";

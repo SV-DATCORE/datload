@@ -1,8 +1,10 @@
 import {DownloadRequestItem} from "~/interfaces/DownloadRequestItem";
+import {isYouTubeUrl} from "~/media/MediaBlackList";
 
 export function getLinksFromSelection(selection:Selection): Array<DownloadRequestItem> {
     const items: Set<DownloadRequestItem> = new Set()
     const downloadPage = document.location.href
+    if (isYouTubeUrl(downloadPage)) return []
     for (let i = 0; i < selection.rangeCount; i++) {
         const node = selection.getRangeAt(i).commonAncestorContainer
         if (!isElementNode(node)) {
@@ -12,10 +14,7 @@ export function getLinksFromSelection(selection:Selection): Array<DownloadReques
             if (!selection.containsNode(linkNode,true)){
                 continue
             }
-            if (!linkNode.href){
-                continue
-            }
-            if (linkNode.href) {
+            if (linkNode.href && !isYouTubeUrl(linkNode.href)) {
                 items.add({
                     link: linkNode.href,
                     headers: null,

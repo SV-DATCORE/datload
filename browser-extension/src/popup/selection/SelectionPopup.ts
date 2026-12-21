@@ -109,31 +109,8 @@ function createUi(
     `;
     shadowRoot.appendChild(styleEl);
 
-    // Create HTML content without inline style
-    const popupString = `
-<div dir="ltr" class="datload">
-    <div class="download-btn">
-        <div class="appIcon">
-            <svg width="100%" height="100%" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect width="64" height="64" rx="14" fill="#3C3489"/>
-                <path d="M17 13H29A19 19 0 0 1 29 51H17Z" stroke="#AFA9EC" stroke-width="5" stroke-linejoin="round"/>
-                <path d="M30 21V40M23 33L30 40L37 33" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-        </div>
-        <span>${downloadSelectedText}</span>
-    </div>
-    <div class="close-btn">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M5.29289 5.29289C5.68342 4.90237 6.31658 4.90237 6.70711 5.29289L12 10.5858L17.2929 5.29289C17.6834 4.90237 18.3166 4.90237 18.7071 5.29289C19.0976 5.68342 19.0976 6.31658 18.7071 6.70711L13.4142 12L18.7071 17.2929C19.0976 17.6834 19.0976 18.3166 18.7071 18.7071C18.3166 19.0976 17.6834 19.0976 17.2929 18.7071L12 13.4142L6.70711 18.7071C6.31658 19.0976 5.68342 19.0976 5.29289 18.7071C4.90237 18.3166 4.90237 17.6834 5.29289 17.2929L10.5858 12L5.29289 6.70711C4.90237 6.31658 4.90237 5.68342 5.29289 5.29289Z" fill="currentColor"/>
-        </svg>
-    </div>
-</div>
-    `;
-
-    // Append the popup content to the shadow root
-    const container = document.createElement("div");
-    container.innerHTML = popupString;
-    shadowRoot.appendChild(container.firstElementChild!);
+    // Build popup DOM nodes directly to avoid innerHTML assignment.
+    shadowRoot.appendChild(createPopupElement(downloadSelectedText));
 
     el.classList.add(POPUP_CLASSNAME);
 
@@ -160,6 +137,83 @@ function createUi(
     el.style.zIndex = "9999";
     el.style.top = offsetY + "px";
     el.style.left = offsetX + "px";
+}
+
+function createSvg(attributes: Record<string, string>, children: Array<{ tag: string; attrs: Record<string, string> }>): SVGSVGElement {
+    const svgNs = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNs, "svg");
+    for (const [key, value] of Object.entries(attributes)) {
+        svg.setAttribute(key, value);
+    }
+    for (const child of children) {
+        const node = document.createElementNS(svgNs, child.tag);
+        for (const [key, value] of Object.entries(child.attrs)) {
+            node.setAttribute(key, value);
+        }
+        svg.appendChild(node);
+    }
+    return svg;
+}
+
+function createPopupElement(downloadSelectedText: string): HTMLDivElement {
+    const root = document.createElement("div");
+    root.dir = "ltr";
+    root.className = "datload";
+
+    const downloadBtn = document.createElement("div");
+    downloadBtn.className = "download-btn";
+
+    const appIcon = document.createElement("div");
+    appIcon.className = "appIcon";
+    appIcon.appendChild(createSvg(
+        {width: "100%", height: "100%", viewBox: "0 0 64 64", fill: "none"},
+        [
+            {tag: "rect", attrs: {width: "64", height: "64", rx: "14", fill: "#3C3489"}},
+            {
+                tag: "path",
+                attrs: {
+                    d: "M17 13H29A19 19 0 0 1 29 51H17Z",
+                    stroke: "#AFA9EC",
+                    "stroke-width": "5",
+                    "stroke-linejoin": "round",
+                },
+            },
+            {
+                tag: "path",
+                attrs: {
+                    d: "M30 21V40M23 33L30 40L37 33",
+                    stroke: "#FFFFFF",
+                    "stroke-width": "4.5",
+                    "stroke-linecap": "round",
+                    "stroke-linejoin": "round",
+                },
+            },
+        ],
+    ));
+
+    const label = document.createElement("span");
+    label.textContent = downloadSelectedText;
+    downloadBtn.append(appIcon, label);
+
+    const closeBtn = document.createElement("div");
+    closeBtn.className = "close-btn";
+    closeBtn.appendChild(createSvg(
+        {width: "12", height: "12", viewBox: "0 0 24 24", fill: "none"},
+        [
+            {
+                tag: "path",
+                attrs: {
+                    "fill-rule": "evenodd",
+                    "clip-rule": "evenodd",
+                    d: "M5.29289 5.29289C5.68342 4.90237 6.31658 4.90237 6.70711 5.29289L12 10.5858L17.2929 5.29289C17.6834 4.90237 18.3166 4.90237 18.7071 5.29289C19.0976 5.68342 19.0976 6.31658 18.7071 6.70711L13.4142 12L18.7071 17.2929C19.0976 17.6834 19.0976 18.3166 18.7071 18.7071C18.3166 19.0976 17.6834 19.0976 17.2929 18.7071L12 13.4142L6.70711 18.7071C6.31658 19.0976 5.68342 19.0976 5.29289 18.7071C4.90237 18.3166 4.90237 17.6834 5.29289 17.2929L10.5858 12L5.29289 6.70711C4.90237 6.31658 4.90237 5.68342 5.29289 5.29289Z",
+                    fill: "currentColor",
+                },
+            },
+        ],
+    ));
+
+    root.append(downloadBtn, closeBtn);
+    return root;
 }
 
 function getScrollbarWidth() {

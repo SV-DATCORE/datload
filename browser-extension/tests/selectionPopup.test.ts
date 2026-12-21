@@ -31,4 +31,16 @@ describe("button on selected links", () => {
         expect(onClicked).not.toHaveBeenCalled()
         expect(document.querySelector(".datload-selection-popup")).toBeNull()
     })
+    it("renders localized text as plain text without HTML injection", async () => {
+        const browser = (await import("webextension-polyfill")).default
+        const spy = vi.spyOn(browser.i18n, "getMessage").mockReturnValueOnce('<img src=x onerror="boom">')
+        try {
+            showAddDownloadPopupUi({x: 10, y: 10}, () => true)
+            const shadow = document.querySelector(".datload-selection-popup")?.shadowRoot
+            expect(shadow?.querySelector("img")).toBeNull()
+            expect(shadow?.querySelector(".download-btn span")?.textContent).toBe('<img src=x onerror="boom">')
+        } finally {
+            spy.mockRestore()
+        }
+    })
 })

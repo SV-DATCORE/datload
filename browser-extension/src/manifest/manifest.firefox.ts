@@ -4,10 +4,10 @@ import {
     getBrowserActionInfo,
     getCommonPermissions,
     getHostPermissions
-} from "./shared";
-import {FIREFOX_EXTENSION_ID} from "./ExtensionIdentity";
+} from "./shared.ts";
+import {FIREFOX_EXTENSION_ID} from "./ExtensionIdentity.ts";
 import ManifestV2 = chrome.runtime.ManifestV2;
-import pkg from "../../package.json";
+import pkg from "../../package.json" with {type: "json"};
 
 export function getManifestForFirefox(): ManifestV2 {
     return {
@@ -21,8 +21,8 @@ export function getManifestForFirefox(): ManifestV2 {
         browser_specific_settings: {
             gecko: {
                 id: FIREFOX_EXTENSION_ID,
-                // first version that shows data_collection_permissions when the extension is installed
-                strict_min_version: "140.0",
+                // first version that supports data_collection_permissions on both desktop and Android
+                strict_min_version: "142.0",
                 // required by Firefox Add-ons, even when the data only goes to an app on the same computer
                 data_collection_permissions: {
                     // addresses of the files, and cookies and headers of their website

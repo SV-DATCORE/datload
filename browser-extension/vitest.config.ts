@@ -4,7 +4,7 @@ import {defineConfig} from "vitest/config";
 export default defineConfig({
     resolve: {
         alias: {
-            "~": path.resolve(__dirname, "./src"),
+            "~": path.resolve(import.meta.dirname, "./src"),
         },
     },
     test: {
@@ -25,6 +25,10 @@ export default defineConfig({
                 "src/utils/UnitFormat.ts",
                 "src/configs/Config.ts",
                 "src/backend/HttpApi.ts",
+                "src/background/actions.ts",
+                "src/linkgrabber/DownloadLinkInterceptor.ts",
+                "src/contextmenus/ContextMenus.ts",
+                "src/utils/LinkExtractor.ts",
             ],
             thresholds: {lines: 80, functions: 80, statements: 80, branches: 80},
         },

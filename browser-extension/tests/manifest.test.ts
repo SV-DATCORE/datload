@@ -57,7 +57,7 @@ describe("manifests", () => {
         const {gecko} = (await loadManifest("firefox")).browser_specific_settings
         // links are "browsing activity", cookies and headers are "website content"
         expect(gecko.data_collection_permissions).toEqual({required: ["browsingActivity", "websiteContent"]})
-        expect(parseInt(gecko.strict_min_version)).toBeGreaterThanOrEqual(140)
+        expect(parseInt(gecko.strict_min_version)).toBeGreaterThanOrEqual(142)
     })
     it("runs the video button in embedded players too", async () => {
         const manifest = await loadManifest("chrome")

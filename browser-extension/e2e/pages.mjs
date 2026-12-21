@@ -7,6 +7,8 @@ const hlsPlayer = master => `<video id="player" muted autoplay></video><script s
 /** Pages of the test website, by path. */
 export function createPages({cdn, embed}) {
     return {
+        "/links": '<p>Start <a href="https://youtu.be/Datload0001">video</a> <a href="/book.zip">book</a> end</p>',
+        "/capture": '<a href="/book.zip">Download</a>',
         "/file": `<video src="${cdn}/film.mp4" controls muted></video>`,
         "/two": `<video src="${cdn}/film.mp4" muted></video><video src="${cdn}/film.mp4?2" muted></video>`,
         "/stream": hlsPlayer(`${cdn}/master.m3u8`),

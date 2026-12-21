@@ -7,6 +7,7 @@ import {DefinedCommands} from "~/message/Commands";
 import {distinctUntilChanged, map} from "rxjs";
 import {DisposablePossibleType} from "~/utils/disposable";
 import {isContextMenuAvailable} from "~/contextmenus/ContextMenuAvailabilityCheck";
+import {isYouTubeUrl} from "~/media/MediaBlackList";
 
 const optionIds = Object.freeze({
     downloadWithDatload: "download-with-datload",
@@ -37,13 +38,11 @@ async function recreateOptions(
 
 function createOnCLickHandlers() {
     browser.contextMenus.onClicked.addListener(async (args, clickedTab) => {
+        if (isYouTubeUrl(args.pageUrl) || isYouTubeUrl(args.frameUrl) || isYouTubeUrl(clickedTab?.url)) return
         switch (args.menuItemId) {
             case optionIds.downloadWithDatload:
                 const link = args.linkUrl || args.srcUrl
-                if (!link) {
-                    console.log("there is no valid link returning")
-                    return
-                }
+                if (!link || isYouTubeUrl(link)) return
                 const downloadPage = args.pageUrl ?? null
                 const description = args.linkText ?? null
                 let headers: DownloadRequestHeaders | null = null

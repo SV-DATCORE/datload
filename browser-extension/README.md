@@ -4,7 +4,7 @@
   <p>Envoie les vidéos, liens et fichiers de votre navigateur à l'application Datload.</p>
 </div>
 
-Une seule extension pour Chrome, Edge, Opera, Brave et Vivaldi (version 120 ou plus), et une version pour Firefox (140 ou plus).
+Une seule extension pour Chrome, Edge, Opera, Brave et Vivaldi (version 120 ou plus), et une version pour Firefox (142 ou plus).
 L'application Datload doit être ouverte sur le même ordinateur.
 
 ## Fonctions
@@ -22,12 +22,14 @@ L'application Datload doit être ouverte sur le même ordinateur.
 L'application Datload pour ordinateur contient l'extension pour Chrome, Edge, Opera, Brave et Vivaldi. Elle la range dans `.datload/browser-extension`, dans votre dossier personnel, et ouvre un guide au premier lancement. Pour le revoir : menu « Outils », « Télécharger l'extension du navigateur ».
 Ensuite, l'extension suit les mises à jour de l'application : elle se recharge toute seule, en moins d'une minute. Rechargez les pages déjà ouvertes pour y retrouver le bouton.
 
-Pour fabriquer l'extension vous-même, il faut [Node.js](https://nodejs.org) 20 ou plus :
+Pour fabriquer l'extension vous-même, utilisez [Node.js](https://nodejs.org) 24 comme dans la compilation automatisée.
 
 ```bash
 npm ci
 npm run pack
 ```
+
+Les deux règles `overrides` de `package.json` fixent les versions corrigées de `css-what` et `minimatch` utilisées par les outils de Mozilla. Retirez-les quand `cheerio-select` et `multimatch` accepteront ces versions, puis vérifiez avec `npm audit` et `npm run lint:firefox`.
 
 ### Chrome, Edge, Opera, Brave, Vivaldi
 
@@ -77,6 +79,7 @@ L'extension n'envoie rien à SV DATCORE ni à un service tiers. Elle transmet à
 | `npm test` / `npm run test:coverage` | Tests unitaires, couverture |
 | `npm run typecheck` | Vérification des types |
 | `npm run test:e2e` | Essais dans Chrome et Edge installés (il faut aussi `ffmpeg`) |
+| `npm run test:e2e:firefox` | Essai dans Firefox installé (il faut aussi `ffmpeg`) |
 | `npm run test:e2e:update` | Essai du rechargement automatique dans Chrome et Edge installés |
 | `npm run lint:firefox` | Contrôle de Mozilla sur `dist/firefox` |
 

@@ -7,6 +7,7 @@
   "repository": "https://github.com/SV-DATCORE/datload",
   "homepage": "https://svdatcore.com",
   "private": true,
+  "type": "module",
   "license": "Apache-2.0",
   "scripts": {
     "build": "npm run build:chrome && npm run build:firefox",
@@ -19,6 +20,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "node e2e/run.mjs",
+    "test:e2e:firefox": "node e2e/firefox.mjs",
     "test:e2e:update": "node e2e/update.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "lint:firefox": "web-ext lint --source-dir ./dist/firefox",
@@ -28,33 +30,31 @@
     "pack": "npm run pack:chrome && npm run pack:chrome:store && npm run pack:firefox"
   },
   "devDependencies": {
-    "@samrum/vite-plugin-web-extension": "^5.1.1",
     "@types/chrome": "^0.0.321",
-    "@types/lodash": "^4.17.16",
+    "@types/node": "^24.0.0",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.1",
     "@types/webextension-polyfill": "^0.12.3",
-    "@vitejs/plugin-react": "^4.0.0",
-    "@vitest/coverage-v8": "^3.2.7",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "autoprefixer": "^10.4.16",
     "cross-env": "^7.0.3",
     "daisyui": "^4.4.19",
+    "esbuild": "^0.28.2",
     "hls.js": "^1.7.5",
     "jsdom": "^26.1.0",
     "postcss": "^8.4.32",
-    "puppeteer-core": "^24.43.1",
+    "puppeteer-core": "^26.3.0",
     "tailwindcss": "^3.3.6",
     "typescript": "^5.0.4",
-    "vite": "~4.3.9",
-    "vite-plugin-environment": "^1.1.3",
-    "vitest": "^3.2.7",
-    "web-ext": "^8.10.0"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "web-ext": "^10.10.0"
   },
   "dependencies": {
     "classnames": "^2.5.1",
     "hls-parser": "^0.15.0",
     "is-network-error": "^1.0.0",
-    "lodash": "^4.17.21",
     "match-url-wildcard": "^0.0.5",
     "mobx": "^6.12.0",
     "mobx-react-lite": "^4.0.5",
@@ -62,7 +62,17 @@
     "react-dom": "^18.2.0",
     "rxjs": "^7.8.2",
     "webext-bridge": "^6.0.1",
-    "webextension-polyfill": "^0.12.0",
-    "zod": "^4.4.3"
+    "webextension-polyfill": "^0.12.0"
+  },
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
+  "overrides": {
+    "cheerio-select": {
+      "css-what": "8.1.0"
+    },
+    "multimatch": {
+      "minimatch": "11.0.18"
+    }
   }
 }

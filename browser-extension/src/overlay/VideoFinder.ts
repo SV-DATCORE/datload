@@ -42,7 +42,11 @@ function getShadowRoot(element: Element): ShadowRoot | null {
     if (firefoxShadowRoot !== undefined) {
         return firefoxShadowRoot
     }
-    if (typeof chrome !== "undefined" && chrome.dom?.openOrClosedShadowRoot) {
+    if (
+        process.env.EXTENSION_TARGET !== "firefox" &&
+        typeof chrome !== "undefined" &&
+        chrome.dom?.openOrClosedShadowRoot
+    ) {
         return chrome.dom.openOrClosedShadowRoot(element as HTMLElement)
     }
     return null

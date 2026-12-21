@@ -1,4 +1,4 @@
-import pkg from "../../package.json";
+import pkg from "../../package.json" with {type: "json"};
 import ManifestPermissions = chrome.runtime.ManifestPermissions;
 
 const ALL_WEB_PAGES = ["*://*/*"]
@@ -21,12 +21,12 @@ export function getBaseManifest() {
         content_scripts: [
             {
                 matches: ALL_WEB_PAGES,
-                js: ["src/entrypoint/ContentScript.ts"],
+                js: ["src/entrypoint/ContentScript.js"],
             },
             {
                 // embedded players live in frames, so this one runs in all of them
                 matches: ALL_WEB_PAGES,
-                js: ["src/entrypoint/VideoOverlay.ts"],
+                js: ["src/entrypoint/VideoOverlay.js"],
                 all_frames: true,
                 match_about_blank: true,
             },
@@ -48,7 +48,7 @@ export function getBrowserActionInfo() {
 }
 
 export function getBackgroundScript() {
-    return "src/entrypoint/Background.ts"
+    return "src/entrypoint/Background.js"
 }
 
 export function getHostPermissions() {

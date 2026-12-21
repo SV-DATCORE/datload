@@ -4,8 +4,8 @@ import {
     getBrowserActionInfo,
     getCommonPermissions,
     getHostPermissions
-} from "./shared";
-import {UNPACKED_EXTENSION_PUBLIC_KEY} from "./ExtensionIdentity";
+} from "./shared.ts";
+import {UNPACKED_EXTENSION_PUBLIC_KEY} from "./ExtensionIdentity.ts";
 import ManifestV3 = chrome.runtime.ManifestV3;
 
 /**

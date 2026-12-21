@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {join} from "node:path";
 import {findInOverlay, sleep, waitFor, waitForButtons, waitForMessage} from "./overlay.mjs";
 
 const PLAYER_HEADERS = ["cookie", "referer", "user-agent"]
@@ -39,6 +41,52 @@ async function waitForQualities(session) {
 }
 
 export const scenarios = {
+    "selection skips YouTube and sends the ordinary link": async ({page, session, origins, getDownload}) => {
+        await page.goto(`${origins.site}/links`)
+        // The script loads asynchronously at document_idle, after the page's load event.
+        const {result: {objectId}} = await session.send("Runtime.evaluate", {expression: "document"})
+        await waitFor("selection listener", async () => {
+            const {listeners} = await session.send("DOMDebugger.getEventListeners", {objectId, pierce: true})
+            return listeners.some(listener => listener.type === "selectionchange")
+        })
+        await page.mouse.move(1, 25)
+        await page.mouse.down()
+        await page.mouse.move(380, 25, {steps: 8})
+        await page.mouse.up()
+        await page.waitForSelector(".datload-selection-popup")
+        const button = await page.evaluateHandle(() =>
+            document.querySelector(".datload-selection-popup").shadowRoot.querySelector(".download-btn"))
+        await button.click()
+        assert.deepEqual((await getDownload()).items.map(item => item.link), [`${origins.site}/book.zip`])
+    },
+    "capture waits for acceptance and keeps the file on refusal or disconnection": async ({
+        page, session, origins, app, downloadDir,
+    }) => {
+        await page.goto(`${origins.site}/capture`)
+        const states = []
+        session.on("Browser.downloadProgress", event => states.push(event.state))
+        try {
+            for (const status of [200, 503, 0]) {
+                const downloadPath = join(downloadDir, String(status))
+                await session.send("Browser.setDownloadBehavior", {behavior: "allow", downloadPath, eventsEnabled: true})
+                Object.assign(app.reply, {status, delay: 450})
+                app.received.length = 0
+                states.length = 0
+                await page.click("a")
+                const result = await waitFor("download completion", () =>
+                    states.find(state => state === "completed" || state === "canceled"))
+                assert.equal(result, status === 200 ? "canceled" : "completed", `app status ${status}`)
+                assert.equal(app.received.length, status ? 1 : 0)
+                if (status !== 200) {
+                    const expected = Buffer.concat(Array.from({length: 16}, (_, i) => Buffer.alloc(65536, i)))
+                    assert.ok(expected.equals(await readFile(join(downloadPath, "book.zip"))))
+                }
+            }
+        } finally {
+            Object.assign(app.reply, {status: 200, delay: 0})
+            await session.send("Browser.setDownloadBehavior", {behavior: "default"})
+        }
+    },
     "sends a video file with the headers of the player": async ({page, session, origins, getDownload, screenshot}) => {
         await page.goto(`${origins.site}/file`)
         const [button] = await waitForButtons(session, 1)
@@ -201,8 +249,8 @@ export const scenarios = {
         const {items: [item]} = await getDownload()
         assert.equal(item.link, `${origins.cdn}/360/index.m3u8`)
     },
-    "explains what to do when the app is closed": async ({page, session, origins, app, setSettings, screenshot}) => {
-        await setSettings({port: 1024})
+    "explains what to do when the app is closed": async ({page, session, origins, app, screenshot}) => {
+        app.reply.status = 0
         try {
             await page.goto(`${origins.site}/file`)
             const [button] = await waitForButtons(session, 1)
@@ -213,7 +261,7 @@ export const scenarios = {
             }, 20_000)
             await screenshot("app-closed")
         } finally {
-            await setSettings({port: app.port})
+            app.reply.status = 200
         }
     },
     "disappears when it is turned off, without reloading": async ({page, session, origins, setSettings}) => {
@@ -277,8 +325,8 @@ export const scenarios = {
         await sleep(1_500)
         assert.equal(await page.$("datload-video-overlay"), null)
     },
-    "shows the settings, with the signature": async ({page, screenshot}) => {
-        const root = "chrome-extension://olldjghhmikjjinkpcfbdhfoneocclhh/src/entrypoint"
+    "shows the settings, with the signature": async ({page, screenshot, extensionId}) => {
+        const root = `chrome-extension://${extensionId}/src/entrypoint`
         for (const name of ["OptionUi", "BrowserAction"]) {
             await page.goto(`${root}/${name}/index.html`)
             const link = await page.waitForSelector('a[href="https://svdatcore.com"][rel=noopener]::-p-text(SV)')

@@ -1,5 +1,6 @@
 import browser from "webextension-polyfill";
 import {LoadPlaylistRequest, OverlayMessages} from "~/overlay/OverlayProtocol";
+import {isYouTubeUrl} from "~/media/MediaBlackList";
 
 // this file is also loaded by every page: keep hls-parser and other libraries out of it
 const MAX_HLS_PLAYLIST_SIZE = 2 * 1024 * 1024
@@ -14,7 +15,7 @@ const PAGE_RETRY_COUNT = 24
  * @param withCookies only when the page itself sent cookies to this address
  */
 export async function fetchPlaylistText(url: string, withCookies: boolean): Promise<string | null> {
-    if (!/^https?:\/\//i.test(url)) {
+    if (!/^https?:\/\//i.test(url) || isYouTubeUrl(url)) {
         return null
     }
     try {
@@ -60,6 +61,7 @@ async function readText(response: Response, maxBytes: number): Promise<string | 
 export async function loadPlaylist(
     tabId: number, url: string, frameId: number, withCookies: boolean,
 ): Promise<string | null> {
+    if (isYouTubeUrl(url)) return null
     const text = await fetchPlaylistText(url, withCookies)
     if (text !== null) {
         return text

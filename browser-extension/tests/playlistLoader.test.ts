@@ -23,6 +23,13 @@ describe("playlist loading", () => {
         expect(await fetchPlaylistText(URL_, true)).toBe("#EXTM3U")
         expect(fetchMock).toHaveBeenCalledWith(URL_, expect.objectContaining({credentials: "include"}))
     })
+    it("does not fetch YouTube variants through the background or the player", async () => {
+        const url = "https://video.googlevideo.com/index.m3u8"
+        expect(await loadPlaylist(1, url, 0, true)).toBeNull()
+        expect(await fetchPlaylistText(url, true)).toBeNull()
+        expect(fetchMock).not.toHaveBeenCalled()
+        expect(fakeBrowser.tabs.sendMessage).not.toHaveBeenCalled()
+    })
     it("sends no cookie when the page did not", async () => {
         fetchMock.mockResolvedValue(new Response("#EXTM3U", {headers: PLAYLIST_TYPE}))
         await fetchPlaylistText(URL_, false)

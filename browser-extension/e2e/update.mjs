@@ -83,7 +83,7 @@ async function testBrowser(name, versions, directory) {
     try {
         console.info(`\n${name} ${await browser.version()}`)
         await turnOnDeveloperMode(browser)
-        assert.equal(await browser.installExtension(installed), EXTENSION_ID)
+        assert.equal((await browser.installExtension(installed)).id, EXTENSION_ID)
         assert.notEqual(await waitFor("the first version", () => readVersion(browser)), NEW_VERSION)
 
         await cp(versions.next, installed, {recursive: true})

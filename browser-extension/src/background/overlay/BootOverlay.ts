@@ -4,7 +4,7 @@ import browser, {Runtime} from "webextension-polyfill";
 import {getHeadersForUrl, sendToApp} from "~/background/actions";
 import {OverlayService} from "~/background/overlay/OverlayService";
 import * as Configs from "~/configs/Config";
-import {MEDIA_BLACKLIST_URLS} from "~/media/MediaBlackList";
+import {isYouTubeUrl} from "~/media/MediaBlackList";
 import {MediaRegistry} from "~/media/MediaRegistry";
 import {OverlayMessages} from "~/overlay/OverlayProtocol";
 
@@ -37,8 +37,8 @@ export function bootOverlay(): MediaRegistry {
 
 function isEnabledFor(pageUrls: string[]): boolean {
     const {videoButtonEnabled, blacklistedUrls} = Configs.getLatestConfig()
-    const ignored = [...MEDIA_BLACKLIST_URLS, ...blacklistedUrls]
-    return videoButtonEnabled && !pageUrls.some(url => url !== "" && urlMatch(url, ignored))
+    return videoButtonEnabled && !pageUrls.some(url =>
+        isYouTubeUrl(url) || (url !== "" && blacklistedUrls.length > 0 && urlMatch(url, blacklistedUrls)))
 }
 
 async function refreshAllTabs(): Promise<void> {

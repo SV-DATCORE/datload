@@ -7,6 +7,7 @@ import {defaultDownloadRequestOptions, DownloadRequestOptions} from "~/interface
 import {getLatestConfig} from "~/configs/Config";
 import {run} from "~/utils/ScopeFunctions";
 import {DownloadRequestExtraInfo} from "~/interfaces/DownloadRequestExtraInfo";
+import {isYouTubeUrl} from "~/media/MediaBlackList";
 
 /** Sends downloads to the app and tells the user about problems with an alert in the page. */
 export async function addDownload(
@@ -21,6 +22,8 @@ export async function sendToApp(
     data: DownloadRequestItem[],
     extraInfo: DownloadRequestExtraInfo,
 ): Promise<boolean> {
+    const allowed = data.filter(item => !isYouTubeUrl(item.link) && !isYouTubeUrl(item.downloadPage))
+    if (!allowed.length) return false
     const config = getLatestConfig()
     const options: DownloadRequestOptions = {...defaultDownloadRequestOptions}
     if (config.silentAddDownload) {
@@ -28,9 +31,9 @@ export async function sendToApp(
         options.silentStart = config.silentStartDownload
     }
     // every download goes through here: automatic capture copies the headers of the browser's own request
-    const items = config.sendHeaders ? data : data.map(item => ({...item, headers: null}))
+    const items = config.sendHeaders ? allowed : allowed.map(item => ({...item, headers: null}))
     const response = !!await backend.addDownload(items, options, extraInfo)
-    if (response && config.silentAddDownload && data.length == 1) {
+    if (response && config.silentAddDownload && items.length === 1) {
         run(() => {
             try {
                 browser.notifications?.create({
@@ -56,6 +59,7 @@ export async function getHeadersForUrls(urls: string[]) {
 export async function getHeadersForUrl(
     url: string,
 ): Promise<DownloadRequestHeaders | null> {
+    if (isYouTubeUrl(url)) return null
     try {
         let headers: DownloadRequestHeaders = {}
         const cookie = (await browser.cookies.getAll({

@@ -11,7 +11,8 @@ import {startFakeApp, startMediaServer, startSite} from "./servers.mjs";
 import {createPages} from "./pages.mjs";
 import {waitFor} from "./overlay.mjs";
 
-const EXTENSION = resolve("dist/chrome")
+// E2E_STORE_DIR points at the extracted Store ZIP, whose ID depends on its path.
+const EXTENSION = resolve(process.env.E2E_STORE_DIR || "dist/chrome")
 const EXTENSION_ID = "olldjghhmikjjinkpcfbdhfoneocclhh"
 const SCREENSHOTS = process.env.E2E_SCREENSHOTS
 // part of a scenario title, to run only the matching ones
@@ -26,15 +27,19 @@ async function openBrowser(name, appPort) {
         defaultViewport: {width: 1000, height: 900},
         args: ["--lang=fr-FR", "--autoplay-policy=no-user-gesture-required", "--mute-audio"],
     })
-    const id = await browser.installExtension(EXTENSION)
-    assert.equal(id, EXTENSION_ID, "the id must be the one the desktop app accepts")
+    const {id} = await browser.installExtension(EXTENSION)
+    if (!process.env.E2E_STORE_DIR) assert.equal(id, EXTENSION_ID, "the id must be the one the desktop app accepts")
     const target = await browser.waitForTarget(
-        candidate => candidate.type() === "service_worker" && candidate.url().includes(EXTENSION_ID))
+        candidate => candidate.type() === "service_worker" && candidate.url().includes(id))
     const worker = await target.worker()
     await waitFor("the extension to start", () => worker.evaluate(() => typeof chrome !== "undefined" && !!chrome.storage))
+    // An installed native host could receive the test files when the fake HTTP app refuses them.
+    await worker.evaluate(() => {
+        chrome.runtime.sendNativeMessage = () => { throw new Error("No native host in this test profile") }
+    })
     const setSettings = settings => worker.evaluate(values => chrome.storage.local.set(values), settings)
     await setSettings({port: appPort})
-    return {browser, worker, setSettings}
+    return {browser, worker, setSettings, extensionId: id}
 }
 
 async function testBrowser(name, context) {
@@ -85,7 +90,7 @@ try {
     const names = process.argv.length > 2 ? process.argv.slice(2) : ["chrome", "edge"]
     let failures = 0
     for (const name of names) {
-        failures += await testBrowser(name, {origins, app, media})
+        failures += await testBrowser(name, {origins, app, media, downloadDir: join(directory, name)})
     }
     process.exitCode = failures === 0 ? 0 : 1
 } finally {

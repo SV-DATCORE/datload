@@ -49,9 +49,10 @@ export default defineExtensionEntry()
             }
             // before anything slow: pages that are loading must not be missed
             redirectDownloadLinksToMe(bootOverlay())
+            // Content scripts need GET_PLATFORM to initialise, even while the native host starts.
+            receiveMessageFromContentScripts()
             await Backend.boot()
             disposable.add(initializeOptions())
-            receiveMessageFromContentScripts()
         } catch (e) {
             console.log("extension loading fail", e)
             throw e

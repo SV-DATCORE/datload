@@ -2,7 +2,7 @@ import * as Configs from "~/configs/Config";
 import {getLatestConfig} from "~/configs/Config";
 import {inRange} from "~/utils/NumberUtils";
 import {DownloadRequestHeaders, DownloadRequestItem} from "~/interfaces/DownloadRequestItem";
-import {addDownload, getHeadersForUrl} from "~/background/actions";
+import {addDownload, getHeadersForUrl, sendToApp} from "~/background/actions";
 import {run} from "~/utils/ScopeFunctions";
 import {Tabs, WebRequest} from "webextension-polyfill";
 import browser from "webextension-polyfill";
@@ -14,12 +14,14 @@ import {InterceptedMediaResult,} from "~/linkgrabber/LinkGrabberResponse";
 import * as DateUtils from "~/utils/DateUtils";
 
 import {OnMediaInterceptedFromRequestListener} from "~/media/OnMediaInterceptedFromRequestListener";
-import {MEDIA_BLACKLIST_URLS} from "~/media/MediaBlackList";
+import {isYouTubeUrl} from "~/media/MediaBlackList";
 import {getContentLength, getContentType} from "~/utils/HeaderUtils";
 import {getFileExtension, getFileFromHeaders, getFileFromUrl} from "~/utils/URLUtils";
-import _ from "lodash";
 import * as BackgroundSharedState from "~/background/BackgroundSharedState";
 import {DownloadRequestExtraInfo} from "~/interfaces/DownloadRequestExtraInfo";
+
+// Allow for HTTP and native messaging fallback, without leaving the browser paused indefinitely.
+const CAPTURE_TIMEOUT_MS = 20_000
 
 type TabInfo = {
     title?: string,
@@ -30,7 +32,8 @@ export type InterceptedBrowserRequestWithResponse = {
     initialRequest: WebRequest.OnSendHeadersDetailsType
     finalRequest: WebRequest.OnSendHeadersDetailsType,
     finalResponse?: WebRequest.OnHeadersReceivedDetailsType,
-    handledOnWebRequest?: boolean,
+    capture?: Promise<boolean>
+    claimed?: boolean
 }
 
 export abstract class DownloadLinkInterceptor {
@@ -205,15 +208,27 @@ export abstract class DownloadLinkInterceptor {
     }
 
 
-    protected async requestAddDownload(
-        item: DownloadRequestItem,
-        extraInfo: DownloadRequestExtraInfo,
-    ) {
-        const result = await addDownload([item], extraInfo)
-        if (getLatestConfig().allowPassDownloadIfAppNotRespond) {
-            return result
+    private async requestAddDownload(item: DownloadRequestItem, extraInfo: DownloadRequestExtraInfo): Promise<boolean> {
+        const fallback = getLatestConfig().allowPassDownloadIfAppNotRespond
+        // Only show a modal error when the browser cannot take over.
+        const send = fallback ? sendToApp : addDownload
+        let timer: ReturnType<typeof setTimeout> | undefined
+        try {
+            const timeout = new Promise<boolean>(resolve => {
+                timer = setTimeout(() => resolve(false), CAPTURE_TIMEOUT_MS)
+            })
+            const accepted = await Promise.race([send([item], extraInfo), timeout])
+            return accepted || !fallback
+        } catch {
+            return !fallback
+        } finally {
+            clearTimeout(timer)
         }
-        return true
+    }
+
+    private isExcluded(request: InterceptedBrowserRequestWithResponse) {
+        return isYouTubeUrl(request.initialRequest.url) || isYouTubeUrl(request.finalRequest.url) ||
+            isYouTubeUrl(request.finalRequest.originUrl) || isYouTubeUrl(this.getDownloadPage(request.finalRequest))
     }
 
     protected createDirectDownloadItemFromWebRequest(
@@ -351,39 +366,21 @@ export abstract class DownloadLinkInterceptor {
         )
         browser.webRequest.onHeadersReceived.addListener(
             async (details) => {
-                try {
-                    const request = this.pendingRequests[details.requestId]
-                    if (request === undefined) {
-                        return this.passResponse()
-                    }
-                    request.finalResponse = details
-                    const result = this.shouldHandleRequestForDirectDownload(details);
-                    if (!result) {
-                        return this.passResponse()
-                    }
-                    // let the browser.download now that we handled the request here!
-                    request.handledOnWebRequest = true
-                    // direct download
-                    const downloadRequestItem = this.createDirectDownloadItemFromWebRequest(request.finalRequest)
-                    const requestAccepted = await this.requestAddDownload(
-                        downloadRequestItem,
-                        {
-                            tabId: request.initialRequest.tabId
-                        }
-                    );
-                    if (requestAccepted) {
-                        // in chrome, we must cancel download using downloads api
-                        // so, we must let this response be available a little
-                        // then removing it
-                        await this.onDownloadSendToAppSuccess(request.finalRequest)
-                        return this.cancelResponse()
-                    } else {
-                        await this.onDownloadSendToAppFailed(request)
-                    }
+                const request = this.pendingRequests[details.requestId]
+                if (!request) return this.passResponse()
+                request.finalResponse = details
+                if (!this.shouldHandleRequestForDirectDownload(details) || this.isExcluded(request)) {
                     return this.passResponse()
-                } finally {
-                    //
                 }
+                // Chrome can create the browser download before the app replies. Both events
+                // must use the same decision, including when the app has already refused.
+                request.capture ??= this.requestAddDownload(
+                    this.createDirectDownloadItemFromWebRequest(request.finalRequest),
+                    {tabId: request.initialRequest.tabId},
+                )
+                if (!await request.capture) return this.passResponse()
+                await this.closeIfItWasNewTab(request.finalRequest)
+                return this.cancelResponse()
             },
             filter,
             run(() => {
@@ -412,147 +409,63 @@ export abstract class DownloadLinkInterceptor {
             if (details.endTime) {
                 return
             }
-            // do we have recorded its request?
-            const interceptedRequest = this
-                .getInterceptedRequestByUrl(details.url)
+            // Ignore browser retries without a new web request. A previous decision for
+            // the same URL must never cancel a later download.
+            const request = Object.values(this.pendingRequests).reverse().find(candidate =>
+                !candidate.claimed && (candidate.finalRequest.url === details.url || candidate.initialRequest.url === details.url))
+            if (!request) return
+            request.claimed = true
+            if (this.isExcluded(request) || isYouTubeUrl(details.referrer)) return
 
-            if (!interceptedRequest && this.shouldSkipUninterceptedDownloads()) {
-                return
-            }
-
-            // this will be sent to the app, might be overridden if there is a pending request related to this url
-            let downloadUrl = details.url
-            let downloadPage: string | null = null
-
-            // we might already start download in webRequest so just cancel it here
-            if (interceptedRequest?.handledOnWebRequest) {
-                await this.cancelDownload(details.id)
-                return
-            }
-            if (interceptedRequest) {
-                // we only support GET downloads, if we recorded the request then we can check if it
-                if (interceptedRequest.finalRequest.method !== "GET") {
+            if (!request.capture) {
+                const {finalRequest, finalResponse} = request
+                const downloadPage = this.getDownloadPage(finalRequest) || details.referrer || null
+                if (finalRequest.method !== "GET" || this.isInConfigBlacklist(finalRequest.url) ||
+                    (downloadPage && this.isInConfigBlacklist(downloadPage)) ||
+                    !this.doWeAcceptThisFileSize(details.fileSize) || this.isBypassShortcutPressed()) {
                     return
                 }
-                downloadUrl = interceptedRequest.finalRequest.url
-                downloadPage = this.getDownloadPage(interceptedRequest.finalRequest)
-            }
-            if (!downloadPage) {
-                downloadPage = details.referrer || null
-            }
-            if (this.isInConfigBlacklist(downloadUrl)) {
-                return
-            }
-            if (downloadPage && this.isInConfigBlacklist(downloadPage)) {
-                return
-            }
-            // check file size minimum requirement
-            const contentLength = details.fileSize
-            if (!this.doWeAcceptThisFileSize(contentLength)) {
-                return
-            }
-            if (this.isBypassShortcutPressed()) {
-                return
-            }
-            let requestHeaders: DownloadRequestHeaders = {}
-            if (interceptedRequest) {
-                interceptedRequest.finalRequest.requestHeaders?.forEach((header) => {
-                    if (header.value) {
-                        requestHeaders[header.name] = header.value
-                    }
-                })
-            }
-            if (_.isEmpty(requestHeaders)) {
-                requestHeaders = await getHeadersForUrl(downloadUrl) || {}
-            }
-            if (interceptedRequest?.finalResponse) {
-                const response = interceptedRequest.finalResponse
-                if (this.isInConfigBlacklist(response.originUrl || response.url)) {
+                if (finalResponse && (this.isInConfigBlacklist(finalResponse.originUrl || finalResponse.url) ||
+                    !this.isDirectDownloadContent(finalResponse, getHeaders(finalResponse.responseHeaders)))) {
                     return
                 }
-                const responseHeaders = getHeaders(response.responseHeaders)
-                if (!this.isDirectDownloadContent(response, responseHeaders)) {
-                    return
-                }
+                request.capture = this.captureBrowserDownload(request, downloadPage)
             }
-
-            await this.cancelDownload(details.id)
-            const item: DownloadRequestItem = {
-                link: downloadUrl,
-                description: null,
-                downloadPage: downloadPage,
-                headers: requestHeaders,
-                suggestedName: null,
-                type: "http",
-            };
-            await this.requestAddDownload(
-                item,
-                {
-                    tabId: interceptedRequest?.initialRequest.tabId
-                }
-            )
+            await this.finishBrowserDownload(details.id, details.paused, request.capture)
         })
     }
 
-    private shouldSkipUninterceptedDownloads() {
-        // browser.downloads might creates download that are manually created without initial requests.
-        // for example
-        // - by the browser download ui (retry button)
-        // - websites that somehow tell browser to download something without actually sending initial requests
-        // even though skipping will ignore some downloads however it makes the extension more predictive
-        // just keeping this function for future.
-        // maybe browsers expose apis that allow me better understand who creates the download item (the browser or the website)
-
-        return true
-    }
-
-    async cancelDownload(id: number) {
-        try {
-            await browser.downloads.cancel(id)
-            await browser.downloads.erase({id: id})
-            await browser.downloads.removeFile(id)
-        } catch (error) {
-
+    private async captureBrowserDownload(request: InterceptedBrowserRequestWithResponse, page: string | null) {
+        const item = this.createDirectDownloadItemFromWebRequest(request.finalRequest)
+        item.downloadPage = page
+        if (getLatestConfig().sendHeaders && (!item.headers || Object.keys(item.headers).length === 0)) {
+            item.headers = await getHeadersForUrl(item.link)
         }
+        return this.requestAddDownload(item, {tabId: request.initialRequest.tabId})
     }
 
-
-    getInterceptedRequestByUrl(url: string) {
-        return Object.values(this.pendingRequests).find(
-            pr => {
-                return pr.finalRequest.url === url || pr.initialRequest.url === url
+    private async finishBrowserDownload(id: number, alreadyPaused: boolean, capture: Promise<boolean>) {
+        // Keep the original request (including one-use URLs) alive while Datload decides.
+        // Only resume downloads that we paused ourselves.
+        const paused = !alreadyPaused && await browser.downloads.pause(id).then(() => true, () => false)
+        try {
+            if (await capture) {
+                await browser.downloads.cancel(id)
+                await browser.downloads.erase({id}).catch(() => undefined)
+                return
             }
-        )
+        } catch (error) {
+            console.warn("Could not take over browser download", error)
+        }
+        if (paused) {
+            await browser.downloads.resume(id).catch(error => console.warn("Cannot resume download", error))
+        }
     }
 
     onMediaDetected(tabId: number, frameId: number, mediaResult: InterceptedMediaResult) {
         this.onMediaDetectedListener?.onMediaDetected(
             tabId, frameId, mediaResult,
         )
-    }
-
-    protected async onDownloadSendToAppSuccess(request: WebRequest.OnSendHeadersDetailsType) {
-        await this.closeIfItWasNewTab(request)
-    }
-
-    private async onDownloadSendToAppFailed(request: InterceptedBrowserRequestWithResponse) {
-        if (!Configs.getLatestConfig().allowPassDownloadIfAppNotRespond) {
-            // we shouldn't pass the download to browser
-            return
-        }
-        // we should start download by browser itself here
-
-        // in mv2 the request is not passed to browser download manager yet
-        // since we check this flag in browser.download.onCreate
-        // we can simply revert it back to false so the browser can automatically download it
-        request.handledOnWebRequest = false
-        if (!this.canBlockResponse()) {
-            // NO-OP for now. needs improvements
-
-            // chrome and other mv3 doesn't allow us to block the response
-            // at this point the browser.download already removed the download!
-            // so we have to create another one!
-        }
     }
 
     abstract passResponse(): any
@@ -595,7 +508,7 @@ export abstract class DownloadLinkInterceptor {
         if (this.isInConfigBlacklist(resourceUrl)) {
             return false
         }
-        if (this.isInMediaBlackList(resourceUrl)) {
+        if (isYouTubeUrl(details.url) || isYouTubeUrl(resourceUrl)) {
             return false
         }
         const downloadPage = this.getDownloadPage(details)
@@ -603,7 +516,7 @@ export abstract class DownloadLinkInterceptor {
             if (this.isInConfigBlacklist(downloadPage)) {
                 return false
             }
-            if (this.isInMediaBlackList(downloadPage)) {
+            if (isYouTubeUrl(downloadPage)) {
                 return false
             }
         }
@@ -631,14 +544,6 @@ export abstract class DownloadLinkInterceptor {
                 isMedia,
             )
         }
-    }
-
-    private isInMediaBlackList(url: string) {
-        const blackList = MEDIA_BLACKLIST_URLS
-        if (blackList.length == 0) {
-            return false
-        }
-        return urlMatch(url, blackList)
     }
 
     private updateTabCache(tab: Tabs.Tab) {

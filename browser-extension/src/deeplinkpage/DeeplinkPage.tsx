@@ -9,9 +9,17 @@ import {Signature} from "~/components/Signature";
 import type {AddDownloadRequest} from "~/interfaces/AddDownloadRequest";
 import {takeDeeplinkRequest} from "~/backend/DeeplinkRequestStore";
 import {createAddDownloadDeeplink} from "~/backend/DeeplinkUrl";
-import {z} from "~/utils/Zod";
 
 type LoadResult = { status: "missing" } | { status: "ready", request: AddDownloadRequest }
+
+function parseReturnTabId(raw: string | null): number | undefined {
+    const trimmed = raw?.trim()
+    if (!trimmed) {
+        return undefined
+    }
+    const parsed = Number(trimmed)
+    return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : undefined
+}
 
 // Reading from session storage is local and near-instant, so nothing is rendered until it resolves.
 function useDeeplinkRequest(): LoadResult | null {
@@ -27,10 +35,7 @@ function useDeeplinkRequest(): LoadResult | null {
 
 async function closeThisTab() {
     try {
-        const returnTabId = z.string().trim().min(1)
-            .pipe(z.coerce.number<string>().int().nonnegative())
-            .optional().catch(undefined)
-            .parse(new URLSearchParams(location.search).get("returnTabId") ?? undefined)
+        const returnTabId = parseReturnTabId(new URLSearchParams(location.search).get("returnTabId"))
         if (returnTabId !== undefined) {
             const currentTab = await browser.tabs.getCurrent()
             if (currentTab?.active) {

@@ -84,7 +84,7 @@ L'identifiant est déjà fixé et connu de l'application : rien à ajouter dans 
 1. « Submit a New Add-on », puis « On this site ».
 2. Envoyez `datload-firefox.zip`. Les erreurs bloquent, les avertissements non.
 3. Plateformes : Firefox pour ordinateur. Laissez Android de côté tant que l'extension n'y a pas été essayée.
-4. Code source : répondez « Yes » et joignez `datload-firefox-source.zip`. Mozilla [refait le paquet](https://extensionworkshop.com/documentation/publish/source-code-submission/) et le résultat doit être identique. C'était le cas le 16 décembre 2026 sous Windows ; l'essai n'a pas été fait sous Linux, que Mozilla utilise. Pour le refaire : décompressez l'archive dans un dossier vide, lancez `npm ci` puis `npm run build:firefox`, et comparez `dist/firefox` au contenu du paquet. Si `build-id.txt` diffère, les sources ne sont pas les mêmes.
+4. Code source : répondez « Yes » et joignez `datload-firefox-source.zip`. Mozilla [refait le paquet](https://extensionworkshop.com/documentation/publish/source-code-submission/) et le résultat doit être identique. C'était le cas le 21 décembre 2026 sous Windows ; l'essai n'a pas été fait sous Linux, que Mozilla utilise. Pour le refaire : décompressez l'archive dans un dossier vide, lancez `npm ci` puis `npm run build:firefox`, et comparez `dist/firefox` au contenu du paquet. Si `build-id.txt` diffère, les sources ne sont pas les mêmes.
 5. « Describe Add-on » : nom, résumé (250 caractères au plus), description, deux catégories au plus, assistance, licence, politique de confidentialité, note pour les examinateurs.
 6. « Submit Version ».
 7. Une fois la fiche en ligne, mettez son adresse dans `INTEGRATION_FIREFOX_LINK` (`shared/app/build.gradle.kts`) et publiez l'application.
@@ -214,7 +214,7 @@ The extension only talks to the app, on the same computer (http://localhost:1515
 
 **En plus pour Firefox** (le code envoyé est regroupé et réduit par Vite) :
 
-Build with Node.js 20 or later, in the folder of the source archive: `npm ci`, then `npm run build:firefox`. The result is in `dist/firefox`. Source: https://github.com/SV-DATCORE/datload/tree/master/browser-extension
+Use Node.js 24. In the extracted source folder, run `npm ci` followed by `npm run build:firefox`. The result is in `dist/firefox`. Source: https://github.com/SV-DATCORE/datload/tree/master/browser-extension
 
 ---
 

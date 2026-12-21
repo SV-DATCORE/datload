@@ -94,6 +94,12 @@ describe("OverlayService", () => {
             type: "http", link: "https://cdn.test/a.mp4", headers: {cookie: "secret=2"}, suggestedName: null,
         })
     })
+    it("refuses excluded video hosts before reading cookies", async () => {
+        expect(await download({kind: "direct", url: "https://r1.googlevideo.com/video.mp4"}))
+            .toEqual({ok: false, error: "gone"})
+        expect(dependencies.getHeadersForUrl).not.toHaveBeenCalled()
+        expect(dependencies.sendToApp).not.toHaveBeenCalled()
+    })
     it("prepares headers for a file that was loaded before the extension", async () => {
         await download({kind: "direct", url: "https://cdn.test/new.mp4"})
         expect(sentItem().headers).toEqual({Cookie: "fresh=1", Referer: "https://site.test/"})

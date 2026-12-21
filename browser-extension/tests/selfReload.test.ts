@@ -7,7 +7,7 @@ const NEW = "new-build"
 describe("self reload", () => {
     let filesOnDisk: Record<string, string>
     let lastTarget: string | null
-    let reload: ReturnType<typeof vi.fn>
+    let reload: SelfReloadOptions["reload"]
 
     const create = (overrides: Partial<SelfReloadOptions> = {}) => new SelfReload({
         runningBuildId: OLD,

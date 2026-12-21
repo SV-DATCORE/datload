@@ -39,6 +39,9 @@
 - Vidéos en streaming (HLS) : quand le lien d'une vidéo a expiré et que vous en donnez un nouveau, seuls les segments manquants sont téléchargés, avec le nouveau lien. Avant, ils étaient toujours demandés avec l'ancien et le téléchargement restait bloqué.
 - Vidéos en streaming (HLS) : quand les liens des segments expirent pendant le téléchargement, l'application relit la liste de la vidéo et continue avec les nouveaux liens. Avant, le téléchargement s'arrêtait avec une erreur.
 - Fin d'un téléchargement : quand les derniers morceaux arrivent en même temps, le fichier n'est plus assemblé deux fois.
+- Torrents : les sources découvertes lors de la lecture d'un lien magnet sont conservées au démarrage du téléchargement, les délais s'adaptent aux connexions lentes et un torrent sans source joignable réessaie automatiquement en gardant sa reprise.
+- Extension : si Datload ne répond pas ou refuse un fichier capturé, le navigateur reprend et termine le téléchargement d'origine sans le perdre.
+- Extension : l'exclusion de YouTube couvre aussi le clic droit, les sélections de plusieurs liens, les liens courts et les lecteurs intégrés, avant toute lecture de cookies.
 - Extension : le son et les sous-titres d'une vidéo ne sont plus proposés comme d'autres vidéos.
 
 ## 1.0.0 - 2026-12-15

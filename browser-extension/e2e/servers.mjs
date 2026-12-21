@@ -2,6 +2,7 @@ import {createReadStream} from "node:fs";
 import {readFile, stat} from "node:fs/promises";
 import {createServer} from "node:http";
 import {extname, join, normalize} from "node:path";
+import {setTimeout as sleep} from "node:timers/promises";
 
 const SESSION_COOKIE = "session=e2e"
 const TYPES = {".mp4": "video/mp4", ".m3u8": "application/vnd.apple.mpegurl", ".ts": "video/mp2t", ".m4s": "video/iso.segment", "": "application/vnd.apple.mpegurl"}
@@ -59,6 +60,18 @@ export function startMediaServer(directory, origins) {
 export function startSite(getPages) {
     return listen(async (request, response) => {
         const {pathname} = new URL(request.url, "http://site")
+        if (pathname === "/book.zip") {
+            response.writeHead(200, {
+                "Content-Type": "application/zip", "Content-Length": 16 * 65536,
+                "Content-Disposition": 'attachment; filename="book.zip"',
+            })
+            for (let index = 0; index < 16 && !response.destroyed; index++) {
+                response.write(Buffer.alloc(65536, index))
+                await sleep(80)
+            }
+            response.end()
+            return
+        }
         if (pathname === "/hls.js") {
             response.writeHead(200, {"Content-Type": "text/javascript"})
             response.end(await readFile(new URL("../node_modules/hls.js/dist/hls.min.js", import.meta.url)))
@@ -76,15 +89,23 @@ export function startSite(getPages) {
 /** Stands in for the desktop app and remembers what the extension sends. */
 export async function startFakeApp() {
     const received = []
+    const reply = {status: 200, delay: 0}
     const {server, port} = await listen(async (request, response) => {
+        if (reply.status === 0) {
+            response.destroy()
+            return
+        }
         const chunks = []
         for await (const chunk of request) {
             chunks.push(chunk)
         }
         if (request.url === "/add") {
             received.push(JSON.parse(Buffer.concat(chunks).toString()))
+            await sleep(reply.delay)
+            response.writeHead(reply.status).end("reply")
+            return
         }
         response.writeHead(200).end(request.url === "/ping" ? "pong" : "OK")
     })
-    return {server, port, received}
+    return {server, port, received, reply}
 }
