@@ -49,4 +49,36 @@ describe("OverlayClient", () => {
         expect(fetch).toHaveBeenCalledWith("https://cdn.test/a.m3u8", expect.objectContaining({credentials: "omit"}))
         vi.unstubAllGlobals()
     })
+    it("asks for the playlist as the page does on Firefox: many servers refuse the extension", async () => {
+        vi.stubEnv("EXTENSION_TARGET", "firefox")
+        const extensionFetch = vi.fn(async () => new Response("forbidden", {status: 403}))
+        const pageFetch = vi.fn(async () => new Response("#EXTM3U"))
+        vi.stubGlobal("fetch", extensionFetch)
+        vi.stubGlobal("content", {fetch: pageFetch})
+        client.listen(vi.fn())
+        const request = {type: OverlayMessages.LOAD_PLAYLIST, url: "https://cdn.test/a.m3u8", withCookies: true}
+        expect(await fakeBrowser.runtime.onMessage.emit(request)[0]).toBe("#EXTM3U")
+        expect(pageFetch).toHaveBeenCalledWith(request.url, expect.objectContaining({credentials: "include"}))
+        expect(extensionFetch).not.toHaveBeenCalled()
+
+        // the rules of the page can forbid what the extension may do
+        pageFetch.mockRejectedValue(new TypeError("NetworkError"))
+        extensionFetch.mockResolvedValue(new Response("#EXTM3U"))
+        expect(await fakeBrowser.runtime.onMessage.emit(request)[0]).toBe("#EXTM3U")
+        vi.unstubAllEnvs()
+        vi.unstubAllGlobals()
+    })
+    it("does not touch a frame of the page that is called content on the other browsers", async () => {
+        vi.stubGlobal("fetch", vi.fn(async () => new Response("#EXTM3U")))
+        // what the browser does for a frame of another website
+        vi.stubGlobal("content", {
+            get fetch(): never {
+                throw new DOMException("Blocked a frame from accessing a cross-origin frame", "SecurityError")
+            },
+        })
+        client.listen(vi.fn())
+        const request = {type: OverlayMessages.LOAD_PLAYLIST, url: "https://cdn.test/a.m3u8", withCookies: true}
+        expect(await fakeBrowser.runtime.onMessage.emit(request)[0]).toBe("#EXTM3U")
+        vi.unstubAllGlobals()
+    })
 })

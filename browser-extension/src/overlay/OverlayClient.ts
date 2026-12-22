@@ -1,5 +1,5 @@
 import browser from "webextension-polyfill";
-import {fetchPlaylistText} from "~/media/PlaylistLoader";
+import {fetchPlaylistAsPage} from "~/media/PlaylistLoader";
 import {
     DownloadRequest,
     DownloadResult,
@@ -39,7 +39,7 @@ export class OverlayClient {
             if (type === OverlayMessages.STATE_CHANGED) {
                 onStateChanged()
             } else if (type === OverlayMessages.LOAD_PLAYLIST && typeof url === "string") {
-                return fetchPlaylistText(url, withCookies === true)
+                return fetchPlaylistAsPage(url, withCookies === true)
             }
             return undefined
         })

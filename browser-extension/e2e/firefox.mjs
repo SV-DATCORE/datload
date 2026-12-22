@@ -57,6 +57,15 @@ async function downloadLikeTheApp({link, headers}) {
     return response
 }
 
+/** The driver is not told when a page of an extension is loaded, so the page itself is asked. */
+async function openExtensionPage(page, name) {
+    const url = `moz-extension://${EXTENSION_UUID}/src/entrypoint/${name}/index.html`
+    page.goto(url).catch(() => undefined)
+    await waitFor(`${name} page`, () => page.evaluate(
+        expected => location.href === expected && document.readyState === "complete", url,
+    ).catch(() => false))
+}
+
 async function waitForOverlayHost(page) {
     return waitFor("datload-video-overlay host", () => page.evaluate(() => Boolean(document.querySelector("datload-video-overlay"))))
 }
@@ -74,6 +83,11 @@ async function clickVideoOverlayButton(page, selector = "video") {
     // OverlayPosition places the trigger button anchored at (right - 12, top + 12) going left/down.
     await page.mouse.click(box.right - 28, box.top + 24)
     return box
+}
+
+/** Windows can keep a file that has just been written busy for a moment, and only a recursive removal tries again. */
+function removeDownload(path) {
+    return rm(path, {recursive: true, force: true, maxRetries: 10, retryDelay: 100})
 }
 
 async function waitForFileComplete(filePath, expectedSize, timeout = 15_000) {
@@ -109,6 +123,8 @@ try {
         browser: "firefox",
         executablePath: firefoxPath,
         headless: !process.env.E2E_HEADFUL,
+        // recent versions refuse to open the pages of an extension without it
+        env: {...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1"},
         defaultViewport: {width: 1000, height: 900},
         extraPrefsFirefox: {
             "extensions.webextensions.uuids": JSON.stringify({[EXTENSION_ID]: EXTENSION_UUID}),
@@ -129,7 +145,7 @@ try {
     // Configure the extension to talk to our fake local app via its own extension page.
     const setAppPort = async appPort => {
         const configPage = await browser.newPage()
-        await configPage.goto(`moz-extension://${EXTENSION_UUID}/src/entrypoint/OptionUi/index.html`)
+        await openExtensionPage(configPage, "OptionUi")
         await waitFor("extension storage ready", () => configPage.evaluate(() => typeof browser !== "undefined" && Boolean(browser.storage?.local)))
         await configPage.evaluate(port => browser.storage.local.set({port}), appPort)
         await sleep(400)
@@ -147,9 +163,11 @@ try {
             const pageErrors = []
             page.on("pageerror", error => pageErrors.push(String(error)))
             for (const name of ["OptionUi", "BrowserAction", "DeeplinkPage"]) {
-                await page.goto(`moz-extension://${EXTENSION_UUID}/src/entrypoint/${name}/index.html`)
+                await openExtensionPage(page, name)
                 const signature = await waitFor(`${name} signature`, () => page.evaluate(() => {
-                    const link = document.querySelector('a[href="https://svdatcore.com"][rel="noopener"]')
+                    // the link to get the app goes to the same address
+                    const link = [...document.querySelectorAll('a[href="https://svdatcore.com"][rel="noopener"]')]
+                        .find(({textContent}) => textContent.includes("DATCORE"))
                     if (!link) return null
                     return {
                         text: link.parentElement?.textContent?.trim(),
@@ -198,8 +216,8 @@ try {
             await sleep(1_200)
             const box = await clickVideoOverlayButton(page)
             await sleep(300)
-            // First quality item sits directly below the trigger button (720p).
-            await page.mouse.click(box.right - 40, box.top + 66)
+            // the best quality (720p) is under the button and the title of the menu
+            await page.mouse.click(box.right - 40, box.top + 125)
             const {items: [item]} = await getDownload()
             assert.equal(item.link, `${origins.cdn}/720/index.m3u8`)
             assert.equal(item.type, "hls")
@@ -234,8 +252,8 @@ try {
             try {
                 for (const status of [200, 503, 0]) {
                     const targetFile = join(downloadDir, "book.zip")
-                    await rm(targetFile, {force: true})
-                    await rm(`${targetFile}.part`, {force: true})
+                    await removeDownload(targetFile)
+                    await removeDownload(`${targetFile}.part`)
                     Object.assign(app.reply, {status, delay: 450})
                     app.received.length = 0
                     site.requests.length = 0
@@ -258,7 +276,7 @@ try {
         },
         "a closed app leaves the browser's own download running": async (page) => {
             const targetFile = join(downloadDir, "book.zip")
-            await rm(targetFile, {force: true})
+            await removeDownload(targetFile)
             await setAppPort(await findClosedPort())
             try {
                 await page.goto(`${origins.site}/capture`)

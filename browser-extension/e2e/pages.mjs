@@ -12,7 +12,8 @@ export function createPages({cdn, embed}) {
         "/file": `<video src="${cdn}/film.mp4" controls muted></video>`,
         "/two": `<video src="${cdn}/film.mp4" muted></video><video src="${cdn}/film.mp4?2" muted></video>`,
         "/stream": hlsPlayer(`${cdn}/master.m3u8`),
-        "/unnamed-stream": hlsPlayer(`${cdn}/playlist?id=1`),
+        // Firefox has something of its own with the name of this frame, and the extension uses it
+        "/unnamed-stream": `${hlsPlayer(`${cdn}/playlist?id=1`)}<iframe name="content" src="${embed}/empty"></iframe>`,
         "/fmp4-stream": hlsPlayer(`${cdn}/fmp4/index.m3u8`),
         "/split-stream": hlsPlayer(`${cdn}/split/master.m3u8`),
         "/changing-stream": hlsPlayer(`${cdn}/fmp4/changing.m3u8`),
@@ -28,7 +29,7 @@ export function createPages({cdn, embed}) {
         "/blank-frame": `<iframe id="frame"></iframe><script>
             document.getElementById("frame").contentDocument.body.innerHTML = '<video src="${cdn}/film.mp4" muted width="600" height="330"></video>'
         </script>`,
-        "/component": `<my-player></my-player><script>setTimeout(() => {
+        "/component": `<my-player style="display:inline-block"></my-player><script>setTimeout(() => {
             const root = document.querySelector("my-player").attachShadow({mode: "closed"})
             root.innerHTML = '<style>video{width:640px;height:360px}</style><video src="${cdn}/film.mp4" muted></video>'
         }, 800)</script>`,
