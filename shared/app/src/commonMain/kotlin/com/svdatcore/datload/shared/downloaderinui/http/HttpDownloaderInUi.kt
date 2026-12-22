@@ -22,7 +22,7 @@ import com.svdatcore.core.downloader.monitor.ProcessingDownloadItemFactoryInputs
 import com.svdatcore.core.downloader.monitor.ProcessingDownloadItemState
 import com.svdatcore.core.downloader.monitor.RangeBasedProcessingDownloadItemState
 import com.svdatcore.core.downloader.monitor.UiRangedPart
-import com.svdatcore.core.util.HttpUrlUtils
+import com.svdatcore.core.util.DownloadLinkUtils
 import com.svdatcore.core.util.compose.StringSource
 import com.svdatcore.core.util.compose.asStringSource
 import kotlinx.coroutines.CoroutineScope
@@ -102,7 +102,7 @@ class HttpDownloaderInUi(
     }
 
     override fun supportsThisLink(link: String): Boolean {
-        return HttpUrlUtils.isValidUrl(link)
+        return DownloadLinkUtils.isValidLink(link)
     }
 
     override fun createMinimumCredentials(link: String): HttpDownloadCredentials {

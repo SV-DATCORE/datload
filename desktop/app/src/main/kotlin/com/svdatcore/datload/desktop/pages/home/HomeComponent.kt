@@ -184,6 +184,10 @@ class HomeComponent(
                 chooseTorrentFiles()
             }
             +batchDownloadAction
+            +siteExplorerAction
+            separator()
+            +importListAction
+            +exportListAction
             separator()
             +requestExitAction
 

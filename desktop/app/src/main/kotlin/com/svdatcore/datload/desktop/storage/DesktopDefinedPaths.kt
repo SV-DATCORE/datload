@@ -9,6 +9,7 @@ class DesktopDefinedPaths(
     dataDir
 ) {
     val pageStatesStorageFile: Path = configDir.resolve("pageStatesStorage.json")
+    val downloadToolsFile: Path = configDir.resolve("downloadTools.json")
     val renderApiFile: Path = optionsDir.resolve("renderApi.txt")
 
     // optional read only properties file

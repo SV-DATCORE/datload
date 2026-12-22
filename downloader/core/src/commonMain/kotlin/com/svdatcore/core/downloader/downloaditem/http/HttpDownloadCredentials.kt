@@ -3,7 +3,7 @@ package com.svdatcore.core.downloader.downloaditem.http
 import arrow.core.Option
 import arrow.core.getOrElse
 import com.svdatcore.core.downloader.downloaditem.IDownloadCredentials
-import com.svdatcore.core.util.HttpUrlUtils
+import com.svdatcore.core.util.DownloadLinkUtils
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -54,7 +54,7 @@ data class HttpDownloadCredentials(
 
         fun validate(credentials: IHttpDownloadCredentials) {
             //make sure url is valid
-            require(HttpUrlUtils.isValidUrl(credentials.link)) {
+            require(DownloadLinkUtils.isValidLink(credentials.link)) {
                 "url is not valid"
             }
         }

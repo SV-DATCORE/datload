@@ -6,6 +6,8 @@ import com.svdatcore.datload.shared.pagemanager.PerHostSettingsPageManager
 import com.svdatcore.datload.shared.repository.BaseAppRepository
 import com.svdatcore.datload.shared.settings.BaseSettingsComponent
 import com.svdatcore.datload.shared.settings.CommonSettings
+import com.svdatcore.datload.shared.settings.DataQuotaSettings
+import com.svdatcore.datload.shared.util.quota.DataQuotaStorage
 import com.svdatcore.datload.shared.storage.impl.DNSStorage
 import com.svdatcore.datload.shared.ui.configurable.ConfigurableGroup
 import com.svdatcore.datload.shared.ui.theme.ThemeManager
@@ -31,6 +33,7 @@ class AndroidSettingsComponent(
     private val appRepository by inject<BaseAppRepository>()
     private val proxyManager by inject<ProxyManager>()
     private val dnsStorage by inject<DNSStorage>()
+    private val dataQuotaStorage by inject<DataQuotaStorage>()
     private val themeManager by inject<ThemeManager>()
     private val languageManager by inject<LanguageManager>()
     override val configurables: StateFlow<List<ConfigurableGroup>> = MutableStateFlow(
@@ -105,6 +108,14 @@ class AndroidSettingsComponent(
                     CommonSettings.maxDownloadRetryCount(appRepository),
                     CommonSettings.dynamicPartDownloadConfig(appRepository),
                     CommonSettings.minPartSize(appRepository),
+                )
+            ),
+            ConfigurableGroup(
+                mainConfigurable = DataQuotaSettings.isEnabled(dataQuotaStorage, appRepository),
+                nestedVisible = dataQuotaStorage.isEnabled,
+                nestedConfigurable = listOf(
+                    DataQuotaSettings.maxBytes(dataQuotaStorage, appRepository),
+                    DataQuotaSettings.periodHours(dataQuotaStorage),
                 )
             ),
             ConfigurableGroup(

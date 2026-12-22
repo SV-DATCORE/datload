@@ -17,7 +17,7 @@ import com.svdatcore.core.downloader.utils.EmptyFileCreator
 import com.svdatcore.core.downloader.utils.FileNameUtil
 import com.svdatcore.core.downloader.utils.OnDuplicateStrategy.*
 import com.svdatcore.core.util.FileNameValidator
-import com.svdatcore.core.util.HttpUrlUtils
+import com.svdatcore.core.util.DownloadLinkUtils
 import com.svdatcore.core.util.PathValidator
 import com.svdatcore.core.util.suspendGuardedEntry
 import kotlinx.coroutines.CoroutineScope
@@ -378,7 +378,7 @@ class DownloadManager(
     }
 
     private fun getServerOf(id: Long): String? =
-        getDownloadJob(id)?.let { HttpUrlUtils.getHost(it.downloadItem.link) }
+        getDownloadJob(id)?.let { DownloadLinkUtils.getHost(it.downloadItem.link) }
 
     suspend fun stopAll(
         context: DownloadItemContext = EmptyContext,

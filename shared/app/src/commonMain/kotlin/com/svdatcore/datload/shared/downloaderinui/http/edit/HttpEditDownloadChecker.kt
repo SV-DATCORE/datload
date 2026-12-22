@@ -11,7 +11,7 @@ import com.svdatcore.core.downloader.downloaditem.IDownloadItem
 import com.svdatcore.core.downloader.downloaditem.http.HttpDownloadCredentials
 import com.svdatcore.core.downloader.downloaditem.http.HttpDownloadItem
 import com.svdatcore.core.util.FileNameValidator
-import com.svdatcore.core.util.HttpUrlUtils
+import com.svdatcore.core.util.DownloadLinkUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -54,7 +54,7 @@ class HttpEditDownloadChecker(
         if (current == edited) {
             return CanEditDownloadResult.NothingChanged
         }
-        if (!HttpUrlUtils.isValidUrl(edited.link)) {
+        if (!DownloadLinkUtils.isValidLink(edited.link)) {
             return CanEditDownloadResult.InvalidURL
         }
         if (edited.name != current.name) {

@@ -6,7 +6,7 @@ import com.svdatcore.datload.shared.downloaderinui.LinkChecker
 import com.svdatcore.core.downloader.connection.HttpDownloaderClient
 import com.svdatcore.core.downloader.connection.response.HttpResponseInfo
 import com.svdatcore.core.downloader.downloaditem.http.HttpDownloadCredentials
-import com.svdatcore.core.util.HttpUrlUtils
+import com.svdatcore.core.util.DownloadLinkUtils
 import com.svdatcore.core.util.flow.mapStateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,9 +32,11 @@ class HttpLinkChecker(
         return client.test(credentials)
     }
 
+    override fun canCheck(link: String): Boolean = DownloadLinkUtils.isValidLink(link)
+
     private fun updateNameAndLength(responseInfo: HttpResponseInfo?) {
         val suggestedName = responseInfo
-            ?.fileName ?: HttpUrlUtils.extractNameFromLink(credentials.value.link)
+            ?.fileName ?: DownloadLinkUtils.extractNameFromLink(credentials.value.link)
             ?.let(FilenameFixer::fix)
         val length = responseInfo?.run {
             totalLength.takeIf { isSuccessFul }

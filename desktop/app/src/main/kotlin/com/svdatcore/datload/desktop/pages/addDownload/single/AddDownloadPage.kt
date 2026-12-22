@@ -33,7 +33,10 @@ import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.downloaderinui.add.CanAddResult
 import com.svdatcore.datload.shared.pages.adddownload.shared.LastUsedLocationsProp
 import com.svdatcore.datload.shared.pages.adddownload.shared.RememberFolderProp
+import com.svdatcore.core.downloader.downloaditem.http.IHttpBasedDownloadCredentials
 import com.svdatcore.datload.shared.pages.adddownload.single.BaseAddSingleDownloadComponent
+import com.svdatcore.datload.shared.pages.zippreview.ZipPreviewRequest
+import com.svdatcore.datload.shared.util.zip.RemoteZip
 import com.svdatcore.datload.shared.ui.widget.*
 import com.svdatcore.datload.shared.util.ClipboardUtil
 import com.svdatcore.datload.shared.util.div
@@ -56,6 +59,7 @@ import java.awt.MouseInfo
 @Composable
 fun AddDownloadPage(
     component: BaseAddSingleDownloadComponent,
+    onRequestZipPreview: (ZipPreviewRequest) -> Unit,
 ) {
     val onDuplicateStrategy by component.onDuplicateStrategy.collectAsState()
     Column(
@@ -190,7 +194,7 @@ fun AddDownloadPage(
             ) {
                 RenderFileTypeAndSize(component)
                 RenderResumeSupport(component)
-                ConfigActionsButtons(component)
+                ConfigActionsButtons(component, onRequestZipPreview)
             }
         }
         val inputs = component.downloadInputsComponent
@@ -426,7 +430,10 @@ fun RenderResumeSupport(component: BaseAddSingleDownloadComponent) {
 
 
 @Composable
-fun ConfigActionsButtons(component: BaseAddSingleDownloadComponent) {
+fun ConfigActionsButtons(
+    component: BaseAddSingleDownloadComponent,
+    onRequestZipPreview: (ZipPreviewRequest) -> Unit,
+) {
     val responseResult by component.checkResponseResult.collectAsState()
     Row {
         IconActionButton(MyIcons.refresh, Res.string.refresh.asStringSource()) {
@@ -442,6 +449,7 @@ fun ConfigActionsButtons(component: BaseAddSingleDownloadComponent) {
             component.showMoreSettings = true
         }
         Spacer(Modifier.width(6.dp))
+        ZipPreviewButton(component, onRequestZipPreview)
         component.lastError.collectAsState().value?.let { downloadErrorReason ->
             DownloadErrorInfoButton(
                 onClick = component::openDownloadErrorDialog,
@@ -450,6 +458,21 @@ fun ConfigActionsButtons(component: BaseAddSingleDownloadComponent) {
             )
         }
     }
+}
+
+@Composable
+private fun ZipPreviewButton(
+    component: BaseAddSingleDownloadComponent,
+    onRequestZipPreview: (ZipPreviewRequest) -> Unit,
+) {
+    val name by component.name.collectAsState()
+    val downloadItem by component.downloadItem.collectAsState()
+    val credentials = downloadItem as? IHttpBasedDownloadCredentials ?: return
+    if (!RemoteZip.isZipName(name)) return
+    IconActionButton(MyIcons.zipFile, Res.string.zip_preview_open.asStringSource()) {
+        onRequestZipPreview(ZipPreviewRequest(name, credentials))
+    }
+    Spacer(Modifier.width(6.dp))
 }
 
 @Composable

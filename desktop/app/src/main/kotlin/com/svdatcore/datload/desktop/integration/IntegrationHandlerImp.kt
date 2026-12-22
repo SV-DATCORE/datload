@@ -17,7 +17,7 @@ import com.svdatcore.core.downloader.NewDownloadItemProps
 import com.svdatcore.core.downloader.downloaditem.EmptyContext
 import com.svdatcore.core.downloader.queue.QueueManager
 import com.svdatcore.core.downloader.utils.OnDuplicateStrategy
-import com.svdatcore.core.util.HttpUrlUtils
+import com.svdatcore.core.util.DownloadLinkUtils
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.util.concurrent.ConcurrentHashMap
@@ -26,7 +26,7 @@ private const val REQUEST_ID_TTL_MS = 5 * 60 * 1000L
 
 /** The name of a download that nobody named: the decoded link can contain characters that the disk refuses. */
 internal fun fileNameFromLink(link: String): String {
-    return TorrentPaths.safeName(HttpUrlUtils.extractNameFromLink(link) ?: link.substringAfterLast("/"))
+    return TorrentPaths.safeName(DownloadLinkUtils.extractNameFromLink(link) ?: link.substringAfterLast("/"))
 }
 
 class IntegrationHandlerImp : IntegrationHandler, KoinComponent {

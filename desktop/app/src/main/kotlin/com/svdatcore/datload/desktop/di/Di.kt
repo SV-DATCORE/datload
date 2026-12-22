@@ -15,6 +15,11 @@ import com.svdatcore.datload.shared.pagemanager.PerHostSettingsPageManager
 import com.svdatcore.datload.shared.pagemanager.QueuePageManager
 import com.svdatcore.datload.shared.util.SharedConstants
 import com.svdatcore.datload.desktop.PowerActionManager
+import com.svdatcore.datload.desktop.antivirus.AntivirusGuard
+import com.svdatcore.datload.desktop.antivirus.AntivirusScanner
+import com.svdatcore.datload.desktop.clipboard.ClipboardWatcher
+import com.svdatcore.datload.desktop.storage.DownloadToolsSettings
+import com.svdatcore.datload.desktop.storage.DownloadToolsStorage
 import com.svdatcore.datload.desktop.actions.onevennts.DesktopOnDownloadCompletionActionProvider
 import com.svdatcore.datload.desktop.actions.onevennts.DesktopOnQueueEventActionProvider
 import com.svdatcore.datload.desktop.integration.IntegrationHandlerImp
@@ -49,7 +54,9 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.svdatcore.core.downloader.DownloadManagerMinimalControl
 import com.svdatcore.core.downloader.DownloadSettings
 import com.svdatcore.core.downloader.connection.HttpDownloaderClient
+import com.svdatcore.core.downloader.connection.MultiProtocolDownloaderClient
 import com.svdatcore.core.downloader.connection.OkHttpHttpDownloaderClient
+import com.svdatcore.core.downloader.connection.ftp.FtpDownloaderClient
 import com.svdatcore.core.downloader.db.*
 import com.svdatcore.core.downloader.monitor.DownloadMonitor
 import com.svdatcore.core.downloader.utils.IDiskStat
@@ -125,6 +132,12 @@ import com.svdatcore.datload.shared.util.ui.IMyIcons
 import com.svdatcore.datload.shared.util.proxy.IProxyStorage
 import com.svdatcore.datload.shared.util.proxy.ProxyData
 import com.svdatcore.datload.shared.util.proxy.ProxyManager
+import com.svdatcore.datload.shared.util.quota.DataQuota
+import com.svdatcore.datload.shared.util.quota.DataQuotaGuard
+import com.svdatcore.datload.shared.util.quota.DataQuotaStorage
+import com.svdatcore.datload.shared.util.quota.DownloadSystemQuotaDownloads
+import com.svdatcore.datload.shared.util.siteexplorer.SiteExplorer
+import com.svdatcore.datload.shared.util.zip.RemoteZip
 import com.svdatcore.datload.shared.util.systemusage.SystemUsageMonitor
 import com.svdatcore.datload.shared.util.systemusage.platformSystemUsageMonitor
 import com.arkivanov.essenty.lifecycle.Lifecycle
@@ -224,12 +237,10 @@ val downloaderModule = module {
         UserAgentProviderFromSettings(get())
     }
     single<HttpDownloaderClient> {
-        OkHttpHttpDownloaderClient(
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
+        val webClient: OkHttpClient = get()
+        MultiProtocolDownloaderClient(
+            http = OkHttpHttpDownloaderClient(webClient, get(), get(), get(), get()),
+            ftp = FtpDownloaderClient(webClient.dns, get(), get(), get()),
         )
     }
     single {
@@ -283,6 +294,12 @@ val downloaderModule = module {
     }.bind(DownloadManagerMinimalControl::class)
     single {
         ManualDownloadQueue(get(), get())
+    }
+    single {
+        SiteExplorer(get<HttpDownloaderClient>())
+    }
+    single {
+        RemoteZip(get<HttpDownloaderClient>())
     }
     single<IDownloadMonitor> {
         DownloadMonitor(
@@ -373,10 +390,38 @@ val downloadSystemModule = module {
         bind<IExtraQueueSettingsStorage<*>>()
     }
     single<OnDownloadCompletionActionProvider> {
-        DesktopOnDownloadCompletionActionProvider(get())
+        DesktopOnDownloadCompletionActionProvider(get(), get(), get())
+    }
+    single {
+        DownloadToolsStorage(
+            kotlinxSerializationDataStore(
+                get<DesktopDefinedPaths>().downloadToolsFile.toFile(),
+                get(),
+                ::DownloadToolsSettings,
+            )
+        )
+    }
+    single {
+        val koin = getKoin()
+        AntivirusGuard(
+            settings = get<DownloadToolsStorage>().settings,
+            scanner = AntivirusScanner(),
+            scope = get(),
+            // the download system needs this guard to be created
+            findFile = { koin.get<DownloadSystem>().getDownloadFile(it) },
+        )
+    }
+    single {
+        val categoryManager = get<CategoryManager>()
+        ClipboardWatcher(
+            isEnabled = get<DownloadToolsStorage>().isClipboardWatched,
+            isWantedFile = { name ->
+                categoryManager.getCategories().any { it.hasFileTypes && it.acceptFileName(name) }
+            },
+        )
     }
     single<OnQueueCompletionActionProvider> {
-        DesktopOnQueueEventActionProvider(get())
+        DesktopOnQueueEventActionProvider(get(), get(), get())
     }
     single {
         OnDownloadCompletionActionRunner(
@@ -678,6 +723,22 @@ val appModule = module {
     }.apply {
         bind<IDNSSettingsStorage>()
         bind<DnsOptionProvider>()
+    }
+    single {
+        DataQuotaStorage(
+            kotlinxSerializationDataStore(
+                get<DefinedPaths>().dataQuotaFile.toFile(),
+                get(),
+                ::DataQuota,
+            )
+        )
+    }
+    single {
+        DataQuotaGuard(
+            quota = get<DataQuotaStorage>().quota,
+            downloads = DownloadSystemQuotaDownloads(get()),
+            scope = get(),
+        )
     }
     single<OkHttpClient>(BaseOKHttpClientQualifier) {
         val appSSLFactoryProvider: AppSSLFactoryProvider = get()

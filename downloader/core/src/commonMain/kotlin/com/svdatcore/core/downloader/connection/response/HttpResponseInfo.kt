@@ -5,7 +5,7 @@ import com.svdatcore.core.downloader.connection.response.headers.getContentRange
 import com.svdatcore.core.downloader.connection.response.headers.extractFileNameFromContentDisposition
 import com.svdatcore.core.downloader.exception.UnSuccessfulResponseException
 import com.svdatcore.core.downloader.utils.FileNameUtil
-import com.svdatcore.core.util.HttpUrlUtils
+import com.svdatcore.core.util.DownloadLinkUtils
 import com.svdatcore.core.util.ifThen
 
 data class HttpResponseInfo(
@@ -61,7 +61,7 @@ data class HttpResponseInfo(
             val nameFromHeader = responseHeaders["content-disposition"]?.let {
                 extractFileNameFromContentDisposition(it)
             }
-            nameFromHeader ?: HttpUrlUtils.extractNameFromLink(requestUrl)
+            nameFromHeader ?: DownloadLinkUtils.extractNameFromLink(requestUrl)
         }
             .orEmpty()
             .ifThen(isWebPage) {

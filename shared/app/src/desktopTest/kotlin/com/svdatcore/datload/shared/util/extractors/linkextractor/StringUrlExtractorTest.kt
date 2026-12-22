@@ -14,6 +14,12 @@ class StringUrlExtractorTest : FunSpec({
                 listOf("https://a.example/1.zip", MAGNET)
     }
 
+    test("the files of an FTP server, not its folders") {
+        StringUrlExtractor.extract("ftp://files.example/a.zip") shouldBe listOf("ftp://files.example/a.zip")
+        StringUrlExtractor.extract("see ftp://files.example/a.zip and ftp://files.example/folder/") shouldBe
+                listOf("ftp://files.example/a.zip")
+    }
+
     test("finds the links inside a text") {
         StringUrlExtractor.extract("the film ($MAGNET and the music: https://a.example/song.mp3.") shouldBe
                 listOf(MAGNET, "https://a.example/song.mp3")

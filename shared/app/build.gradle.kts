@@ -51,6 +51,7 @@ kotlin {
             api(libs.androidx.datastore)
 
             implementation(libs.okhttp.dnsoverhttps)
+            implementation(libs.jsoup)
 
             implementation(libs.kotlinFileWatcher)
 
@@ -84,6 +85,7 @@ kotlin {
                 implementation(libs.kotest.assertions)
                 implementation(libs.mockk)
                 implementation(libs.kotlin.coroutines.test)
+                implementation(libs.okhttp.mockwebserver)
             }
         }
     }

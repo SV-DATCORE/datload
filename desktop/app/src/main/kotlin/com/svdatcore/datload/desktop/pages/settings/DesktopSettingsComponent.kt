@@ -12,6 +12,9 @@ import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.pagemanager.PerHostSettingsPageManager
 import com.svdatcore.datload.shared.settings.BaseSettingsComponent
 import com.svdatcore.datload.shared.settings.CommonSettings
+import com.svdatcore.datload.desktop.storage.DownloadToolsStorage
+import com.svdatcore.datload.shared.settings.DataQuotaSettings
+import com.svdatcore.datload.shared.util.quota.DataQuotaStorage
 import com.svdatcore.datload.shared.storage.impl.DNSStorage
 import com.svdatcore.datload.shared.ui.configurable.ConfigurableGroup
 import com.svdatcore.datload.shared.ui.theme.ThemeManager
@@ -58,6 +61,8 @@ class DesktopSettingsComponent(
     private val appRepository by inject<AppRepository>()
     private val proxyManager by inject<ProxyManager>()
     private val dNSStorage by inject<DNSStorage>()
+    private val dataQuotaStorage by inject<DataQuotaStorage>()
+    private val downloadToolsStorage by inject<DownloadToolsStorage>()
     private val themeManager by inject<ThemeManager>()
     private val languageManager by inject<LanguageManager>()
     private val fontManager by inject<FontManager>()
@@ -178,6 +183,14 @@ class DesktopSettingsComponent(
                         )
                     ),
                     ConfigurableGroup(
+                        mainConfigurable = DataQuotaSettings.isEnabled(dataQuotaStorage, appRepository),
+                        nestedVisible = dataQuotaStorage.isEnabled,
+                        nestedConfigurable = listOf(
+                            DataQuotaSettings.maxBytes(dataQuotaStorage, appRepository),
+                            DataQuotaSettings.periodHours(dataQuotaStorage),
+                        )
+                    ),
+                    ConfigurableGroup(
                         nestedConfigurable = listOf(
                             CommonSettings.perHostSettings(perHostSettingsPageManager),
                             CommonSettings.blockAddWhenLoading(appSettings),
@@ -186,6 +199,18 @@ class DesktopSettingsComponent(
                     ConfigurableGroup(
                         nestedConfigurable = listOf(
                             CommonSettings.useServerLastModified(appRepository),
+                        )
+                    ),
+                    ConfigurableGroup(
+                        nestedConfigurable = listOf(
+                            DownloadToolsSettingItems.isClipboardWatched(downloadToolsStorage),
+                        )
+                    ),
+                    ConfigurableGroup(
+                        mainConfigurable = DownloadToolsSettingItems.isAntivirusEnabled(downloadToolsStorage),
+                        nestedVisible = downloadToolsStorage.isAntivirusEnabled,
+                        nestedConfigurable = listOf(
+                            DownloadToolsSettingItems.antivirusCommand(downloadToolsStorage),
                         )
                     ),
                     ConfigurableGroup(

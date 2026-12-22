@@ -1,6 +1,6 @@
 package com.svdatcore.datload.shared.util.extractors.linkextractor
 
-import com.svdatcore.core.util.HttpUrlUtils
+import com.svdatcore.core.util.DownloadLinkUtils
 import com.svdatcore.core.util.torrent.TorrentLink
 import com.svdatcore.datload.shared.util.extractors.Extractor
 
@@ -42,7 +42,7 @@ object StringUrlExtractor : Extractor<String, List<String>> {
     }
 
     private fun isDownloadLink(link: String): Boolean {
-        return HttpUrlUtils.isValidUrl(link) || when (val torrent = TorrentLink.parse(link)) {
+        return DownloadLinkUtils.isValidLink(link) || when (val torrent = TorrentLink.parse(link)) {
             is TorrentLink.Magnet -> true
             is TorrentLink.LocalFile -> !torrent.isOnNetwork
             is TorrentLink.Web, null -> false

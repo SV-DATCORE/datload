@@ -116,4 +116,22 @@ val requestExitAction = createRequestExitAction(scope, appComponent)
 val startQueueGroupAction = createStartQueueGroupAction(scope, appComponent.downloadSystem.queueManager)
 val stopQueueGroupAction = createStopQueueGroupAction(scope, activeQueuesFlow)
 val batchDownloadAction = createOpenBatchDownloadAction(appComponent)
+val importListAction = simpleAction(
+    Res.string.download_list_import.asStringSource(),
+    MyIcons.file,
+) {
+    appComponent.tools.importList()
+}
+val exportListAction = simpleAction(
+    Res.string.download_list_export.asStringSource(),
+    MyIcons.share,
+) {
+    appComponent.tools.exportList()
+}
+val siteExplorerAction = simpleAction(
+    Res.string.site_explorer.asStringSource(),
+    MyIcons.earth,
+) {
+    appComponent.tools.openSiteExplorer()
+}
 val openOpenSourceThirdPartyLibraries = createOpenOpenSourceThirdPartyLibrariesPage(appComponent)

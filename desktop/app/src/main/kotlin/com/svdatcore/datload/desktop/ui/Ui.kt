@@ -16,6 +16,8 @@ import com.svdatcore.datload.desktop.actions.useSpeedLimiterAction
 import com.svdatcore.datload.desktop.pages.about.ShowAboutDialog
 import com.svdatcore.datload.desktop.pages.addDownload.ShowAddDownloadDialogs
 import com.svdatcore.datload.desktop.pages.batchdownload.BatchDownloadWindow
+import com.svdatcore.datload.desktop.pages.siteexplorer.SiteExplorerWindow
+import com.svdatcore.datload.desktop.pages.zippreview.ZipPreviewWindow
 import com.svdatcore.datload.desktop.pages.browserextension.ShowBrowserExtensionGuide
 import com.svdatcore.datload.desktop.pages.category.ShowCategoryDialogs
 import com.svdatcore.datload.desktop.pages.checksum.FileChecksumWindow
@@ -119,9 +121,11 @@ object Ui : KoinComponent {
                 SettingWindow(appComponent)
                 QueuesWindow(appComponent)
                 BatchDownloadWindow(appComponent)
+                SiteExplorerWindow(appComponent)
+                ZipPreviewWindow(appComponent)
                 EditDownloadWindow(appComponent)
                 EnterNewDownloadWindow(appComponent)
-                ShowAddDownloadDialogs(appComponent)
+                ShowAddDownloadDialogs(appComponent, onRequestZipPreview = appComponent.tools::openZipPreview)
                 ShowDownloadDialogs(appComponent)
                 ShowCategoryDialogs(appComponent)
                 FileChecksumWindow(appComponent)

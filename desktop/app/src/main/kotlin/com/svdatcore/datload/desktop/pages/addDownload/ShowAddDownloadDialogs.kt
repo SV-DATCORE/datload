@@ -25,6 +25,7 @@ import com.svdatcore.datload.desktop.youtube.tools.ToolboxState
 import com.svdatcore.datload.desktop.youtube.ui.YouTubeNewDownloadInputs
 import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.pages.adddownload.AddDownloadComponent
+import com.svdatcore.datload.shared.pages.zippreview.ZipPreviewRequest
 import com.svdatcore.datload.shared.torrent.ui.TORRENT_FILES_HEIGHT
 import com.svdatcore.datload.shared.torrent.ui.TorrentFileSelection
 import com.svdatcore.datload.shared.torrent.ui.TorrentNewDownloadInputs
@@ -35,7 +36,10 @@ import com.svdatcore.core.util.desktop.PlatformAppActivator
 import com.svdatcore.core.util.desktop.screen.applyUiScale
 
 @Composable
-fun ShowAddDownloadDialogs(component: DesktopAddDownloadDialogManager) {
+fun ShowAddDownloadDialogs(
+    component: DesktopAddDownloadDialogManager,
+    onRequestZipPreview: (ZipPreviewRequest) -> Unit,
+) {
     val openedAddDownloadDialogs = component.openedAddDownloadDialogs.collectAsState().value
     for (addDownloadComponent in openedAddDownloadDialogs) {
         key(addDownloadComponent.id) {
@@ -43,7 +47,8 @@ fun ShowAddDownloadDialogs(component: DesktopAddDownloadDialogManager) {
                 addDownloadComponent = addDownloadComponent,
                 onRequestClose = {
                     component.closeAddDownloadDialog(addDownloadComponent.id)
-                }
+                },
+                onRequestZipPreview = onRequestZipPreview,
             )
         }
     }
@@ -53,6 +58,7 @@ fun ShowAddDownloadDialogs(component: DesktopAddDownloadDialogManager) {
 private fun AddDownloadWindow(
     addDownloadComponent: AddDownloadComponent,
     onRequestClose: () -> Unit,
+    onRequestZipPreview: (ZipPreviewRequest) -> Unit,
 ) {
     val shouldShowWindow by addDownloadComponent.shouldShowWindow.collectAsState()
     if (!shouldShowWindow) return
@@ -90,7 +96,7 @@ private fun AddDownloadWindow(
                 }
 //                    BringToFront()
                 WindowIcon(MyIcons.appIcon)
-                AddDownloadPage(addDownloadComponent)
+                AddDownloadPage(addDownloadComponent, onRequestZipPreview)
             }
         }
 

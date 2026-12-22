@@ -155,7 +155,7 @@ abstract class BaseAddMultiDownloadComponent(
             )
     }
 
-    fun addItems(list: List<AddDownloadCredentialsInUiProps>) {
+    fun addItems(list: List<AddDownloadCredentialsInUiProps>, areSelected: Boolean = false) {
         val newItemsToAdd = list.filter {
             it.credentials !in this.totalList.map {
                 it.credentials.value
@@ -173,6 +173,7 @@ abstract class BaseAddMultiDownloadComponent(
         }
         enqueueCheck(newItemsToAdd)
         this.totalList = this.totalList.plus(newItemsToAdd)
+        if (areSelected) selectionList = selectionList + newItemsToAdd.map { it.getUniqueId() }
     }
 
     var totalList: List<TANewDownloadInputs> by mutableStateOf(emptyList())

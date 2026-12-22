@@ -25,6 +25,8 @@ import com.svdatcore.datload.shared.util.DownloadSystem
 import com.svdatcore.datload.shared.util.category.CategorySelectionMode
 import com.svdatcore.datload.shared.util.keepawake.KeepAwakeManager
 import com.svdatcore.datload.shared.util.notification.platformNotificationSound
+import com.svdatcore.datload.shared.util.quota.DataQuotaGuard
+import com.svdatcore.datload.shared.util.quota.notifyWith
 import com.svdatcore.core.downloader.DownloadManagerEvents
 import com.svdatcore.core.downloader.NewDownloadItemProps
 import com.svdatcore.core.downloader.downloaditem.EmptyContext
@@ -59,6 +61,7 @@ class DatloadAppManager(
 ) : KoinComponent, NotificationSender {
     private val appVersionTracker: AppVersionTracker by inject()
     private val updateDownloadLocationProvider: UpdateDownloadLocationProvider by inject()
+    private val dataQuotaGuard: DataQuotaGuard by inject()
     private var booted = guardedEntry()
     private var downloadSystemBooted = suspendGuardedEntry()
 
@@ -83,6 +86,8 @@ class DatloadAppManager(
     suspend fun startDownloadSystem() {
         downloadSystemBooted.action {
             downloadSystem.boot()
+            dataQuotaGuard.notifyWith(this, scope)
+            dataQuotaGuard.boot()
             keepAwakeManager.boot()
             registerReceivers()
             registerDownloadEventNotifications()

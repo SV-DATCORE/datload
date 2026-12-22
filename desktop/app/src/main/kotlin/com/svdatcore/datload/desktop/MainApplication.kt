@@ -10,6 +10,7 @@ import com.svdatcore.datload.desktop.utils.renderapi.CustomRenderApi
 import com.svdatcore.datload.desktop.utils.singleInstance.SingleInstanceInitialized
 import com.svdatcore.datload.integration.Integration
 import com.svdatcore.datload.shared.util.DownloadSystem
+import com.svdatcore.datload.shared.util.quota.DataQuotaGuard
 import com.svdatcore.datload.shared.util.appinfo.PreviousVersion
 import com.svdatcore.datload.shared.util.keepawake.KeepAwakeManager
 import kotlinx.coroutines.runBlocking
@@ -25,6 +26,7 @@ class MainApplication : AutoCloseable,
     private val downloadSystem: DownloadSystem by inject()
     private val appRepository: AppRepository by inject()
     private val integration: Integration by inject()
+    private val dataQuotaGuard: DataQuotaGuard by inject()
     private val previousVersion: PreviousVersion by inject()
     private val keepAwakeManager: KeepAwakeManager by inject()
     private val customRenderApi: CustomRenderApi by inject()
@@ -46,6 +48,7 @@ class MainApplication : AutoCloseable,
                 appRepository.boot()
                 integration.boot()
                 downloadSystem.boot()
+                dataQuotaGuard.boot()
                 previousVersion.boot()
                 keepAwakeManager.boot()
                 //waiting for compose kmp to add multi launcher to nativeDistributions,the PR is already exists but not merger

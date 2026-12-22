@@ -10,6 +10,7 @@ import com.github.ajalt.clikt.parameters.options.*
 import com.github.ajalt.clikt.parameters.types.file
 import com.github.ajalt.clikt.parameters.types.long
 import com.svdatcore.core.util.FileNameValidator
+import com.svdatcore.core.util.DownloadLinkUtils
 import com.svdatcore.core.util.HttpUrlUtils
 
 abstract class BaseNewDownload(
@@ -71,5 +72,5 @@ abstract class BaseNewDownload(
 
     fun ParameterHolder.linkOption() = option("--link")
         .required()
-        .validate { HttpUrlUtils.isValidUrl(it) }
+        .validate { require(DownloadLinkUtils.isValidLink(it)) { "this is not the link of a file" } }
 }

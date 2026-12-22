@@ -5,6 +5,9 @@ import com.svdatcore.datload.desktop.browserextension.BrowserExtension
 import com.svdatcore.datload.desktop.pages.addDownload.multiple.DesktopAddMultiDownloadComponent
 import com.svdatcore.datload.desktop.pages.addDownload.single.DesktopAddSingleDownloadComponent
 import com.svdatcore.datload.desktop.pages.batchdownload.DesktopBatchDownloadComponent
+import com.svdatcore.datload.desktop.pages.tools.DownloadTools
+import com.svdatcore.datload.shared.util.quota.DataQuotaGuard
+import com.svdatcore.datload.shared.util.quota.notifyWith
 import com.svdatcore.datload.desktop.pages.category.DesktopCategoryDialogManager
 import com.svdatcore.datload.desktop.pages.checksum.DesktopFileChecksumComponent
 import com.svdatcore.datload.desktop.pages.editdownload.DesktopEditDownloadComponent
@@ -128,6 +131,8 @@ class AppComponent(
     val extraDownloadSettingStorage: ExtraDownloadSettingsStorage<DesktopExtraDownloadItemSettings> by inject()
     val useSystemTray = appSettings.useSystemTray
     val json: Json by inject()
+    private val dataQuotaGuard: DataQuotaGuard by inject()
+    val tools = DownloadTools(ctx, addDownloadDialogManager = this, notificationSender = this)
     fun openHome() {
         scope.launch {
             showHomeSlot.value.child?.instance.let {
@@ -417,7 +422,7 @@ class AppComponent(
                         queueManager = queueManager,
                         categoryManager = categoryManager,
                         categoryDialogManager = this,
-                    ).apply { addItems(config.newDownloads) }
+                    ).apply { addItems(config.newDownloads, areSelected = config.importOptions.isAlreadyChosen) }
                 }
 
                 else -> error("should not happened")
@@ -589,6 +594,7 @@ class AppComponent(
     }
 
     init {
+        dataQuotaGuard.notifyWith(this, scope)
         downloadSystem
             .downloadEvents
             .onEach {

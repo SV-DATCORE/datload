@@ -32,7 +32,9 @@ import com.svdatcore.datload.shared.util.ui.theme.ISystemThemeDetector
 import com.svdatcore.core.downloader.DownloadManagerMinimalControl
 import com.svdatcore.core.downloader.DownloadSettings
 import com.svdatcore.core.downloader.connection.HttpDownloaderClient
+import com.svdatcore.core.downloader.connection.MultiProtocolDownloaderClient
 import com.svdatcore.core.downloader.connection.OkHttpHttpDownloaderClient
+import com.svdatcore.core.downloader.connection.ftp.FtpDownloaderClient
 import com.svdatcore.core.downloader.db.*
 import com.svdatcore.core.downloader.monitor.DownloadMonitor
 import com.svdatcore.core.downloader.utils.IDiskStat
@@ -112,6 +114,10 @@ import com.svdatcore.datload.shared.util.ui.IMyIcons
 import com.svdatcore.datload.shared.util.proxy.IProxyStorage
 import com.svdatcore.datload.shared.util.proxy.ProxyData
 import com.svdatcore.datload.shared.util.proxy.ProxyManager
+import com.svdatcore.datload.shared.util.quota.DataQuota
+import com.svdatcore.datload.shared.util.quota.DataQuotaGuard
+import com.svdatcore.datload.shared.util.quota.DataQuotaStorage
+import com.svdatcore.datload.shared.util.quota.DownloadSystemQuotaDownloads
 import com.svdatcore.datload.shared.util.systemusage.SystemUsageMonitor
 import com.svdatcore.datload.shared.util.systemusage.platformSystemUsageMonitor
 import com.svdatcore.core.downloader.DownloaderRegistry
@@ -208,12 +214,10 @@ val downloaderModule = module {
         UserAgentProviderFromSettings(get())
     }
     single<HttpDownloaderClient> {
-        OkHttpHttpDownloaderClient(
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
+        val webClient: OkHttpClient = get()
+        MultiProtocolDownloaderClient(
+            http = OkHttpHttpDownloaderClient(webClient, get(), get(), get(), get()),
+            ftp = FtpDownloaderClient(webClient.dns, get(), get(), get()),
         )
     }
     single {
@@ -585,6 +589,22 @@ fun getAppModule(context: DatloadApp) = module {
     }.apply {
         bind<IDNSSettingsStorage>()
         bind<DnsOptionProvider>()
+    }
+    single {
+        DataQuotaStorage(
+            kotlinxSerializationDataStore(
+                get<DefinedPaths>().dataQuotaFile.toFile(),
+                get(),
+                ::DataQuota,
+            )
+        )
+    }
+    single {
+        DataQuotaGuard(
+            quota = get<DataQuotaStorage>().quota,
+            downloads = DownloadSystemQuotaDownloads(get()),
+            scope = get(),
+        )
     }
     single<OkHttpClient>(BaseOKHttpClientQualifier) {
         val appSSLFactoryProvider: AppSSLFactoryProvider = get()

@@ -3,6 +3,7 @@ package com.svdatcore.core.downloader.connection
 import com.svdatcore.core.util.HttpUrlUtils
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.datatest.withData
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 
 private data class Redirection(val from: String, val to: String, val keepsCookies: Boolean)
@@ -21,6 +22,21 @@ class CrossSiteCookieInterceptorTest : FunSpec({
             Redirection("http://192.168.1.10/a", "http://192.168.1.11/a", false),
         ) { (from, to, keepsCookies) ->
             canReceiveCookiesOf(HttpUrlUtils.createURL(to), HttpUrlUtils.createURL(from)) shouldBe keepsCookies
+        }
+    }
+
+    context("another website only knows the name of the site of the page") {
+        fun refererFor(target: String, referer: String) =
+            refererAfterRedirect(referer, HttpUrlUtils.createURL(target), HttpUrlUtils.createURL("https://site.com/a"))
+
+        test("the address of the page is not given") {
+            refererFor("https://other.com/a", "https://site.com/list?session=abc") shouldBe "https://site.com/"
+        }
+        test("nothing is said without encryption") {
+            refererFor("http://other.com/a", "https://site.com/list?session=abc").shouldBeNull()
+        }
+        test("the referer that a server asks for is kept") {
+            refererFor("https://cdn.net/a", "https://player.net/embed/1") shouldBe "https://player.net/embed/1"
         }
     }
 })

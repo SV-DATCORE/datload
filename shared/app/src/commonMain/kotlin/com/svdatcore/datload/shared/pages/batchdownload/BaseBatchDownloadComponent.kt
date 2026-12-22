@@ -5,7 +5,7 @@ import com.svdatcore.datload.shared.util.BaseComponent
 import com.svdatcore.datload.shared.util.mvi.ContainsEffects
 import com.svdatcore.datload.shared.util.mvi.supportEffects
 import com.arkivanov.decompose.ComponentContext
-import com.svdatcore.core.util.HttpUrlUtils
+import com.svdatcore.core.util.DownloadLinkUtils
 import com.svdatcore.core.util.flow.combineStateFlows
 import com.svdatcore.core.util.flow.mapStateFlow
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +57,7 @@ open class BaseBatchDownloadComponent(
         scope.launch {
             withContext(Dispatchers.Default) {
                 val clipboard = ClipboardUtil.read() ?: return@withContext
-                if (HttpUrlUtils.isValidUrl(clipboard)) {
+                if (DownloadLinkUtils.isValidLink(clipboard)) {
                     setLink(clipboard.trim())
                 }
             }
@@ -99,7 +99,7 @@ open class BaseBatchDownloadComponent(
                 when {
                     listSize < 1 -> BatchDownloadValidationResult.Others
                     listSize > MAX_ALLOWED_RANGE -> BatchDownloadValidationResult.MaxRangeExceed(MAX_ALLOWED_RANGE)
-                    !HttpUrlUtils.isValidUrl(it.first()) -> BatchDownloadValidationResult.URLInvalid
+                    !DownloadLinkUtils.isValidLink(it.first()) -> BatchDownloadValidationResult.URLInvalid
                     else -> BatchDownloadValidationResult.Ok
                 }
             }
