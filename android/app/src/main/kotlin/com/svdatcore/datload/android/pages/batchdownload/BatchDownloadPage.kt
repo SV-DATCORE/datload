@@ -255,7 +255,6 @@ fun LinkPreview(link: String) {
             .fillMaxWidth()
             .clip(myShapes.defaultRounded)
             .border(1.dp, myColors.onSurface / 0.1f, myShapes.defaultRounded)
-//            .background(myColors.surface)
             .padding(vertical = 4.dp, horizontal = 6.dp)
     )
 }

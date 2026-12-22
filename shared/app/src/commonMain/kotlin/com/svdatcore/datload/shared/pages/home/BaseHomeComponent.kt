@@ -181,21 +181,9 @@ abstract class BaseHomeComponent(
         }
     }
 
-    fun moveItemsToCategory(category: Category, items: List<Long>) {
-        scope.launch {
-            categoryManager.addItemsToCategory(category.id, items)
-        }
-    }
-
     fun reorderCategory(index: Int, delta: Int) {
         scope.launch {
             categoryManager.reorderCategory(index, delta)
-        }
-    }
-
-    fun moveItemsToQueue(queue: DownloadQueue, items: List<Long>) {
-        scope.launch {
-            queueManager.addToQueue(queue.id, items)
         }
     }
 

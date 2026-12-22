@@ -165,7 +165,6 @@ class DownloadSystem(
         if (queue.isQueueActive) {
             return
         }
-//      going to start
         queue.start()
     }
 

@@ -98,12 +98,10 @@ class HttpPartDownloader(
     )
 
     override suspend fun connectAndVerify(): Connection<HttpResponseInfo> {
-        //        thisLogger().info("going to copy data to destination")
         //we copy part because maybe part::to property will change during part split,
         //so we make backup of current part to validate http response
         val partCopy = part.copy()
         val conn = establishConnection(partCopy.current, partCopy.to)
-//        thisLogger().info("connection established")
         if (stop || !currentCoroutineContext().isActive) {
             conn.close()
             throw CancellationException()

@@ -287,10 +287,3 @@ private fun IDownloadItemState.getPercent(): Int? {
         is ProcessingDownloadItemState -> percent
     }
 }
-
-private fun IDownloadItemState.isActive(): Boolean {
-    return when (this) {
-        is CompletedDownloadItemState -> false
-        is ProcessingDownloadItemState -> status is DownloadJobStatus.IsActive
-    }
-}

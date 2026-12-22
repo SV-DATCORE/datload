@@ -18,7 +18,6 @@ sealed interface MenuItem {
 
     interface CanBeModified {
         fun setIcon(icon: IconSource?)
-        fun setTitle(title: StringSource)
     }
 
     interface CanBeToggled {
@@ -64,10 +63,6 @@ sealed interface MenuItem {
 
         override fun setIcon(icon: IconSource?) {
             _icon.update { icon }
-        }
-
-        override fun setTitle(title: StringSource) {
-            _title.update { title }
         }
 
         final override fun invoke() {

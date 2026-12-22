@@ -31,7 +31,6 @@ abstract class BaseUpdateApplier : UpdateApplier {
                 return
             }
             val updateInstaller = getUpdateInstaller(preparedUpdate)
-//            updateDownloader.removeUpdate(updateInfo)
             try {
                 updateInstaller.installUpdate()
             } catch (e: Exception) {

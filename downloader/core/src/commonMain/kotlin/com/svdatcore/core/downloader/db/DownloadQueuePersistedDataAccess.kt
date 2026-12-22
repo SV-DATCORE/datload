@@ -21,8 +21,6 @@ data class QueueModel(
 interface IDownloadQueueDatabase {
     suspend fun getAllQueueIds(): List<Long>
     suspend fun getAllQueues(): List<QueueModel>
-    suspend fun setAllQueues(queues: List<QueueModel>)
-    suspend fun deleteAllQueues()
     suspend fun getQueue(queueId:Long):QueueModel
     suspend fun deleteQueue(queue: Long)
     suspend fun updateQueue(queue: QueueModel)

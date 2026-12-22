@@ -71,7 +71,7 @@ export async function boot() {
     await initializeNativeMessagingIfSupported()
 
     Permissions.observeIsNativeMessagingPermissionGranted()
-        .subscribe((granted) => {
+        .subscribe(() => {
             initializeNativeMessagingIfSupported()
         })
 

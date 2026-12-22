@@ -45,7 +45,6 @@ class QueueManager(
             id = DefaultQueueInfo.ID,
             name = DefaultQueueInfo.NAME,
         )
-//        println("creating default queue")
         queueDb.addQueue(queueModel)
         val queue = createQueue(queueModel)
         queues.update { currentList ->
@@ -104,11 +103,6 @@ class QueueManager(
     }
 
     private var booted = suspendGuardedEntry()
-    private fun ensureBooted() {
-        require(booted.isDone()) {
-            "please first boot QueueManager"
-        }
-    }
 
     suspend fun boot() {
         booted.action {
@@ -154,9 +148,6 @@ class QueueManager(
 
     fun canDelete(queue: Long): Boolean {
         return queue != DefaultQueueInfo.ID
-        //        return if (queue in 0..RESERVED_UNTIL_QUEUE_ID) {
-//            false
-//        } else true
     }
 
     fun findItemInQueue(downloadId: Long): Long? {
@@ -207,19 +198,16 @@ private class QueueInfoPersistedData(
         if (cached == null) {
             cached = db.getQueue(id)
         }
-//        println("getModel() == $cached")
         return cached!!
     }
 
     override suspend fun setModel(model: QueueModel) {
         if (model == cached) {
             //nothing to update
-//            println("Noting to update")
             return
         }
         lock.withLock {
             db.updateQueue(model)
-//            println("setModel() == $model")
             cached = model
         }
     }

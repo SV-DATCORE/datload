@@ -12,7 +12,6 @@ import io.kotest.matchers.shouldBe
 private object ReadyUpdate : UpdatePreparer, UpdatePreparer.PreparedUpdate {
     override fun isValid() = true
     override suspend fun prepareUpdate(source: UpdateSource) = this
-    override suspend fun disposeUpdate(updateSource: UpdateSource) = Unit
     override suspend fun disposeAllUpdates() = Unit
     override fun accept(updateSource: UpdateSource) = true
 }

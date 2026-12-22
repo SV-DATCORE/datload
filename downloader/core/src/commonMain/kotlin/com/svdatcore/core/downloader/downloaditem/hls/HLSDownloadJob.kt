@@ -174,7 +174,6 @@ class HLSDownloadJob(
         isFirstAttempt: Boolean = false,
     ) {
 
-//        println(parts.filter { !it.isCompleted })
         return newActiveScope.launch {
             //boot download item from storage!
             boot()
@@ -342,7 +341,6 @@ class HLSDownloadJob(
                 it.injured()
             }
         if (allHaveError && !paused && !partScheduler.hasReceivedRecently()) {
-//            println("all have error!")
             downloadFailedRetryOrPause(
                 e = throwable,
                 isInFirstResume = false,

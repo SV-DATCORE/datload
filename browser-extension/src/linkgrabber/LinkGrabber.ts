@@ -1,4 +1,4 @@
-import {BrowserTarget, getExtensionBrowserTarget, isFirefox} from "~/utils/ExtensionInfo";
+import {BrowserTarget, getExtensionBrowserTarget} from "~/utils/ExtensionInfo";
 import {DownloadLinkInterceptor} from "~/linkgrabber/DownloadLinkInterceptor";
 import {Manifest2DownloadLinkInterceptor} from "~/linkgrabber/Manifest2DownloadLinkInterceptor";
 import {run} from "~/utils/ScopeFunctions";

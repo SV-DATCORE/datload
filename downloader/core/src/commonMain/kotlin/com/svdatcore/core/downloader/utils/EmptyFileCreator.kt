@@ -114,7 +114,6 @@ class EmptyFileCreator(
         if (remainingSpace < much) {
             throw NoSpaceInStorageException(remainingSpace, much)
         }
-//        println("how much to be appended $much")
         withContext(Dispatchers.IO) {
             FileOutputStream(outputFile, true).use {
                 val buffer = ByteArray(much.coerceIn(0, FILL_BUFFER_SIZE).toInt())
@@ -127,7 +126,6 @@ class EmptyFileCreator(
                         much - written
                     }.toInt()
                     if (writeInThisLoop == 0) break
-//                println(writeInThisLoop)
                     it.write(buffer, 0, writeInThisLoop)
                     written += writeInThisLoop
                     val newPercent = calcPercent(written, much)

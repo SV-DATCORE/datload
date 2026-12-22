@@ -451,7 +451,6 @@ val updaterModule = module {
         UpdateManager(
             updateChecker = get(),
             updateApplier = get(),
-            appVersionTracker = get(),
         )
     }
 }
@@ -471,9 +470,6 @@ fun getAppModule(context: DatloadApp) = module {
     includes(jsonModule)
     includes(updaterModule)
     includes(startUpModule)
-//    single {
-//        NetworkChecker(get())
-//    }
     single {
         AppInfo.definedPaths
     }.apply {
@@ -499,9 +495,6 @@ fun getAppModule(context: DatloadApp) = module {
     single {
         ThemeManager(get(), get(), get())
     }
-//    single {
-//        FontManager(get())
-//    }
     single {
         LanguageManager(
             get(),
@@ -702,7 +695,7 @@ fun getAppModule(context: DatloadApp) = module {
         bind<Context>()
     }
     single {
-        DatloadAppManager(get(), get(), get(), get(), get(), get(), get(), get())
+        DatloadAppManager(get(), get(), get(), get(), get(), get(), get())
     }
     single {
         DatloadServiceNotificationManager(get(), get(), get(), get(), get(), get())

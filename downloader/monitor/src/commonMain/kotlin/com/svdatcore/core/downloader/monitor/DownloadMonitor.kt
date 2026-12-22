@@ -159,7 +159,6 @@ class DownloadMonitor(
 
     private fun getSpeedOf(id: Long): Long {
         val speed = getPreferedSpeedFlow().value.speed.getOrElse(id) { -1 }
-//        println("speed of $id is $speed")
         return speed
     }
 
@@ -282,7 +281,6 @@ class DownloadMonitor(
 
     private fun stopUpdateDownloadList() {
         downloadListUpdaterJob?.cancel()
-//        println("turn off list updater")
         downloadListUpdaterJob = null
     }
 

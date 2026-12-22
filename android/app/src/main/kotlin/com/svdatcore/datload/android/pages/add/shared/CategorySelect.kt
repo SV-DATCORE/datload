@@ -70,20 +70,6 @@ fun CategorySelect(
             onSelect = {
                 onCategorySelected(it)
             },
-//        renderEmpty = {
-//            Column(
-//                modifier = Modifier.fillMaxSize().wrapContentSize(),
-//                horizontalAlignment = Alignment.CenterHorizontally,
-//            ) {
-//                MyIcon(MyIcons.info, null, Modifier.size(64.dp))
-//                Spacer(Modifier.height(16.dp))
-//                Text(
-//                    myStringResource(Res.string.no_categories_found),
-//                    fontWeight = FontWeight.Bold,
-//                    fontSize = myTextSizes.lg,
-//                )
-//            }
-//        }
         )
     }
 }
@@ -142,7 +128,6 @@ private fun <T> RenderSelectedCategory(
     renderItem: @Composable (T) -> Unit,
 ) {
     val borderColor = myColors.onBackground / 0.1f
-//    val background = myColors.surface / 50
     val shape = myShapes.defaultRounded
     Row(
         modifier
@@ -154,7 +139,6 @@ private fun <T> RenderSelectedCategory(
             }
             .border(1.dp, borderColor, shape)
 
-//            .background(background)
             .clickable(
                 enabled = enabled
             ) { onClick() }

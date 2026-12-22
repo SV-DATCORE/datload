@@ -8,8 +8,6 @@ class ServerPartIsNotTheSameAsWeExpectException(
     actualLength:Long?,
 ) : DownloadValidationException (
     "Response Length not match.expecting '${expectedLength}',but we got '$actualLength',requested range is range is ${start}-${end}"
-//            + "\n request headers ${conn.responseInfo.requestHeaders}"
-//            + "\n response headers ${conn.responseInfo.responseHeaders}"
 ){
     override fun isCritical(): Boolean {
         // some webservers somehow does not return the expected size at the first place

@@ -30,7 +30,6 @@ object ClickableConfigurableRenderer : ConfigurableRenderer<ClickableConfigurabl
         configurableUiProps: ConfigurableUiProps,
         onRequestOpenConfigWindow: () -> Unit
     ) {
-//    val value by cfg.stateFlow.collectAsState()
         val enabled = isConfigEnabled()
 
         ConfigTemplate(

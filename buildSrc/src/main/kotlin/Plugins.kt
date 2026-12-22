@@ -7,7 +7,6 @@ object MyPlugins {
     const val composeAndroid = "$namespace.composeAndroid"
     const val composeDesktop = "$namespace.composeDesktop"
     const val composeBase = "$namespace.composeBase"
-    const val proguardDesktop = "$namespace.proguardDesktop"
 }
 object Plugins {
     object Kotlin {

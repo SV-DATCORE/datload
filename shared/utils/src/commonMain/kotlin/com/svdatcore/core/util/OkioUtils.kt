@@ -26,12 +26,6 @@ fun Path.exists(
     return fileSystem.exists(this)
 }
 
-fun Path.isFile(
-    fileSystem: FileSystem = FileSystem.SYSTEM
-): Boolean {
-    return fileSystem.metadataOrNull(this)?.isRegularFile == true
-}
-
 fun Path.isDirectory(
     fileSystem: FileSystem = FileSystem.SYSTEM
 ): Boolean {

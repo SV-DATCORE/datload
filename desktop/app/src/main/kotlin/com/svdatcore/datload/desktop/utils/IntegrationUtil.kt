@@ -5,17 +5,6 @@ object IntegrationPortBroadcaster {
     const val INTEGRATION_DISABLED=-1
     const val INTEGRATION_UNKNOWN=-2
 
-    /*fun cleanOnClose() {
-        if (requestedToCleanOnClose) return
-        Runtime.getRuntime().addShutdownHook(
-            thread(
-                start = false
-            ) {
-                setIntegrationPortInFile(null)
-            }
-        )
-    }*/
-//    private val portFIle get() = File(AppProperties.getConfigDirectory(), "integration.port")
     private var port:Int=INTEGRATION_UNKNOWN
     fun isInitialized(): Boolean {
         return port!=INTEGRATION_UNKNOWN

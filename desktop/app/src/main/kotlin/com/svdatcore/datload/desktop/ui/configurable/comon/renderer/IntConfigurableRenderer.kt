@@ -54,9 +54,6 @@ object IntConfigurableRenderer : ConfigurableRenderer<IntConfigurable> {
                             onValueChange = { v ->
                                 setValue(v)
                             },
-//                    colors = TextFieldDefaults.outlinedTextFieldColors(
-//                        backgroundColor = Color.Transparent
-//                    ),
                             interactionSource = interactionSource,
                             range = cfg.range,
                             modifier = Modifier.width(100.dp),

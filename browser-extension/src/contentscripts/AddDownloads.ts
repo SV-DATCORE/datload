@@ -1,4 +1,4 @@
-import {DownloadRequestHeaders, DownloadRequestItem} from "~/interfaces/DownloadRequestItem";
+import {DownloadRequestItem} from "~/interfaces/DownloadRequestItem";
 import {sendMessage} from "webext-bridge/content-script";
 import * as Configs from "~/configs/Config"
 import {DefinedCommands} from "~/message/Commands";
@@ -14,7 +14,7 @@ export async function addDownloads(downloadItems: Array<DownloadRequestItem>) {
             } as DownloadRequestItem
         })
     } else {
-        downloadItems = downloadItems.map((value, index) => {
+        downloadItems = downloadItems.map((value) => {
             return {
                 ...value,
                 headers: null, // remove headers if user don't want to send headers

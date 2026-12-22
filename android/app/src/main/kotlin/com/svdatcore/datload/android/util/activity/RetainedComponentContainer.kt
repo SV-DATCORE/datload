@@ -16,18 +16,13 @@ class RetainedComponentContainer<T>(
     ctx: ComponentContext,
     factory: RetainedComponentContainer<T>.(ComponentContext) -> T
 ) : BaseComponent(ctx),
-    ContainsEffects<RetainedComponentContainer.Effects> by supportEffects(),
-    ActivityActions {
+    ContainsEffects<RetainedComponentContainer.Effects> by supportEffects() {
     private var currentActivity: WeakReference<ComponentActivity> = WeakReference(null)
     fun reinitialize(activity: ComponentActivity) = apply {
         this.currentActivity = WeakReference(activity)
     }
 
-    override fun startActivityAction(intent: Intent) {
-        sendEffect(Effects.StartActivity(intent))
-    }
-
-    override fun finishActivityAction() {
+    fun finishActivityAction() {
         sendEffect(Effects.FinishActivity)
     }
 

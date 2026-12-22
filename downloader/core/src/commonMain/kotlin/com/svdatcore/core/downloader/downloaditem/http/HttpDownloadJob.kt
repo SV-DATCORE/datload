@@ -155,7 +155,6 @@ class HttpDownloadJob(
         isFirstAttempt: Boolean = false,
     ) {
 
-//        println(parts.filter { !it.isCompleted })
         return newActiveScope.launch {
             //boot download item from storage!
             boot()
@@ -179,7 +178,6 @@ class HttpDownloadJob(
                     return@launch
                 }
                 createPartDownloaderList()
-//                println("part downloaders created")
                 beginDownloadParts()
                 newActiveScope.launch { partScheduler.watch() }
                 startAutoSaver()
@@ -245,7 +243,6 @@ class HttpDownloadJob(
                 parts.forEach { it.resetCurrent() }
                 saveState()
             }
-//          thisLogger().info("preparing file")
             try {
                 destination.prepareFile(onProgressUpdate)
             } catch (e: Exception) {
@@ -254,7 +251,6 @@ class HttpDownloadJob(
             }
             val lastModified = serverLastModified.takeIf { downloadManager.settings.useServerLastModifiedTime }
             destination.setLastModified(lastModified)
-//            thisLogger().info("file prepared")
         }
     }
 
@@ -262,9 +258,6 @@ class HttpDownloadJob(
         return getParts().sumOf {
             it.howMuchProceed()
         }
-//        return partDownloaderList.values.sumOf {
-//            it.progressFlow.value.value
-//        }
     }
 
 
@@ -356,7 +349,6 @@ class HttpDownloadJob(
 
         }
 
-//        thisLogger().info("dl_$id parts created $parts")
 
         saveState()
     }
@@ -432,7 +424,6 @@ class HttpDownloadJob(
                 it.injured()
             }
         if (allHaveError && !paused && !partScheduler.hasReceivedRecently()) {
-//            println("all have error!")
             downloadFailedRetryOrPause(
                 e = throwable,
                 isInFirstResume = false,
@@ -630,9 +621,7 @@ class HttpDownloadJob(
 
     private suspend fun fetchDownloadInfoAndValidate(
     ) {
-//        println("fetch download ")
 
-//        thisLogger().info("fetchDownloadInfoAndValidate")
         val (response, answerTime) = measureTimedValue { client.test(downloadItem) }
         usualSilence.onLongestWait(answerTime)
         response.expectSuccess()
@@ -690,7 +679,6 @@ class HttpDownloadJob(
                 }
             }
         }
-//            thisLogger().info("fetchDownloadInfoAndValidate :${response.code},${response.headers} ")
         saveState()
     }
 

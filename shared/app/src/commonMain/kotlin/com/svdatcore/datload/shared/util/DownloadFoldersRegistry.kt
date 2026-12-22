@@ -9,7 +9,6 @@ import java.io.File
 class DownloadFoldersRegistry {
     private val foldersToCreate = mutableListOf<File>()
     fun boot() {
-//        println("folder registery is $this")
         foldersToCreate.forEach {
             it.mkdirs()
         }

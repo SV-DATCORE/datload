@@ -17,17 +17,3 @@ export function debounce(
     }
     return debounced
 }
-export function debounceFn<T extends any[]>(
-    fn:(...args:T)=>void,
-    delay:number,
-): (...args:T)=>void {
-    let lastHandle:any|null=null
-    return (...args:T)=>{
-        if(lastHandle){
-            clearTimeout(lastHandle)
-        }
-        lastHandle=setTimeout(()=>{
-            fn(...args)
-        },delay)
-    }
-}

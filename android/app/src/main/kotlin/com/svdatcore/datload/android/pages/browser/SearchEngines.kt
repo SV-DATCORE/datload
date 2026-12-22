@@ -17,18 +17,6 @@ sealed class SearchEngines(
         query = "q",
     )
 
-    data object Google : SearchEngines(
-        baseUrl = "https://www.google.com/search",
-        query = "q",
-        home = "https://www.google.com",
-    )
-
-    data object Brave : SearchEngines(
-        baseUrl = "https://search.brave.com/search",
-        query = "q",
-        home = "https://search.brave.com",
-    )
-
     companion object {
         private fun buildSearchUrl(
             baseUrl: String,

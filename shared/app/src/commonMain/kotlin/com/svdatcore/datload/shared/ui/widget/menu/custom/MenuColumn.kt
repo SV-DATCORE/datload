@@ -23,7 +23,6 @@ fun MenuColumn(
     Column(
         Modifier.Companion
             .shadow(24.dp)
-//                .verticalScroll(rememberScrollState())
             .clip(shape)
             .width(IntrinsicSize.Max)
             .widthIn(120.dp)

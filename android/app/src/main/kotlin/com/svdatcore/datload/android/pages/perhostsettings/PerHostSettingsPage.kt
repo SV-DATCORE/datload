@@ -49,7 +49,6 @@ import kotlinx.coroutines.*
 fun PerHostSettingsPage(component: AndroidPerHostSettingsComponent) {
     val perHostSettings by component.editedPerHostSettings.collectAsState()
     val selectedItemId by component.selectedId.collectAsState()
-//    WindowTitle(myStringResource(Res.string.settings_per_host_settings))
     val configurableList = component.selectedItemConfigurableList.collectAsState().value
     val canSave by component.canSave.collectAsState()
     val scope = rememberCoroutineScope()
@@ -238,24 +237,6 @@ private fun HostList(
             }
         }
 
-//        Row(
-//            modifier = Modifier
-//                .padding(vertical = 4.dp)
-//                .padding(horizontal = 8.dp)
-//                .height(IntrinsicSize.Max)
-//                .fillMaxWidth(),
-//            verticalAlignment = Alignment.CenterVertically,
-//            horizontalArrangement = Arrangement.End
-//        ) {
-//            SearchBox(
-//                search,
-//                onTextChange = {
-//                    search = it
-//                },
-//                placeholder = myStringResource(Res.string.search),
-//                modifier = Modifier.weight(1f).fillMaxHeight(),
-//            )
-//        }
     }
 }
 

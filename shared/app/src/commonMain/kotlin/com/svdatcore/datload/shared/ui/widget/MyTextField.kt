@@ -78,7 +78,6 @@ fun MyTextField(
             .clip(shape)
             .heightIn(mySpacings.thumbSize)
             .height(IntrinsicSize.Max)
-//            .height(32.dp)
             .pointerHoverIcon(
                 if (enabled) PointerIcon.Text
                 else PointerIcon.Default
@@ -136,7 +135,6 @@ fun MyTextField(
                 Box {
                     androidx.compose.animation.AnimatedVisibility(
                         text.isEmpty(),
-//                modifier = Modifier.matchParentSize(),
                         enter = fadeIn(),
                         exit = fadeOut(),
                     ) {

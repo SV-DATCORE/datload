@@ -111,7 +111,6 @@ class AddSingleDownloadActivity : DatloadActivity() {
                                 it.withCredentials(newCredentials)
                             }
                         )
-//                        openDownloadDialog(id)
                     }
                 },
                 downloadItemOpener = downloadItemOpener,

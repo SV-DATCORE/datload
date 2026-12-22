@@ -42,7 +42,7 @@ internal fun CommonTitleBarContent(
         Row(
             Modifier
                 .onClick {
-//                         capture pointer
+                    // capture pointer
                 }
                 .fillMaxHeight(),
             verticalAlignment = Alignment.CenterVertically,

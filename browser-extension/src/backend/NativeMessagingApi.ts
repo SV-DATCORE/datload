@@ -1,5 +1,4 @@
 import {IAppApi} from "~/backend/IAppApi";
-import {AddDownloadRequest} from "~/interfaces/AddDownloadRequest";
 import {NativeMessagingTransport} from "./nativemessaging/NativeMessagingTransport";
 import {AddDownloadRequestWithExtraInfo} from "~/interfaces/AddDownloadRequestWithExtraInfo";
 
@@ -30,21 +29,6 @@ export class NativeMessagingApi implements IAppApi {
 
     isConnected(): boolean {
         return this.transport.isConnected();
-    }
-
-    async connectAndTest(): Promise<boolean> {
-        try {
-            this.transport.connect();
-            await this.ping();
-            return true;
-        } catch (e) {
-            console.error(
-                "Cannot connect to native messaging host",
-                e,
-            );
-            this.transport.disconnect();
-            return false;
-        }
     }
 
     async addDownload(

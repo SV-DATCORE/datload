@@ -21,7 +21,6 @@ import com.svdatcore.datload.android.pages.checksum.FileChecksumPage
 import com.svdatcore.datload.android.pages.home.HomePage
 import com.svdatcore.datload.android.pages.settings.SettingsPage
 import com.svdatcore.datload.android.pages.credits.thirdpartylibraries.ThirdPartyLibrariesPage
-import com.svdatcore.datload.android.pages.credits.translators.TranslatorsPage
 import com.svdatcore.datload.android.pages.editdownload.EditDownloadSheet
 import com.svdatcore.datload.android.pages.newqueue.NewQueueSheet
 import com.svdatcore.datload.android.pages.onboarding.initialsetup.InitialSetupPage
@@ -97,14 +96,6 @@ fun MainContent(
 
                 Screen.OpenSourceThirdPartyLibraries -> {
                     ThirdPartyLibrariesPage()
-                }
-
-                Screen.Translators -> {
-                    TranslatorsPage(
-                        onBack = {
-                            mainComponent.closeTranslatorsPage()
-                        }
-                    )
                 }
 
                 is Screen.PerHostSettings -> {

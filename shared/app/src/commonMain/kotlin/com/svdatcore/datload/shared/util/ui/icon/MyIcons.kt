@@ -11,7 +11,6 @@ object MyIcons : BaseMyColors() {
     override val settings = DatloadIcons.Settings.asIconSource("settings")
     override val flag = DatloadIcons.Flag.asIconSource("flag")
     override val fast = DatloadIcons.Fast.asIconSource("fast")
-    override val flashlight = fast
     override val search = DatloadIcons.Search.asIconSource("search")
     override val info = DatloadIcons.Info.asIconSource("info")
     override val check = DatloadIcons.Check.asIconSource("check")
@@ -29,7 +28,6 @@ object MyIcons : BaseMyColors() {
     override val undo = DatloadIcons.Undo.asIconSource("undo")
 
     override val openSource = DatloadIcons.OpenSource.asIconSource("openSource")
-    override val telegram = DatloadIcons.Telegram.asIconSource("telegram", false)
     override val speaker = DatloadIcons.Speaker.asIconSource("speaker")
     override val group = DatloadIcons.Group.asIconSource("group")
 
@@ -62,7 +60,6 @@ object MyIcons : BaseMyColors() {
 
     override val copy = DatloadIcons.Copy.asIconSource("copy")
     override val refresh = DatloadIcons.Refresh.asIconSource("refresh")
-    override val editFolder = DatloadIcons.Folder.asIconSource("editFolder")
 
     override val share = DatloadIcons.Share.asIconSource("share")
     override val file = DatloadIcons.File.asIconSource("file")
@@ -92,7 +89,6 @@ object MyIcons : BaseMyColors() {
     override val appearance = DatloadIcons.Colors.asIconSource("appearance")
     override val downloadEngine = DatloadIcons.DownSpeed.asIconSource("downloadEngine")
     override val network = DatloadIcons.Network.asIconSource("network")
-    override val language = DatloadIcons.Language.asIconSource("language")
 
     override val externalLink = DatloadIcons.ExternalLink.asIconSource("externalLink")
     override val earth = DatloadIcons.Earth.asIconSource("earth")

@@ -54,4 +54,3 @@ object SSLNotTrustedErrorMapper : DownloadErrorMapper {
     }
 
 }
-//description = "There is a problem when we want to verify the SSL, some website might use self signed certificates, in case you trust the website owner and your network you can enable 'Ignore SSL Verification' in the settings",

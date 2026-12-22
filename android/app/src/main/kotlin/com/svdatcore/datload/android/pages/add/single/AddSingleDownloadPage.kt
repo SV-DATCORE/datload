@@ -557,7 +557,6 @@ fun RenderFileTypeAndSize(
             if (loading) {
                 LoadingIndicator(iconModifier)
             } else {
-//                val extension = getExtension(fileInfo?.fileName ?: usersSetFileName) ?: "unknown"
                 val downloadItem by component.downloadItem.collectAsState()
                 val icon = fileIconProvider.rememberIcon(downloadItem.name)
                 AnimatedContent(

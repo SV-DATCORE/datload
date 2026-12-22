@@ -9,7 +9,6 @@ interface UpdatePreparer {
     }
 
     suspend fun prepareUpdate(source: UpdateSource): PreparedUpdate
-    suspend fun disposeUpdate(updateSource: UpdateSource)
     suspend fun disposeAllUpdates()
     fun accept(updateSource: UpdateSource): Boolean
 }
@@ -39,10 +38,6 @@ abstract class UpdateDownloader : UpdatePreparer {
             throw e
         }
         return PreparedUpdateFile(file)
-    }
-
-    override suspend fun disposeUpdate(updateSource: UpdateSource) {
-        removeUpdateFiles(updateSource as UpdateSource.DirectDownloadLink)
     }
 
     override suspend fun disposeAllUpdates() {

@@ -44,7 +44,5 @@ fun Project.getAppDeeplinkSchema(): String {
 fun Project.getAppVersionStringForPackaging(targetFormat: TargetFormat? = null): String {
     val v = getAppVersion()
     val simple = { v.run { "$major.$minor.$patch" } }
-//    val semantic = { v.toString() }
-//    val forRpm = { semantic().replace("-", "_") }
     return simple()
 }

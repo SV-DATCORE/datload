@@ -5,7 +5,6 @@ import com.svdatcore.datload.android.ui.configurable.comon.renderer.DayOfWeekCon
 import com.svdatcore.datload.android.ui.configurable.comon.renderer.DnsConfigurableRenderer
 import com.svdatcore.datload.android.ui.configurable.comon.renderer.EnumConfigurableRenderer
 import com.svdatcore.datload.android.ui.configurable.comon.renderer.FileChecksumConfigurableRenderer
-import com.svdatcore.datload.android.ui.configurable.comon.renderer.FloatConfigurableRenderer
 import com.svdatcore.datload.android.ui.configurable.comon.renderer.FolderConfigurableRenderer
 import com.svdatcore.datload.android.ui.configurable.comon.renderer.IntConfigurableRenderer
 import com.svdatcore.datload.android.ui.configurable.comon.renderer.LongConfigurableRenderer
@@ -23,7 +22,6 @@ val CommonConfigurableRenderersForAndroid = CommonConfigurableRenderers(
     booleanConfigurableRenderer = BooleanConfigurableRenderer,
     dayOfWeekConfigurableRenderer = DayOfWeekConfigurableRenderer,
     fileChecksumConfigurableRenderer = FileChecksumConfigurableRenderer,
-    floatConfigurableRenderer = FloatConfigurableRenderer,
     folderConfigurableRenderer = FolderConfigurableRenderer,
     intConfigurableRenderer = IntConfigurableRenderer,
     longConfigurableRenderer = LongConfigurableRenderer,

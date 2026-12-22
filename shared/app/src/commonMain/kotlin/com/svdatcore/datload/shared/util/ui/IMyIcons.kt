@@ -8,7 +8,6 @@ interface IMyIcons {
     val settings: IconSource
     val flag: IconSource
     val fast: IconSource
-    val flashlight: IconSource
     val search: IconSource
     val info: IconSource
     val check: IconSource
@@ -22,11 +21,8 @@ interface IMyIcons {
     val exit: IconSource
     val edit: IconSource
     val undo: IconSource
-//    val menu: IconSource
-//    val menuClose: IconSource
 
     val openSource: IconSource
-    val telegram: IconSource
     val speaker: IconSource
     val group: IconSource
 
@@ -55,7 +51,6 @@ interface IMyIcons {
     val paste: IconSource
     val copy: IconSource
     val refresh: IconSource
-    val editFolder: IconSource
     val share: IconSource
     val file: IconSource
     val folder: IconSource
@@ -80,7 +75,6 @@ interface IMyIcons {
     val downloadEngine: IconSource
     val browserIntegration: IconSource
     val network: IconSource
-    val language: IconSource
     val externalLink: IconSource
 
     val earth: IconSource

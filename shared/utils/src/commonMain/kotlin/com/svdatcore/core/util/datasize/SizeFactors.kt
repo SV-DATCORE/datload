@@ -12,8 +12,6 @@ sealed class SizeFactors(
         Mega,
         Giga,
         Tera,
-//        Peta,
-//        Exa,
     }
 
     operator fun get(factorValue: FactorValue): Long {
@@ -64,7 +62,6 @@ sealed class SizeFactors(
     }
 
     abstract fun toString(factorValue: FactorValue): String
-    abstract fun toLongString(factorValue: FactorValue): String
 
     data object DecimalSizeFactors : SizeFactors(baseValue = 1000) {
         override fun toString(factorValue: FactorValue): String {
@@ -74,20 +71,6 @@ sealed class SizeFactors(
                 FactorValue.Mega -> "M"
                 FactorValue.Giga -> "G"
                 FactorValue.Tera -> "T"
-//                FactorValue.Peta -> "P"
-//                FactorValue.Exa -> "E"
-            }
-        }
-
-        override fun toLongString(factorValue: FactorValue): String {
-            return when (factorValue) {
-                FactorValue.None -> ""
-                FactorValue.Kilo -> "Kilo"
-                FactorValue.Mega -> "Mega"
-                FactorValue.Giga -> "Giga"
-                FactorValue.Tera -> "Tera"
-//                FactorValue.Peta -> "Peta"
-//                FactorValue.Exa -> "Exa"
             }
         }
 
@@ -101,20 +84,6 @@ sealed class SizeFactors(
                 FactorValue.Mega -> "Mi"
                 FactorValue.Giga -> "Gi"
                 FactorValue.Tera -> "Ti"
-//                FactorValue.Peta -> "Pi"
-//                FactorValue.Exa -> "Ei"
-            }
-        }
-
-        override fun toLongString(factorValue: FactorValue): String {
-            return when (factorValue) {
-                FactorValue.None -> ""
-                FactorValue.Kilo -> "Kibi"
-                FactorValue.Mega -> "Mebi"
-                FactorValue.Giga -> "Gibi"
-                FactorValue.Tera -> "Tebi"
-//                FactorValue.Peta -> "Pebi"
-//                FactorValue.Exa -> "Exbi"
             }
         }
     }

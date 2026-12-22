@@ -110,7 +110,6 @@ class AppComponent(
     EnterNewURLDialogManager,
     SettingsPageManager,
     OpenSourceLibrariesPageManager,
-    TranslatorsPageManager,
     AboutPageManager,
     BatchDownloadPageManager,
     ExitApplicationRequestManager,
@@ -424,8 +423,6 @@ class AppComponent(
                         categoryDialogManager = this,
                     ).apply { addItems(config.newDownloads, areSelected = config.importOptions.isAlreadyChosen) }
                 }
-
-                else -> error("should not happened")
             }
             component
         }
@@ -513,9 +510,7 @@ class AppComponent(
             val component = openedCategoryDialogs.value.find {
                 it.id == categoryId
             }
-            if (component != null) {
-//                component.bringToFront()
-            } else {
+            if (component == null) {
                 categoryPageControl.navigate {
                     val newItems = (it.items.toSet() + categoryId).toList()
                     val copy = it.copy(
@@ -601,7 +596,6 @@ class AppComponent(
                 onNewDownloadEvent(it)
             }
             .launchIn(scope)
-//        IntegrationPortBroadcaster.cleanOnClose()
         integration
             .integrationStatus
             .onEach {
@@ -631,16 +625,6 @@ class AppComponent(
             //only notify events that is started by user
             return
         }
-//                or
-//                val qm = downloadSystem.queueManager
-//                val queueId = qm.findItemInQueue(it.downloadItem.id)
-//                if (queueId != null) {
-//                    return@onEach
-//                    // skip download events when download is triggered by queue
-////                    if (qm.getQueue(queue).isQueueActive){
-////                      return@onEach
-////                    }
-//                }
         if (it is DownloadManagerEvents.OnJobCanceled) {
             val reason = downloadSystem.errorMapperRegistry
                 .getReason(it.e) ?: return
@@ -1115,14 +1099,6 @@ class AppComponent(
         showOpenSourceLibraries.update { false }
     }
 
-    override fun openTranslatorsPage() {
-        showTranslators.update { true }
-    }
-
-    override fun closeTranslatorsPage() {
-        showTranslators.update { false }
-    }
-
     override fun openQueues(
         openQueueId: Long?,
     ) {
@@ -1342,7 +1318,6 @@ class AppComponent(
     val showAboutPage = MutableStateFlow(false)
     val showBrowserExtensionGuide = MutableStateFlow(false)
     val showOpenSourceLibraries = MutableStateFlow(false)
-    val showTranslators = MutableStateFlow(false)
     val theme = appRepository.theme
     val uiScale = appRepository.uiScale
 }

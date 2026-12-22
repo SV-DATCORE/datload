@@ -165,9 +165,6 @@ class ThemeManager(
 
     fun boot() {
         booted.action {
-            // now we can load custom themes here
-            // loadCustomThemes()
-            //
             _availableThemes.update {
                 it.plus(defaultThemes)
             }

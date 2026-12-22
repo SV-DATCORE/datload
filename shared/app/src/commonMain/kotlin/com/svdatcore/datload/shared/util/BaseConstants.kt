@@ -7,13 +7,9 @@ interface BaseConstants {
     val dataDirName: String
     val projectWebsite: String
     val projectSourceCode: String
-    val donateLink: String
-    val projectTranslations: String
     val projectGithubOwner: String
     val projectGithubRepo: String
     val browserIntegrations: List<BrowserIntegrationModel>
-    val telegramGroupUrl: String
-    val telegramChannelUrl: String
     val firefoxExtensionId: String
     val chromeExtensionOrigins: List<String>
 }

@@ -7,7 +7,6 @@ import com.svdatcore.core.util.startup.AbstractStartupManager
 object AutoStartManager : KoinComponent {
     private val startManager by inject<AbstractStartupManager>()
     fun startOnBoot(boolean: Boolean) {
-//        println("start Manager is ${startManager}")
         if (boolean) {
             startManager.install()
         } else {

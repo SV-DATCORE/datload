@@ -13,7 +13,6 @@ commonsNet = "3.13.0"
 jsoup = "1.24.1"
 coroutines = "1.11.0"
 koin = "4.2.2"
-koinAnnotation = "4.2.2"
 decompose = "3.6.2"
 essenty = "2.7.1"
 buildConfig = "6.1.2"
@@ -69,10 +68,8 @@ robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectr
 
 schemakt = { module = "com.github.amir1376:SchemaKt", version.ref = "schemakt" }
 
-kotlin-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlin-serialization" }
 kotlin-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlin-serialization" }
 
-okhttp-loggingInterceptor = { module = "com.squareup.okhttp3:logging-interceptor", version.ref = "okhttp" }
 okhttp-okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 okhttp-coroutines = { module = "com.squareup.okhttp3:okhttp-coroutines", version.ref = "okhttp" }
 okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3", version.ref = "okhttp" }
@@ -82,9 +79,6 @@ commons-net = { module = "commons-net:commons-net", version.ref = "commonsNet" }
 okio-okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
-koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
-koin-compiler = { module = "io.insert-koin:koin-ksp-compiler", version.ref = "koinAnnotation" }
-koin-annotations = { module = "io.insert-koin:koin-annotations", version.ref = "koinAnnotation" }
 
 decompose = { module = "com.arkivanov.decompose:decompose", version.ref = "decompose" }
 decompose-jbCompose = { module = "com.arkivanov.decompose:extensions-compose", version.ref = "decompose" }
@@ -93,8 +87,6 @@ essenty-lifecycleCoroutines = { module = "com.arkivanov.essenty:lifecycle-corout
 
 kotlin-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlin-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
-kotlin-coroutines-debug = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-debug", version.ref = "coroutines" }
-kotlin-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlin-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
 
 kotlin-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
@@ -128,7 +120,6 @@ dbusJava-core = { module = "com.github.hypfvieh:dbus-java-core", version.ref = "
 dbusJava-unixSocket = { module = "com.github.hypfvieh:dbus-java-transport-junixsocket", version.ref = "dbus-java" }
 
 pluginAndroidGradle = { module = "com.android.tools.build:gradle", version.ref = "agp" }
-pluginComposeMultiplatform = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "compose" }
 pluginComposeCompiler = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
 pluginKotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 pluginSerialization = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
@@ -194,12 +185,6 @@ jlibtorrent-android-arm = { module = "com.frostwire:jlibtorrent-android-arm", ve
 jlibtorrent-android-x64 = { module = "com.frostwire:jlibtorrent-android-x86_64", version.ref = "jlibtorrent" }
 
 [plugins]
-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
-compose = { id = "org.jetbrains.compose", version.ref = "compose" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
-kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 
-buildConfig = { id = "com.github.gmazzo.buildconfig", version.ref = "buildConfig" }
-changeLog = { id = "org.jetbrains.changelog", version.ref = "changelog" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 

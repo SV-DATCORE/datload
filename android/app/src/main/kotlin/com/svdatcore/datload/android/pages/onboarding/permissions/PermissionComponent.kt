@@ -56,7 +56,6 @@ class PermissionComponent(
 
             PermissionsPageSteps.Done -> {
                 // we don't reach this!
-//                onReady()
             }
 
             PermissionsPageSteps.Initial -> {

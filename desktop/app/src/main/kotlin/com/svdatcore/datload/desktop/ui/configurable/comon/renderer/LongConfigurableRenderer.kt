@@ -53,9 +53,6 @@ object LongConfigurableRenderer : ConfigurableRenderer<LongConfigurable> {
                             onValueChange = { v ->
                                 setValue(v)
                             },
-//                        colors = TextFieldDefaults.textFieldColors(
-//                            backgroundColor = Color.Transparent
-//                        ),
                             modifier = Modifier.width(200.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             interactionSource = interactionSource,

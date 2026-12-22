@@ -103,7 +103,6 @@ abstract class NewDownloadUiChecker<
         }.launchIn(scope)
         merge(
             scheduleRecheckAddToDownloadIsPossible,
-//            ...
         ).onEachLatest {
             newDownloadChecker.check()
         }.launchIn(scope)

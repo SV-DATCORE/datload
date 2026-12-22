@@ -94,7 +94,6 @@ fun SubMenu(
         Column(
             Modifier
                 .shadow(24.dp)
-//                .verticalScroll(rememberScrollState())
                 .clip(shape)
                 .width(IntrinsicSize.Max)
                 .widthIn(120.dp)
@@ -108,8 +107,6 @@ fun SubMenu(
                 val isHovered by interactionSource.collectIsHoveredAsState()
                 LaunchedEffect(isHovered) {
                     if (isHovered) {
-//                        println("last overed item is ${menuItem.hashCode()}")
-//                        println("last overed item is ${(menuItem as? MenuItem.SubMenu)?.title?.value}")
                         lastHoveredItem = menuItem
                     }
                 }
@@ -200,7 +197,6 @@ private fun RenderMenuItem(
     modifier: Modifier = Modifier,
     onRequestOpenItem: (MenuItem.SubMenu?) -> Unit,
 ) {
-//    val isEnabled by menuItem.isEnabled.collectAsState()
     LaunchedEffect(isHovered, menuItem) {
         if (isHovered) {
             if (menuItem is MenuItem.SubMenu) {

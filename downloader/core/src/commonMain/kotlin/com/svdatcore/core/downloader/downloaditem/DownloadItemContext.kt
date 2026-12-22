@@ -111,35 +111,3 @@ private data class CombinedContext(
         }.let { " { $it } " }
     }
 }
-
-//extensions
-fun <T> DownloadItemContext.map(transform: (DownloadItemContext.Element) -> T): List<T> {
-    return fold(mutableListOf()) { acc, element ->
-        acc.apply { add(transform(element)) }
-    }
-}
-
-fun DownloadItemContext.toList() = map { it }
-
-fun DownloadItemContext.keys() = map { it.getKey() }
-
-fun DownloadItemContext.isEmpty(): Boolean {
-    return this === EmptyContext
-}
-
-val DownloadItemContext.size: Int
-    get() {
-        return fold(0) { acc, _ -> acc + 1 }
-    }
-
-fun DownloadItemContext.iterator(): Iterator<DownloadItemContext.Element> {
-    return toList().iterator()
-}
-
-fun DownloadItemContext.contains(element: DownloadItemContext.Element): Boolean {
-    return contains(element.getKey())
-}
-
-fun DownloadItemContext.contains(key: DownloadItemContext.Key<*>): Boolean {
-    return this[key] != null
-}

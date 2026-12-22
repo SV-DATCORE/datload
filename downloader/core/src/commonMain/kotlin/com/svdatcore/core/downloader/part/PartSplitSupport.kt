@@ -52,7 +52,6 @@ class PartSplitSupport(
                 return false
             }
             safeZone = newSafeZone
-//            require(safeZone<=part.to)
             return true
         }
     }

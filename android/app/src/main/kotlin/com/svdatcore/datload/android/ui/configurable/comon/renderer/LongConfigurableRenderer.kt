@@ -39,9 +39,6 @@ object LongConfigurableRenderer : ConfigurableRenderer<LongConfigurable> {
 
     @Composable
     private fun RenderLongConfig(cfg: LongConfigurable, configurableUiProps: ConfigurableUiProps) {
-//        val value by cfg.stateFlow.collectAsState()
-//        val setValue = cfg::set
-//        val enabled = isConfigEnabled()
 
         var isOpened by remember { mutableStateOf(false) }
         val onDismiss = {

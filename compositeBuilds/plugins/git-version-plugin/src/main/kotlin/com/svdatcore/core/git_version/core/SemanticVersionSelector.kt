@@ -20,9 +20,6 @@ class SelectBestSemanticVersion : TagSelector {
         return tags
             .map { it to it.toVersionOrNull() }
             .sortedByDescending { it.second }
-//            .also {
-//                println(it.map { it.second })
-//            }
             .firstOrNull()?.first
     }
 }

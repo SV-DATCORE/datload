@@ -53,9 +53,6 @@ class QueuesComponent(
 
     fun addQueue() {
         newQueueAction()
-//        scope.launch {
-//            queueManager.addQueue("New Queue")
-//        }
     }
 
     fun canDeleteThisQueue(queueId: Long): Boolean {

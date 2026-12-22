@@ -41,9 +41,7 @@ fun IconPick(
             Box(
                 Modifier
                     .shadow(24.dp)
-//                .verticalScroll(rememberScrollState())
                     .clip(shape)
-//                    .width(IntrinsicSize.Max)
                     .widthIn(120.dp)
                     .height(220.dp)
                     .border(1.dp, myColors.surface, shape)
@@ -103,28 +101,6 @@ private fun Content(
                         }
                     }
                 }
-//    LazyVerticalGrid(
-//        columns = GridCells.Fixed(6),
-//        content = {
-//            val shape = myShapes.defaultRounded
-//            items(icons) {
-//                MyIcon(
-//                    it,
-//                    null,
-//                    Modifier
-//                        .clip(shape)
-//                        .ifThen(selectedIcon == it) {
-//                            background(myColors.primary / 0.25f)
-//                        }
-//                        .clickable {
-//                            onSelected(it)
-//                        }
-//                        .padding(8.dp)
-//                        .size(24.dp),
-//                )
-//            }
-//        }
-//    )
             }
         )
         AnimatedVisibility(

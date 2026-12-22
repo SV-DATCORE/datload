@@ -5,117 +5,6 @@ package com.svdatcore.core.util.flow
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.util.*
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-
-private val NULL = Any()
-
-/**
- * this is like simple but emits last emission
- * after last period
- */
-
-
-fun <T> Flow<T>.rest(time: Long, emitLastEmissionWithoutRest: Boolean = false): Flow<T> {
-    return channelFlow {
-        var upStreamFinished = false
-        var lastValue: Any? = NULL
-        suspend fun pushValue() {
-            val value = lastValue
-            if (lastValue !== NULL) {
-                lastValue = NULL
-                send(value as T)
-            }
-        }
-
-        val ticker = launch {
-            while (isActive) {
-                delay(time.milliseconds)
-                pushValue()
-                if (upStreamFinished) {
-                    break
-                }
-            }
-            close()
-        }
-        launch {
-            collect {
-                lastValue = it
-            }
-            if (emitLastEmissionWithoutRest) {
-                pushValue()
-                ticker.cancel()
-            }
-            upStreamFinished = true
-        }
-
-    }
-}
-
-fun <T> Flow<T>.rateLimit(limit: Long, per: Duration): Flow<T> {
-    return rateLimit(limit, per.inWholeMilliseconds)
-}
-
-fun <T> Flow<T>.rateLimit(limit: Long, per: Long) = flow<T> {
-    coroutineScope {
-        val context = coroutineContext
-        var lastStartTime = System.currentTimeMillis()
-        var remainingInDuration = limit
-        val items = LinkedList<T>()
-        var isDone = false
-        launch(context) {
-            collect {
-                items.add(it)
-            }
-            isDone = true
-        }
-        launch(Dispatchers.Default) {
-            while (isActive) {
-                yield()
-                if (remainingInDuration > 0) {
-                    val removeFirst = items.removeFirstOrNull()
-                    if (removeFirst != null) {
-                        withContext(context) {
-                            emit(removeFirst)
-                        }
-                        remainingInDuration--
-                    } else {
-                        if (isDone) {
-                            break
-                        }
-                    }
-
-                } else {
-                    val waitUntil = lastStartTime + per
-                    delay((waitUntil - System.currentTimeMillis()).milliseconds)
-                    lastStartTime = System.currentTimeMillis()
-                    remainingInDuration = limit
-                }
-            }
-        }
-    }
-}
-
-fun <T> interval(time: Long, initialValue: T, newValue: (T) -> T): Flow<T> {
-    var value = initialValue
-    return interval(time)
-        .map {
-            value.apply {
-                value = newValue(this)
-            }
-        }
-}
-
-fun interval(time: Long, timeOut: Long = time) = flow {
-    if (timeOut > 0) {
-        delay(timeOut.milliseconds)
-    }
-    emit(Unit)
-    while (true) {
-        delay(time.milliseconds)
-        emit(Unit)
-    }
-}
 
 fun <T> Flow<T>.saved(count: Int): Flow<List<T>> {
     require(count >= 0)
@@ -140,21 +29,6 @@ fun <T> Flow<List<T>>.pad(capacity: Int, fillAfter: Boolean) = map { actual ->
         if (fillAfter) actual + pad
         else pad + actual
     } else actual
-}
-
-fun <T> Flow<T>.chunked(count: Int): Flow<List<T>> = flow {
-    val list = mutableListOf<T>()
-    collect {
-        if (list.size == count) {
-            emit(list.toList())
-            list.clear()
-        } else {
-            list.add(it)
-        }
-    }
-    if (list.isNotEmpty()) {
-        emit(list)
-    }
 }
 
 fun <T> Flow<T>.onEachLatest(block: suspend (T) -> Unit) = transformLatest {

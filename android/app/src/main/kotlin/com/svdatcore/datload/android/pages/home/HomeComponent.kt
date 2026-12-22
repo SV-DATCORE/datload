@@ -36,7 +36,6 @@ import com.svdatcore.datload.shared.pagemanager.OpenSourceLibrariesPageManager
 import com.svdatcore.datload.shared.pagemanager.PerHostSettingsPageManager
 import com.svdatcore.datload.shared.pagemanager.QueuePageManager
 import com.svdatcore.datload.shared.pagemanager.SettingsPageManager
-import com.svdatcore.datload.shared.pagemanager.TranslatorsPageManager
 import com.svdatcore.datload.shared.pages.adddownload.AddDownloadCredentialsInUiProps
 import com.svdatcore.datload.shared.pages.home.BaseHomeComponent
 import com.svdatcore.datload.shared.pages.home.category.DefinedStatusCategories
@@ -91,7 +90,6 @@ class HomeComponent(
     categoryManager: CategoryManager,
     queueManager: QueueManager,
     openSourceLibrariesPageManager: OpenSourceLibrariesPageManager,
-    translatorsPageManager: TranslatorsPageManager,
     private val settingsPageManager: SettingsPageManager,
     perHostSettingsPageManager: PerHostSettingsPageManager,
     browserPageManager: IBrowserPageManager,

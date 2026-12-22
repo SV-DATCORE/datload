@@ -1,7 +1,7 @@
 import * as Configs from "~/configs/Config";
 import {getLatestConfig} from "~/configs/Config";
 import {inRange} from "~/utils/NumberUtils";
-import {DownloadRequestHeaders, DownloadRequestItem} from "~/interfaces/DownloadRequestItem";
+import {DownloadRequestItem} from "~/interfaces/DownloadRequestItem";
 import {addDownload, getHeadersForUrl, sendToApp} from "~/background/actions";
 import {run} from "~/utils/ScopeFunctions";
 import {Downloads, Tabs, WebRequest} from "webextension-polyfill";

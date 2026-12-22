@@ -143,12 +143,6 @@ buildConfig {
         }
     )
     buildConfigField(
-        "DONATE_LINK",
-        provider {
-            "https://svdatcore.com"
-        }
-    )
-    buildConfigField(
         "PROJECT_GITHUB_OWNER",
         provider {
             "SV-DATCORE"
@@ -158,12 +152,6 @@ buildConfig {
         "PROJECT_GITHUB_REPO",
         provider {
             "datload"
-        }
-    )
-    buildConfigField(
-        "PROJECT_TRANSLATIONS",
-        provider {
-            "https://svdatcore.com"
         }
     )
     // pages of the browser extension in the stores, empty until it is published
@@ -206,18 +194,6 @@ buildConfig {
                     listOf(extensionStores.chrome.id, extensionStores.edge.id)
                         .filter { it.isNotEmpty() }
                         .map { "chrome-extension://$it/" }
-        }
-    )
-    buildConfigField(
-        "TELEGRAM_GROUP",
-        provider {
-            "https://svdatcore.com"
-        }
-    )
-    buildConfigField(
-        "TELEGRAM_CHANNEL",
-        provider {
-            "https://svdatcore.com"
         }
     )
 }

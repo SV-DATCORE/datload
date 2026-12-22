@@ -14,7 +14,6 @@ import com.svdatcore.datload.UpdateDownloadLocationProvider
 import com.svdatcore.datload.android.pages.onboarding.permissions.PermissionManager
 import com.svdatcore.datload.android.service.DownloadSystemService
 import com.svdatcore.datload.android.service.KeepAliveServiceReason
-import com.svdatcore.datload.android.storage.AppSettingsStorage
 import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.ApplicationBackgroundTracker
 import com.svdatcore.datload.shared.pagemanager.NotificationSender
@@ -57,7 +56,6 @@ class DatloadAppManager(
     val permissionManager: PermissionManager,
     val notificationManager: NotificationManager,
     val serviceNotificationManager: DatloadServiceNotificationManager,
-    private val appSettingsStorage: AppSettingsStorage,
 ) : KoinComponent, NotificationSender {
     private val appVersionTracker: AppVersionTracker by inject()
     private val updateDownloadLocationProvider: UpdateDownloadLocationProvider by inject()

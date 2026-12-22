@@ -197,16 +197,11 @@ class HLSEditDownloadInputs(
         downloadPage = edited.downloadPage
         userAgent = edited.userAgent
 
-//        id = edited.id
         folder = edited.folder
         name = edited.name
 
         contentLength = edited.contentLength
 
-//        dateAdded = edited.dateAdded
-//        startTime = edited.startTime
-//        completeTime = edited.completeTime
-//        status = edited.status
         preferredConnectionCount = edited.preferredConnectionCount
         speedLimit = edited.speedLimit
 

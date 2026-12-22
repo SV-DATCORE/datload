@@ -3,13 +3,6 @@ package com.svdatcore.core.util.flow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.*
 
-fun Flow<Unit>.withStartEmit(): Flow<Unit> {
-    return flow {
-        emit(Unit)
-        emitAll(this@withStartEmit)
-    }
-}
-
 fun <T> createMutableStateFlowFromFlow(
     flow: Flow<T>,
     initialValue: T,

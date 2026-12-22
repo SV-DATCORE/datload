@@ -94,7 +94,6 @@ private fun AddDownloadWindow(
                 LaunchedEffect(Unit) {
                     PlatformAppActivator.active()
                 }
-//                    BringToFront()
                 WindowIcon(MyIcons.appIcon)
                 AddDownloadPage(addDownloadComponent, onRequestZipPreview)
             }
@@ -124,7 +123,6 @@ private fun AddDownloadWindow(
                 LaunchedEffect(Unit) {
                     PlatformAppActivator.active()
                 }
-//                    BringToFront()
                 WindowIcon(MyIcons.appIcon)
                 AddMultiItemPage(addDownloadComponent)
             }
@@ -164,12 +162,3 @@ private const val SINGLE_WINDOW_HEIGHT = 265
 private const val TORRENT_FILES_MARGIN = 8
 private const val YOUTUBE_FORMAT_HEIGHT = 44
 private const val YOUTUBE_PANEL_HEIGHT = 80
-
-//it seems not affect at all
-//@Composable
-//private fun WindowScope.BringToFront() {
-//    LaunchedEffect(Unit) {
-//        window.toFront()
-//        window.requestFocus()
-//    }
-//}

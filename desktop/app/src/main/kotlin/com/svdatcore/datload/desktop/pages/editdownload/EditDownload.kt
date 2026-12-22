@@ -208,10 +208,6 @@ fun BrowserImportButton(
                         URLOpener.openUrl(it)
                     }
                 },
-//                borderColor = when (credentialsImportedFromExternal) {
-//                    true -> SolidColor(myColors.success)
-//                    false -> SolidColor(myColors.onBackground / 10)
-//                },
                 contentPadding = PaddingValues(
                     vertical = 6.dp,
                     horizontal = animateDpAsState(
@@ -396,7 +392,6 @@ private fun MainActionButtons(
                 },
             )
         }
-        //        Spacer(Modifier.weight(1f))
         Spacer(Modifier.weight(1f))
 
         MainConfigActionButton(

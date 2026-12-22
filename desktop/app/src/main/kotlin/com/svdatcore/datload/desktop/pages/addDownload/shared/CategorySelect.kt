@@ -126,7 +126,6 @@ fun CategoryAddButton(
                 enabled = enabled
             ) { onClick() }
             .aspectRatio(1f)
-//            .padding(horizontal = 8.dp)
     ) {
         MyIcon(
             MyIcons.add,

@@ -22,7 +22,6 @@ import com.svdatcore.datload.desktop.pages.browserextension.ShowBrowserExtension
 import com.svdatcore.datload.desktop.pages.category.ShowCategoryDialogs
 import com.svdatcore.datload.desktop.pages.checksum.FileChecksumWindow
 import com.svdatcore.datload.desktop.pages.confirmexit.ConfirmExit
-import com.svdatcore.datload.desktop.pages.credits.translators.ShowTranslators
 import com.svdatcore.datload.desktop.pages.downloaderror.DownloadErrorDialog
 import com.svdatcore.datload.desktop.pages.editdownload.EditDownloadWindow
 import com.svdatcore.datload.desktop.pages.enterurl.EnterNewDownloadWindow
@@ -135,7 +134,6 @@ object Ui : KoinComponent {
                 NewQueueDialog(appComponent)
                 ShowMessageDialogs(appComponent)
                 ShowOpenSourceLibraries(appComponent)
-                ShowTranslators(appComponent)
                 ConfirmExit(appComponent)
                 PowerActionAlert(appComponent)
                 PerHostSettingsWindow(appComponent)

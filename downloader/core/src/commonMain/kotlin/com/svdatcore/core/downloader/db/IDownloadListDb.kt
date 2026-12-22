@@ -14,6 +14,5 @@ interface IDownloadListDb {
     suspend fun removeById(itemId: Long)
     suspend fun getLastId(): Long
 
-//    suspend fun allAsFlow(): Flow<List<DownloadItem>>
 }
 

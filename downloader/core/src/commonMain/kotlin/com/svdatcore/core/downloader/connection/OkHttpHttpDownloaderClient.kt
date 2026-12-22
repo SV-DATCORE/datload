@@ -90,12 +90,9 @@ class OkHttpHttpDownloaderClient(
             downloadCredentials = credentials,
             start = start,
             end = end,
-            extraBuilder = {
-//                head()
-            }
+            extraBuilder = {},
         )
         call.await().use { response ->
-//            println(response.headers)
             if (response.body.contentLength() !in 0..MAX_IGNORED_BODY_SIZE) {
                 // the server sends the whole file: without this, it would be received for nothing during the closing
                 call.cancel()

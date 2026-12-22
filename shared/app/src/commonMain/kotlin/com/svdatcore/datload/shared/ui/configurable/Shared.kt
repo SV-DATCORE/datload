@@ -91,7 +91,6 @@ fun <T> RenderSpinner(
     modifier: Modifier,
     enabled: Boolean = true,
     valueToString: (T) -> List<String> = ::defaultValueToString,
-//    minWidth:Dp,
     render: @Composable (T) -> Unit,
 ) {
     val verticalPadding = 4.dp
@@ -108,7 +107,6 @@ fun <T> RenderSpinner(
     Box {
         Row(
             modifier = modifier
-//                .widthIn(min = minWidth)
                 .clip(shape)
                 .height(IntrinsicSize.Max)
                 .onGloballyPositioned {

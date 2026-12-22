@@ -18,7 +18,6 @@ plugins {
     id(Plugins.aboutLibraries)
     id(Plugins.kotlinRpc)
     id("com.svdatcore.core.installer-plugin")
-//    id(MyPlugins.proguardDesktop)
 }
 
 
@@ -164,17 +163,8 @@ val nativeMessagingHostBinaryName = "${getAppName()}NativeMessagingHost"
 val desktopPackageName = "com.svdatcore.datload.desktop"
 nucleus {
     application {
-//            val getProguardConfigurationsTask = tasks.getProguardConfigurations.get()
         buildTypes.release.proguard {
             isEnabled.set(false)
-//                obfuscate.set(false)
-//                optimize.set(true)
-//                configurationFiles.from(
-//                    project.fileTree("proguard"),
-//                    getProguardConfigurationsTask.outputs.files.asFileTree.filter {
-//                        !it.name.contains("r8")
-//                    },
-//                )
         }
 
         // Define the main class for the application.
@@ -310,7 +300,6 @@ fun defaultJvmArgs(): Array<String> {
         if (isAOTEnabled) {
             add("-XX:AOTCache=${appDir("app.aot")}")
         }
-//        add("-Djpackage.app-version=1.0.0")
         add("-Dcompose.application.resources.dir=${appDir("resources")}")
         add("-Dcompose.application.configure.swing.globals=true")
         add("--enable-native-access=ALL-UNNAMED")

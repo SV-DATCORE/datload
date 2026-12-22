@@ -3,7 +3,7 @@ import {run} from "~/utils/ScopeFunctions";
 import Constants from "~/utils/Constants";
 import * as z from "~/utils/Zod";
 import {lazy} from "~/utils/Lazy";
-import {getPlatform, isMac, isMobile} from "~/utils/platform/Platform";
+import {isMac, isMobile} from "~/utils/platform/Platform";
 import {BehaviorSubject, Observable} from "rxjs";
 import {isChrome} from "~/utils/ExtensionInfo";
 

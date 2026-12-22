@@ -1,10 +1,3 @@
-export function isNullOrEmpty(string:string|null|undefined):boolean{
-    if (isNullOrUndefined(string)){
-        return true
-    }else {
-        return isEmpty(string)
-    }
-}
 export function isNullOrBlank(string:string|null|undefined):boolean{
     if (isNullOrUndefined(string)){
         return true

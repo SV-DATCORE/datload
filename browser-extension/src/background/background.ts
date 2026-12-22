@@ -22,10 +22,10 @@ function receiveMessageFromContentScripts() {
     onMessage(DefinedCommands.TEST_HTTP_PORT, async (msg) => {
         return await backend.httpPing(msg.data)
     })
-    onMessage(DefinedCommands.TEST_NATIVE_MESSAGING, async (msg) => {
+    onMessage(DefinedCommands.TEST_NATIVE_MESSAGING, async () => {
         return await backend.nativeMessagingPing()
     })
-    onMessage(DefinedCommands.IS_APP_REACHABLE, async (msg) => {
+    onMessage(DefinedCommands.IS_APP_REACHABLE, async () => {
         return await backend.isAppReachable()
     })
     onMessage(DefinedCommands.GET_HEADERS, async (msg) => {

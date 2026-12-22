@@ -40,9 +40,6 @@ object IntConfigurableRenderer : ConfigurableRenderer<IntConfigurable> {
 
     @Composable
     private fun RenderIntegerConfig(cfg: IntConfigurable, configurableUiProps: ConfigurableUiProps) {
-//        val value by cfg.stateFlow.collectAsState()
-//        val setValue = cfg::set
-//        val enabled = isConfigEnabled()
 
         var isOpened by remember { mutableStateOf(false) }
         val onDismiss = {

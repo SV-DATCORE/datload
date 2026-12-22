@@ -162,10 +162,6 @@ const BrowserActionUi: React.FC<{
     </div>
 })
 
-function Divider() {
-    return <div className="w-full bg-base-content/20 h-px"/>
-}
-
 function OptionItem(
     props: {
         left: ReactNode,

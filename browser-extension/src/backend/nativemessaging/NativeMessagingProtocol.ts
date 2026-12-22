@@ -2,18 +2,9 @@ import {NativeMessagingApiError, NetworkError} from "~/backend/BackendError";
 import * as z from "~/utils/Zod";
 
 const BROWSER_ID_PREFIX = "B_";
-const NATIVE_ID_PREFIX = "N_";
 
 const NativeMessagingMessageIdType = z.string()
 export type NativeMessagingMessageId = z.infer<typeof NativeMessagingMessageIdType>
-
-export function isMessageIdFromBrowser(id: NativeMessagingMessageId) {
-    return id.startsWith(BROWSER_ID_PREFIX)
-}
-
-export function isMessageIdFromNative(id: NativeMessagingMessageId) {
-    return id.startsWith(NATIVE_ID_PREFIX)
-}
 
 export function generateMessageId(): NativeMessagingMessageId {
     return BROWSER_ID_PREFIX + crypto.randomUUID();

@@ -52,7 +52,7 @@ class IntegrationRetryTest : FunSpec({
 
     beforeTest {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        integration = Integration(SilentHandler, scope, Json, debugMode = false, retryDelay = 50.milliseconds)
+        integration = Integration(SilentHandler, scope, Json, retryDelay = 50.milliseconds)
         results = CopyOnWriteArrayList()
         integration.integrationStatus.onEach { results += it }.launchIn(scope)
         integration.boot()

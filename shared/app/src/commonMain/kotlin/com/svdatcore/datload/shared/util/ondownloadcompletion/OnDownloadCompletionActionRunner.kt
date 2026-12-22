@@ -38,11 +38,6 @@ class OnDownloadCompletionActionRunner(
             }
             .launchIn(scope)
     }
-
-    fun stopListening() {
-        job?.cancel()
-        job = null
-    }
 }
 
 

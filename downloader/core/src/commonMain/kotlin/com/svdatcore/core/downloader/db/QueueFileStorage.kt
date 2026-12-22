@@ -58,19 +58,6 @@ class DownloadQueueFileStorageDatabase(
         }
     }
 
-    override suspend fun deleteAllQueues() {
-        getQueueFiles().forEach {
-            it.delete()
-        }
-    }
-
-    override suspend fun setAllQueues(queues: List<QueueModel>) {
-        lock.withLock {
-            deleteAllQueues()
-            queues.forEach { addQueue(it) }
-        }
-    }
-
     override suspend fun deleteQueue(queueId: Long) {
         lock.withLock {
             getFileOfQueue(queueId).delete()

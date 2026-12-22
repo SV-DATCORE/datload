@@ -55,7 +55,6 @@ object StartIfNotStartedCommand {
         var firstLoop = true
         while (true) {
             val isReady: Boolean = awaitToBeReady()
-//          println("isReady: $isReady")
             if (isReady) {
                 return if (firstLoop) {
                     AppStartResult.AlreadyRunning
@@ -65,10 +64,8 @@ object StartIfNotStartedCommand {
             }
             if (firstLoop) {
                 startAppInAnotherProcess()
-//              println("send start signal")
             }
             if (System.currentTimeMillis() >= deadLine) {
-//            println("dead line reached")
                 //deadline reached exiting now
                 return AppStartResult.DeadlineReached
             }

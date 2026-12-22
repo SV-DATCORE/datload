@@ -105,7 +105,6 @@ fun NotificationArea(
     modifier: Modifier
 ) {
     val notificationManager = useNotification()
-//    val list = notificationManager.activeNotificationList
     val activeNotificationList by notificationManager.activeNotificationList.collectAsState()
     val notificationListToShow by remember {
         derivedStateOf {

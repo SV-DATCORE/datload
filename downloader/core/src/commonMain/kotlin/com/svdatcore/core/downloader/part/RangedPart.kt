@@ -39,7 +39,7 @@ data class RangedPart(
             (howMuchProceed().toDouble() / partLength.toDouble()) * 100
         }?.toInt()
 
-    //    because of end inclusive completed position will be $to + 1
+    // because of end inclusive completed position will be $to + 1
     override val isCompleted: Boolean
         get() = to?.let {
             current == it + 1

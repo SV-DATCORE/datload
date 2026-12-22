@@ -197,9 +197,6 @@
   "config_capture_file_size_limit_kb": {
     "message": "Taille minimale à capturer (Ko)"
   },
-  "config_capture_file_size_limit_kb_description": {
-    "message": "Ignore les fichiers plus petits que cette taille. 0 = tout capturer."
-  },
   "config_bypass_shortcut": {
     "message": "Touche pour ne pas capturer"
   },

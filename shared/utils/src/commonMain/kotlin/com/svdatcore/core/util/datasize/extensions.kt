@@ -12,14 +12,6 @@ fun SizeUnit.asConverterConfig(
     )
 }
 
-fun ConvertSizeConfig.bits() = copy(
-    baseSize = BaseSize.Bits
-)
-
-fun ConvertSizeConfig.bytes() = copy(
-    baseSize = BaseSize.Bytes
-)
-
 fun ConvertSizeConfig.fixedFactor(factorValue: SizeFactors.FactorValue) = copy(
     acceptedFactors = listOf(factorValue)
 )

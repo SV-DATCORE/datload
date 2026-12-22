@@ -47,12 +47,6 @@ private fun SideBar(
             .border(1.dp, myColors.surface / 0.5f, shape)
             .clip(shape)
     ) {
-//        var searchText by remember { mutableStateOf("") }
-//        SearchBox(
-//            searchText,
-//            onTextChange = { searchText = it },
-//            modifier = Modifier.height(38.dp),
-//        )
         val collectAsState by settingsComponent.currentPage.collectAsState()
         for (i in settingsComponent.pages) {
             SideBarItem(
@@ -157,7 +151,6 @@ fun SettingsPage(
     settingsComponent: DesktopSettingsComponent,
     onDismissRequest: () -> Unit,
 ) {
-//    WindowIcon(MyIcons.settings)
     WindowIcon(MyIcons.appIcon)
     Column {
         Spacer(

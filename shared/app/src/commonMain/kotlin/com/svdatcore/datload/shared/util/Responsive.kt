@@ -15,19 +15,16 @@ interface ResponsiveSize {
 data class ContainerSize(
     override val maxHeight: Dp,
     override val maxWidth: Dp,
-    private val containerName: String
 ) : ResponsiveSize
 
 @Composable
 fun provideContainerSize(
     maxHeight: Dp,
     maxWidth: Dp,
-    name: String? = null
 ): ProvidedValue<ContainerSize> {
     return LocalContainerSize provides ContainerSize(
         maxHeight,
         maxWidth,
-        name ?: "not specified container"
     )
 }
 

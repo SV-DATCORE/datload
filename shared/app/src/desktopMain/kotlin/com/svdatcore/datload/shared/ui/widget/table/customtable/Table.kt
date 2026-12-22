@@ -126,7 +126,6 @@ fun <T, C : TableCell<T>> Table(
                                     Row(
                                         Modifier
                                             .width(customWidths[cell] ?: cell.size.defaultWidth)
-//                                    .border(width = LocalCellPadding.current.calculateTopPadding(), myColors.primary,)
                                             .padding(LocalCellPadding.current),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
@@ -181,7 +180,6 @@ fun <T, C : TableCell<T>> Table(
                                 }
                             }
                         }
-//        Spacer(Modifier.size(4.dp))
                     }
                     if (list.isEmpty()) {
                         Box(Modifier.padding().fillMaxSize()) {
@@ -428,11 +426,9 @@ fun SortIndicator(
 ) {
     val size = 6.dp
     Column(modifier) {
-//        val currentAlpha = LocalContentAlpha.current
         val color = LocalContentColor.current
         val passiveAlpha = color / 0.25f
         val activeAlpha = color / 0.75f
-//        val activeAlpha=(currentAlpha + 0.5f).coerceAtMost(1f)
         MyIcon(
             MyIcons.sortUp,
             null,

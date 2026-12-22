@@ -47,11 +47,6 @@ class OnQueueEventActionRunner(
             }
             .launchIn(scope)
     }
-
-    fun stopListening() {
-        job?.cancel()
-        job = null
-    }
 }
 
 

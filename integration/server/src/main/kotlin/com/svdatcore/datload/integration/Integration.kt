@@ -20,7 +20,6 @@ class Integration(
     val integrationHandler: IntegrationHandler,
     val scope: CoroutineScope,
     private val json: Json,
-    val debugMode: Boolean,
     private val retryDelay: Duration = 30.seconds,
 ) {
 

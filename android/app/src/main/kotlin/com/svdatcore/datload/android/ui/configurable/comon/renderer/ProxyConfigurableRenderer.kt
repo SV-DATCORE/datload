@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -35,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.Role
@@ -62,12 +59,10 @@ import com.svdatcore.datload.shared.util.proxy.ProxyData
 import com.svdatcore.datload.shared.util.proxy.ProxyMode
 import com.svdatcore.datload.shared.util.proxy.ProxyRules
 import com.svdatcore.datload.shared.util.ui.LocalContentColor
-import com.svdatcore.datload.shared.util.ui.icon.MyIcons
 import com.svdatcore.datload.shared.util.ui.myColors
 import com.svdatcore.datload.shared.util.ui.theme.myShapes
 import com.svdatcore.datload.shared.util.ui.theme.mySpacings
 import com.svdatcore.datload.shared.util.ui.theme.myTextSizes
-import com.svdatcore.datload.shared.util.ui.widget.MyIcon
 import com.svdatcore.core.downloader.connection.proxy.Proxy
 import com.svdatcore.core.downloader.connection.proxy.ProxyType
 import com.svdatcore.core.util.compose.StringSource
@@ -151,9 +146,6 @@ object ProxyConfigurableRenderer : ConfigurableRenderer<ProxyConfigurable> {
                 // at the moment these two not supported on android
                 ProxyMode.UseSystem -> false
                 ProxyMode.Pac -> false
-//                ProxyMode.Pac -> {
-//                    HttpUrlUtils.isValidUrl(pacURL.value)
-//                }
             }
 
         }
@@ -282,11 +274,8 @@ object ProxyConfigurableRenderer : ConfigurableRenderer<ProxyConfigurable> {
                                         }
                                     }
 
-                                    ProxyMode.Pac -> {
-//                                            Column(cm) {
-//                                                RenderPACConfig(state)
-//                                            }
-                                    }
+                                    // not supported on android
+                                    ProxyMode.Pac -> {}
                                 }
                             }
                         )
@@ -312,33 +301,6 @@ object ProxyConfigurableRenderer : ConfigurableRenderer<ProxyConfigurable> {
                 }
             }
         )
-    }
-
-    @Composable
-    private fun RenderPACConfig(
-        state: ProxyEditState,
-    ) {
-        Column {
-            val (url, setPacUrl) = state.pacURL
-            DialogConfigItem(
-                modifier = Modifier.Companion,
-                title = {
-                    Text(myStringResource(Res.string.proxy_pac_url))
-                },
-                value = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        MyTextField(
-                            text = url,
-                            onTextChange = setPacUrl,
-                            placeholder = "http://path/to/file.pac",
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            )
-        }
     }
 
     @Composable
@@ -471,65 +433,6 @@ object ProxyConfigurableRenderer : ConfigurableRenderer<ProxyConfigurable> {
                 }
             }
         )
-    }
-
-    @Composable
-    private fun SettingsDialog(
-        headerTitle: String,
-        onDismiss: () -> Unit,
-        content: @Composable () -> Unit,
-        actions: (@Composable RowScope.() -> Unit)? = null,
-    ) {
-        val shape = myShapes.defaultRounded
-        Column(
-            modifier = Modifier
-                .clip(shape)
-                .border(2.dp, myColors.onBackground / 10, shape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            myColors.surface,
-                            myColors.background,
-                        )
-                    )
-                )
-                .padding(16.dp)
-                .width(450.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    headerTitle,
-                    fontSize = myTextSizes.lg,
-                    fontWeight = FontWeight.Bold,
-                )
-                MyIcon(
-                    MyIcons.windowClose,
-                    myStringResource(Res.string.close),
-                    Modifier
-                        .clip(CircleShape)
-                        .clickable { onDismiss() }
-                        .padding(12.dp)
-                        .size(12.dp),
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            Box(Modifier.weight(1f, false)) {
-                content()
-            }
-            actions?.let {
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier.align(Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    actions()
-                }
-            }
-        }
     }
 
     @Composable

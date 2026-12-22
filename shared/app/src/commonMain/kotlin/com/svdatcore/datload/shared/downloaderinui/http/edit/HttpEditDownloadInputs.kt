@@ -183,17 +183,12 @@ class HttpEditDownloadInputs(
         downloadPage = edited.downloadPage
         userAgent = edited.userAgent
 
-//        id = edited.id
         folder = edited.folder
         name = edited.name
 
         contentLength = edited.contentLength
         serverETag = edited.serverETag
 
-//        dateAdded = edited.dateAdded
-//        startTime = edited.startTime
-//        completeTime = edited.completeTime
-//        status = edited.status
         preferredConnectionCount = edited.preferredConnectionCount
         speedLimit = edited.speedLimit
 

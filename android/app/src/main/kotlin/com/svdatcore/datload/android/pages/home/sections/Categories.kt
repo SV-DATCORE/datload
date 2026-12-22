@@ -97,9 +97,6 @@ fun Categories(
                 onRequestExpand = { expand ->
                     expendedItem = statusCategoryFilter.takeIf { expand }
                 },
-                onItemsDroppedInCategory = { category, ids ->
-                    component.moveItemsToCategory(category, ids)
-                },
                 onRequestOpenOptionMenu = { category, offset ->
                     showCategoryOption(category, offset)
                 },
@@ -163,40 +160,21 @@ private fun ReorderableListItemScope.CategoryFilterItem(
     modifier: Modifier,
     category: Category,
     isSelected: Boolean,
-    onItemsDropped: (ids: List<Long>) -> Unit,
     onClick: () -> Unit,
     isDragging: Boolean,
     onRequestOpenOptionMenu: (Category?, Offset) -> Unit,
 ) {
-//    var isDraggingOnMe by remember { mutableStateOf(false) }
     var layoutCoordinates by remember {
         mutableStateOf<LayoutCoordinates?>(null)
     }
     val shouldShowDrag = isSelected || isDragging
     Box(
         modifier
-//            .dropDownloadItemsHere(
-//                onDragIn = { isDraggingOnMe = true },
-//                onDragDone = { isDraggingOnMe = false },
-//                onItemsDropped = onItemsDropped,
-//            )
             .background(
                 if (isSelected) {
                     myColors.onBackground / 0.05f
                 } else Color.Transparent
             )
-//            .ifThen(isDraggingOnMe) {
-//                val infiniteTransition = rememberInfiniteTransition()
-//                val color by infiniteTransition.animateColor(
-//                    initialValue = myColors.primary,
-//                    targetValue = myColors.secondary,
-//                    animationSpec = infiniteRepeatable(
-//                        animation = tween(1000, easing = LinearEasing),
-//                        repeatMode = RepeatMode.Reverse
-//                    )
-//                )
-//                border(1.dp, color)
-//            }
             .heightIn(mySpacings.thumbSize)
             .onGloballyPositioned {
                 layoutCoordinates = it
@@ -217,12 +195,6 @@ private fun ReorderableListItemScope.CategoryFilterItem(
             ),
         contentAlignment = Alignment.CenterStart,
     ) {
-//        if (isDraggingOnMe) {
-//            DelayedTooltipPopup(
-//                {},
-//                myStringResource(Res.string.move_to_this_category),
-//            )
-//        }
         Row(
             modifier = Modifier
                 .padding(start = 24.dp)
@@ -290,7 +262,6 @@ fun StatusFilterItem(
     statusFilter: DownloadStatusCategoryFilter,
     categories: List<Category>,
     onCategoryReorderRequest: (index: Int, delta: Int) -> Unit,
-    onItemsDroppedInCategory: (category: Category, downloadIds: List<Long>) -> Unit,
     onFilterChange: (
         typeFilter: Category?,
     ) -> Unit,
@@ -404,9 +375,6 @@ fun StatusFilterItem(
                             modifier = Modifier,
                             category = category,
                             isSelected = isStatusSelected && currentTypeCategoryFilter == category,
-                            onItemsDropped = {
-                                onItemsDroppedInCategory(category, it)
-                            },
                             onClick = {
                                 onFilterChange(category)
                             },

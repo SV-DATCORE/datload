@@ -148,44 +148,6 @@ fun DoubleTextField(
     )
 }
 
-@Composable
-fun FloatTextField(
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-    range: ClosedRange<Float>,
-    modifier: Modifier,
-    unit: Float = 0.5f,
-    enabled: Boolean = true,
-    prettify: (Float) -> String = { it.toString() },
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-    placeholder: String = "",
-    textPadding: PaddingValues = PaddingValues(8.dp),
-) {
-    NumberTextField(
-        value = value,
-        onValueChange = onValueChange,
-        enc = {
-            value + it * unit
-        },
-        toValue = {
-            it.toFloat()
-        },
-        fromValue = prettify,
-        range = range,
-        modifier = modifier,
-        enabled = enabled,
-        keyboardOptions = keyboardOptions.copy(
-            keyboardType = KeyboardType.Decimal
-        ),
-        keyboardActions = keyboardActions,
-        interactionSource = interactionSource,
-        placeholder = placeholder,
-        textPadding = textPadding,
-    )
-}
-
 //a null symbol used by NumberTextField
 private val NULL = Any()
 

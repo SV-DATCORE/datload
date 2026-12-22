@@ -8,7 +8,6 @@ import com.svdatcore.core.downloader.downloaditem.contexts.Queue
 import com.svdatcore.core.downloader.downloaditem.contexts.ResumedBy
 import com.svdatcore.core.downloader.downloaditem.contexts.StoppedBy
 import com.svdatcore.core.downloader.utils.swap
-import com.svdatcore.core.downloader.utils.swapped
 import com.svdatcore.core.util.coroutines.debounce
 import com.svdatcore.core.util.guardedEntry
 import kotlinx.coroutines.*
@@ -25,7 +24,6 @@ class DownloadQueue(
 ) {
     private val scope = CoroutineScope(SupervisorJob())
 
-    //    private val mutex = Mutex()
     private var booted = guardedEntry()
 
     private val _queueModel = MutableStateFlow(
@@ -79,11 +77,6 @@ class DownloadQueue(
 
     private fun setActive(v: Boolean) {
         _queueActiveFlow.value = v
-        if (v) {
-//            println("start queue job")
-        } else {
-//            println("stop queue job")
-        }
     }
 
     @Synchronized
@@ -129,12 +122,10 @@ class DownloadQueue(
     @Synchronized
     fun start() {
         if (stopping) return
-//        println("on start queue")
         canceledItems.clear()
         trimmedItems.clear()
         ensureBooted()
         setActive(true)
-//        println("starting")
         shake(
             delayed = false
         )
@@ -168,7 +159,6 @@ class DownloadQueue(
         itemChangeHappened: Boolean = false
     ): Boolean {
         isShakePending = false
-//        println("shake queue")
         return when {
             !isQueueActive -> false
             hasNoMoreDownloads() -> {
@@ -218,7 +208,6 @@ class DownloadQueue(
                 //skip this event
                 return@onEach
             }
-//            println("we (${getQueueModel().name}) found ${it.downloadItem.id} in ${getQueueModel().queueItems} command ${it}")
             when (it) {
                 is DownloadManagerEvents.OnJobAdded -> {
                 }
@@ -293,7 +282,6 @@ class DownloadQueue(
 
     fun stop() {
         scope.launch {
-//            println("stopping")
             stopAsync()
         }
     }
@@ -370,18 +358,15 @@ class DownloadQueue(
             val m = q.queueItems.toMutableList()
             val queueIndices = q.queueItems.indices
             val dontMovedPositions = mutableSetOf<Int>()
-//            println("moving indexes $movingIndexes")
             for (index in movingIndexes) {
                 val newPosition = index + diff
                 //don't move out of list index
                 if (newPosition !in queueIndices) {
-//                    println("we don't move index $index to $newPosition")
                     dontMovedPositions.add(index)
                     continue
                 }
                 //we don't want to swap to an item that already wants swap
                 if (newPosition in dontMovedPositions) {
-//                    println("we don't move index $index to $newPosition cause of $dontMovedPositions")
                     dontMovedPositions.add(index)
                     continue
                 }
@@ -399,14 +384,6 @@ class DownloadQueue(
 
     fun moveDown(listOfIds: List<Long>) {
         move(listOfIds, 1)
-    }
-
-    fun swapOrders(order: Int, toOrder: (List<Long>) -> Int) {
-        _queueModel.update {
-            it.copy(
-                queueItems = it.queueItems.swapped(order, toOrder(it.queueItems))
-            )
-        }
     }
 
     private fun trim() {
@@ -450,16 +427,13 @@ class DownloadQueue(
     }
 
     private fun getDownloadableItemFromQueue(): Long? {
-//        println(queue)
         return getQueueModel().queueItems.firstOrNull {
             when {
                 it in activeItems -> {
-//                    println("it is not in active items")
                     false
                 }
 
                 it in canceledItems -> {
-//                    println("it is in canceled items")
                     false
                 }
 
@@ -468,7 +442,6 @@ class DownloadQueue(
                 it in waitingItems -> false
 
                 !downloadEvents.canActivateJob(it) -> {
-//                    println("it is not cultivatable")
                     false
                 }
 
@@ -476,8 +449,6 @@ class DownloadQueue(
 
                 else -> true
             }
-        }.also {
-//            println("found downloadable queue item $it")
         }
     }
 
@@ -485,17 +456,6 @@ class DownloadQueue(
     private suspend fun persist() {
         val queue = getQueueModel()
         persistedData.setModel(queue)
-    }
-
-    //    suspend fun swapQueueItemToEnd(item: Long){
-//        val currentIndex = queue.indexOf(item).takeIf { it > 0 } ?: return
-//        queue.removeAt(currentIndex)
-//        queue.add(item)
-//        saveQueue()
-//    }
-
-    fun getOrder(item: Long): Int {
-        return getQueueModel().queueItems.indexOf(item)
     }
 
     fun getQueueItemFromOrder(order: Int): Long {

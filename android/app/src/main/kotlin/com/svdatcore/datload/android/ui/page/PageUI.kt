@@ -103,7 +103,6 @@ fun PageHeader(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-//            .padding(vertical = mySpacings.mediumSpace)
             .padding(horizontal = mySpacings.mediumSpace)
             .systemHorizontalPaddings(),
     ) {

@@ -6,7 +6,6 @@ import com.svdatcore.core.downloader.downloaditem.contexts.ResumedBy
 import com.svdatcore.core.downloader.downloaditem.contexts.StoppedBy
 import com.svdatcore.core.downloader.downloaditem.contexts.User
 import com.svdatcore.core.downloader.utils.swap
-import com.svdatcore.core.downloader.utils.swapped
 import com.svdatcore.core.util.coroutines.debounce
 import com.svdatcore.core.util.guardedEntry
 import kotlinx.coroutines.*
@@ -119,12 +118,6 @@ class ManualDownloadQueue(
         shake(delayed = isShakePending || trimmedItems.isNotEmpty())
     }
 
-    private fun ensureBooted() {
-        if (booted.isDone()) {
-            error("headless queue is not booted!")
-        }
-    }
-
     @Volatile
     private var isShakePending = false
 
@@ -228,18 +221,15 @@ class ManualDownloadQueue(
             val m = queueItems.toMutableList()
             val queueIndices = queueItems.indices
             val dontMovedPositions = mutableSetOf<Int>()
-//            println("moving indexes $movingIndexes")
             for (index in movingIndexes) {
                 val newPosition = index + diff
                 //don't move out of list index
                 if (newPosition !in queueIndices) {
-//                    println("we don't move index $index to $newPosition")
                     dontMovedPositions.add(index)
                     continue
                 }
                 //we don't want to swap to an item that already wants swap
                 if (newPosition in dontMovedPositions) {
-//                    println("we don't move index $index to $newPosition cause of $dontMovedPositions")
                     dontMovedPositions.add(index)
                     continue
                 }
@@ -255,12 +245,6 @@ class ManualDownloadQueue(
 
     fun moveDown(listOfIds: List<Long>) {
         move(listOfIds, 1)
-    }
-
-    fun swapOrders(order: Int, toOrder: (List<Long>) -> Int) {
-        totalItemsFlow.update { items ->
-            items.swapped(order, toOrder(items))
-        }
     }
 
     private fun trim() {
@@ -326,11 +310,6 @@ class ManualDownloadQueue(
             }
             return item
         }
-    }
-
-
-    fun getOrder(item: Long): Int {
-        return totalItemsFlow.value.indexOf(item)
     }
 
     fun getQueueItemFromOrder(order: Int): Long? {

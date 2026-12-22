@@ -154,16 +154,6 @@ class HomeComponent(
         _isMaximized.value = value
     }
 
-    private val _categoriesWidth = homePageStateToPersist.mapTwoWayStateFlow(
-        map = {
-            it.categoriesWidth.dp.coerceIn(CATEGORIES_SIZE_RANGE)
-        },
-        unMap = {
-            copy(categoriesWidth = it.coerceIn(CATEGORIES_SIZE_RANGE).value)
-        }
-    )
-    val categoriesWidth = _categoriesWidth.asStateFlow()
-
     private val _useCardView = homePageStateToPersist.mapTwoWayStateFlow(
         map = { it.useCardView },
         unMap = { copy(useCardView = it) },
@@ -193,7 +183,6 @@ class HomeComponent(
 
         }
         subMenu(Res.string.tasks.asStringSource()) {
-//            +toggleQueueAction
             +startQueueGroupAction
             +stopQueueGroupAction
             separator()
@@ -471,7 +460,6 @@ class HomeComponent(
 
     companion object {
         private var homeComponentCreationCount = 0
-        val CATEGORIES_SIZE_RANGE = 0.dp..500.dp
     }
     sealed interface Effects : BaseHomeComponent.Effects.PlatformEffects {
         data object BringToFront : Effects

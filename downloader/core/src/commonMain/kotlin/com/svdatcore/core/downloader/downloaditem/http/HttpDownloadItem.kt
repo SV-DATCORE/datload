@@ -21,7 +21,7 @@ data class HttpDownloadItem(
 
     var serverETag: String? = null,
 
-//    IDownloadItem
+    // IDownloadItem
     override var id: Long,
     override var folder: String,
     override var name: String,

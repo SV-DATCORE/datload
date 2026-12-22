@@ -15,7 +15,7 @@ function onMouseUpdate(e: MouseEvent) {
     y = e.pageY;
 }
 
-function clearMouse(e: MouseEvent) {
+function clearMouse() {
     x = null;
     y = null;
 }

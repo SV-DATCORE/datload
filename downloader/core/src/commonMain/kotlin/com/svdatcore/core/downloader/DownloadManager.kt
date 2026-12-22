@@ -168,7 +168,6 @@ class DownloadManager(
             downloadItem,
             this,
         )
-//        thisLogger().info("download job for $id created")
         synchronized(jobModificationLock) {
             downloadJobs = downloadJobs + job
         }
@@ -259,15 +258,8 @@ class DownloadManager(
     }
 
     private fun getDownloadJob(id: Long): DownloadJob? {
-//        thisLogger().info("finding job for $id")
         return downloadJobs.find {
             it.id == id
-        }.also {
-            if (it == null) {
-//                thisLogger().info("there is no job for dl_$id")
-            } else {
-//                thisLogger().info("job found for dl_$id")
-            }
         }
     }
 
@@ -368,7 +360,6 @@ class DownloadManager(
     override fun canActivateJob(id: Long): Boolean {
         val job = downloadJobs.find { id == it.id }
         val status = job?.status?.value
-//        println("job status $status")
         return status is DownloadJobStatus.CanBeResumed
     }
 

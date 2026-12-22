@@ -96,7 +96,7 @@ export default defineExtensionEntry()
             onMessage(DefinedCommands.SHOW_ALERT, (msg) => {
                 alert(createAlertStringForMyExtension(msg.data))
             })
-            onMessage(DefinedCommands.CHECK_SELECTED_TEXT_FOR_LINKS, (msg) => {
+            onMessage(DefinedCommands.CHECK_SELECTED_TEXT_FOR_LINKS, () => {
                 checkAndReportLinks()
             })
         } catch (e) {

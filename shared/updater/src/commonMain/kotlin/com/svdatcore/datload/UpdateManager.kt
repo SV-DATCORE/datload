@@ -3,7 +3,6 @@ package com.svdatcore.datload
 import com.svdatcore.datload.updateapplier.UpdateApplier
 import com.svdatcore.datload.updatechecker.UpdateChecker
 import com.svdatcore.datload.updatechecker.UpdateInfo
-import com.svdatcore.core.util.AppVersionTracker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -19,7 +18,6 @@ sealed interface UpdateCheckStatus {
 class UpdateManager(
     private val updateChecker: UpdateChecker,
     private val updateApplier: UpdateApplier,
-    private val appVersionTracker: AppVersionTracker,
 ) {
     private var _newVersionData: MutableStateFlow<UpdateInfo?> = MutableStateFlow(null)
     val newVersionData = _newVersionData.asStateFlow()

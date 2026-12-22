@@ -35,14 +35,12 @@ class DestWriter(
         status = Status.Preparing
         sink = writer.sink(seekPos)
         status = Status.Prepared
-//        println("part #$id started to write from $seekPos")
     }
 
     @Synchronized
     fun release() {
         sink?.close()
         status = Status.NotPrepared
-//        println("part #$id stopped to write to $seekPos")
     }
 
     fun write(buffer: Buffer, length: Long = buffer.size) {
@@ -62,13 +60,11 @@ class DestWriter(
             throw DestinationWriteException(e)
         }
         seekPos += length
-//    println("seek :$seekPos")
     }
 
     enum class Status { NotPrepared, Preparing, Prepared, Writing, Finished }
 
     fun use(block: (DestWriter) -> Unit) {
-//        println("using dest")
         prepare()
         try {
             block(this)
@@ -76,7 +72,6 @@ class DestWriter(
             throw e
         } finally {
             try {
-//                println("release dest")
                 release()
             } catch (_: Exception) {
             }

@@ -58,7 +58,6 @@ fun <T> RenderSpinnerInSheet(
     value: T,
     onSelect: (T) -> Unit,
     valueToString: (T) -> List<String> = ::defaultValueToString,
-//    minWidth:Dp,
     render: @Composable (T) -> Unit,
 ) {
     val verticalPadding = 4.dp

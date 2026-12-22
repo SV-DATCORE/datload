@@ -46,11 +46,6 @@ export interface DownloadRequest {
     target: DownloadTarget
 }
 
-/** Tells every frame of a tab to ask for its state again. */
-export interface StateChangedMessage {
-    type: typeof OverlayMessages.STATE_CHANGED
-}
-
 export interface LoadPlaylistRequest {
     type: typeof OverlayMessages.LOAD_PLAYLIST
     url: string

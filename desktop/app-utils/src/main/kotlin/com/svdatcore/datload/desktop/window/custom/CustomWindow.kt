@@ -77,7 +77,6 @@ private fun FrameWindowScope.CustomWindowFrame(
     end: (@Composable () -> Unit)?,
     content: @Composable () -> Unit,
 ) {
-//    val borderColor = MaterialTheme.colors.surface
     WithContentColor(onBackground) {
         Column(
             Modifier

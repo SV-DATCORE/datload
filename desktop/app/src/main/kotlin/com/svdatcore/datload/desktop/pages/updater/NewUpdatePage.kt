@@ -8,7 +8,6 @@ import com.svdatcore.datload.shared.util.ui.icon.MyIcons
 import com.svdatcore.datload.shared.util.ui.myColors
 import com.svdatcore.datload.shared.util.ui.theme.myTextSizes
 import com.svdatcore.datload.shared.ui.widget.ActionButton
-import com.svdatcore.datload.shared.util.ui.WithContentAlpha
 import com.svdatcore.datload.shared.util.div
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -277,27 +276,5 @@ private fun RenderChangeLog(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun RenderKeyValue(
-    key: String,
-    value: String,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        WithContentAlpha(0.50f) {
-            Text(
-                key,
-                fontSize = myTextSizes.base,
-                maxLines = 1,
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(
-            value,
-            fontSize = myTextSizes.base,
-            maxLines = 1,
-        )
     }
 }

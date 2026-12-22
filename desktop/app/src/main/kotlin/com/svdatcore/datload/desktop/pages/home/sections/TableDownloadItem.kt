@@ -91,7 +91,6 @@ fun NameCell(
             icon = fileIcon,
             modifier = Modifier.size(16.dp),
             contentDescription = null,
-//            tint = LocalContentColor.current / 75
         )
         Spacer(Modifier.width(6.dp))
         Column {

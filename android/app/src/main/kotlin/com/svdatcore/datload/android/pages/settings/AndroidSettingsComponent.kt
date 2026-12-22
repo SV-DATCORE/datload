@@ -29,7 +29,6 @@ class AndroidSettingsComponent(
     ctx
 ), KoinComponent {
     private val appSettings by inject<AppSettingsStorage>()
-    //    private val pageStorage by inject<PageStatesStorage>()
     private val appRepository by inject<BaseAppRepository>()
     private val proxyManager by inject<ProxyManager>()
     private val dnsStorage by inject<DNSStorage>()
@@ -51,22 +50,17 @@ class AndroidSettingsComponent(
             ConfigurableGroup(
                 nestedConfigurable = listOf(
                     CommonSettings.languageConfig(languageManager, scope),
-//                            DesktopSettings.fontConfig(fontManager, scope),
                     CommonSettings.uiScaleConfig(appSettings),
                 )
             ),
             ConfigurableGroup(
                 nestedConfigurable = listOfNotNull(
-//                            DesktopSettings.useNativeMenuBarConfig(appSettings),
-//                            DesktopSettings.mergeTopBarWithTitleBarConfig(appSettings),
-//                    CommonSettings.showIconLabels(appSettings),
                     CommonSettings.useRelativeDateTime(appSettings),
                 )
             ),
             ConfigurableGroup(
                 nestedConfigurable = listOf(
                     CommonSettings.autoStartConfig(appSettings),
-//                            DesktopSettings.useSystemTray(appSettings),
                 )
             ),
             ConfigurableGroup(
@@ -156,12 +150,6 @@ class AndroidSettingsComponent(
 
             // browser integration
             // disabled for now
-//            ConfigurableGroup(
-//                nestedConfigurable = listOf(
-//                    CommonSettings.browserIntegrationEnabled(appRepository),
-//                    CommonSettings.browserIntegrationPort(appRepository)
-//                )
-//            )
         )
     )
 

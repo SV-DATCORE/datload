@@ -3,8 +3,6 @@ package com.svdatcore.datload
 import io.github.z4kn4fein.semver.Version
 import com.svdatcore.core.util.platform.Arch
 import com.svdatcore.core.util.platform.Platform
-import kotlin.contracts.ExperimentalContracts
-import kotlin.contracts.contract
 
 data class AppArtifactInfo(
     val version: Version,
@@ -57,14 +55,6 @@ sealed interface InstallableArch {
             }
         }
     }
-}
-
-@OptIn(ExperimentalContracts::class)
-fun InstallableArch.isUniversal(): Boolean {
-    contract {
-        returns(true) implies (this@isUniversal is InstallableArch.Universal)
-    }
-    return this is InstallableArch.Universal
 }
 
 

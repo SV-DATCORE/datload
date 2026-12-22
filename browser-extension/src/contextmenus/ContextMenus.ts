@@ -63,7 +63,6 @@ function createOnCLickHandlers() {
                         tabId: clickedTab?.id
                     }
                 )
-                // backgroundReceiveMessage(addDownloadCommand([downloadRequest]))
                 break
             case optionIds.downloadSelectedWithDatload:
                 // the tab has to come from the click itself, tabs.query({active:true})

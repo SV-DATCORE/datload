@@ -1,19 +1,15 @@
 package com.svdatcore.core.installer
 
-import com.svdatcore.core.util.platform.Platform
-
-
 enum class InstallerTargetFormat(
     val id: String,
-    val targetOS: Platform,
 ) {
-    Deb("deb", Platform.Desktop.Linux),
-    Rpm("rpm", Platform.Desktop.Linux),
-    Dmg("dmg", Platform.Desktop.MacOS),
-    Pkg("pkg", Platform.Desktop.MacOS),
-    Exe("exe", Platform.Desktop.Windows),
-    Msi("msi", Platform.Desktop.Windows),
-    Apk("apk", Platform.Android);
+    Deb("deb"),
+    Rpm("rpm"),
+    Dmg("dmg"),
+    Pkg("pkg"),
+    Exe("exe"),
+    Msi("msi"),
+    Apk("apk");
 
     val fileExt: String
         get() {

@@ -32,19 +32,4 @@ internal object ResourceUtil {
             readByteArray()
         }
     }
-
-    fun readResourceAsString(path: String): String {
-        return FileSystem.RESOURCES.read(path.toPath()) {
-            readUtf8()
-        }
-    }
-}
-
-
-
-object DatloadResources {
-    fun getTranslatorsContent(): String {
-        return ResourceUtil
-            .readResourceAsString("com/svdatcore/datload/resources/credits/translators.json")
-    }
 }

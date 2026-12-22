@@ -490,7 +490,7 @@ val integrationModule = module {
         IntegrationHandlerImp()
     }
     single {
-        Integration(get(), get(), get(), AppInfo.isInDebugMode())
+        Integration(get(), get(), get())
     }
 }
 val updaterModule = module {
@@ -531,7 +531,6 @@ val updaterModule = module {
         UpdateManager(
             updateChecker = get(),
             updateApplier = get(),
-            appVersionTracker = get(),
         )
     }
 }
@@ -574,9 +573,6 @@ val appModule = module {
     includes(startUpModule)
     includes(nativeMessagingModule)
     includes(browserExtensionModule)
-//    single {
-//        NetworkChecker(get())
-//    }
     single {
         AppInfo.definedPaths
     }.bind<DefinedPaths>()

@@ -48,7 +48,6 @@ fun BaseOptionDialog(
                 window.removeWindowFocusListener(focusListener)
             }
         }
-//        window.subtractInset()
         UiScaledContent {
             content()
         }

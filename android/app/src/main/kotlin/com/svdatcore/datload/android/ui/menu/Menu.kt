@@ -69,7 +69,6 @@ fun Menu(
                 val interactionSource = remember { MutableInteractionSource() }
                 RenderMenuItem(
                     menuItem = menuItem,
-//                    openedItem = openedItem,
                     onRequestCLose = onRequestClose,
                     isSelected = openedItem == menuItem,
                     onRequestOpenItem = {
@@ -152,7 +151,6 @@ private fun RenderMenuItem(
     modifier: Modifier = Modifier,
     onRequestOpenItem: (MenuItem.SubMenu) -> Unit,
 ) {
-//    val isEnabled by menuItem.isEnabled.collectAsState()
     Row(
         modifier
             .fillMaxWidth()
@@ -174,8 +172,6 @@ private fun RenderMenuItem(
                 RenderSubMenuItem(
                     menuItem = menuItem,
                     isSelected = isSelected,
-//                    onRequestCLose = onRequestCLose,
-//                    openedItem = openedItem,
                     onRequestOpenItem = onRequestOpenItem,
                 )
             }
@@ -197,9 +193,7 @@ fun RenderSeparator() {
 private fun RenderSubMenuItem(
     menuItem: MenuItem.SubMenu,
     isSelected: Boolean,
-//    openedItem: MenuItem.SubMenu?,
     onRequestOpenItem: (MenuItem.SubMenu) -> Unit,
-//    onRequestCLose: () -> Unit,
 ) {
     ReactableItem(
         item = menuItem,
@@ -216,15 +210,6 @@ private fun RenderSubMenuItem(
                     .autoMirror(),
             )
         })
-//    if (openedItem == menuItem) {
-//        SiblingDropDown(
-//            onDismissRequest = {
-//                onRequestOpenItem(null)
-//            }
-//        ) {
-//            SubMenu(menuItem, onRequestCLose)
-//        }
-//    }
 }
 
 @Composable

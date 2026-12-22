@@ -19,7 +19,7 @@ kotlin {
         }
         val desktopMain = getByName("desktopMain")
         desktopMain.dependencies {
-            //    // for windows, we use registry
+            // for windows, we use registry
             implementation(libs.jna.platform)
         }
         getByName("desktopTest") {
