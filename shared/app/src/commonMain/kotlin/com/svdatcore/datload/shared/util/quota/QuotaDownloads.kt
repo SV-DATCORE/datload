@@ -22,7 +22,7 @@ class DownloadSystemQuotaDownloads(private val downloadSystem: DownloadSystem) :
 
     override val events get() = downloadSystem.downloadEvents
 
-    override fun sizes(): Map<Long, Long> = manager.downloadJobs.associate { it.id to it.getDownloadedSize() }
+    override fun sizes(): Map<Long, Long> = manager.downloadJobs.associate { it.id to it.getReceivedSize() }
 
     override suspend fun stopActive(): HeldDownloads {
         val queues = downloadSystem.queueManager.getAll().filter { it.isQueueActive }

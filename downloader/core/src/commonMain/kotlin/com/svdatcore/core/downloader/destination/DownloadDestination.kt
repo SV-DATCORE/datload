@@ -39,6 +39,9 @@ abstract class DownloadDestination(
         }
     }
 
+    /** The files made by this download: its output can be a folder, where the user may have added others. */
+    open fun getOutputFiles(): List<File> = listOf(outputFile)
+
     open fun deleteOutputFile() {
         outputFile.delete()
     }

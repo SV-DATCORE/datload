@@ -14,6 +14,15 @@ import java.nio.file.StandardCopyOption
  */
 class TorrentOutput(private val output: File, private val metadata: TorrentMetadata?) {
     /**
+     * @return the files of the torrent which are on the disk, null when their list is lost
+     */
+    fun getFiles(): List<File>? {
+        if (metadata == null) return null
+        val files = if (metadata.isFolder) metadata.files.map { output.resolve(it.path) } else listOf(output)
+        return files.filter(File::isFile)
+    }
+
+    /**
      * Only deletes the files of the torrent: the user may have added others to its folder.
      */
     fun delete() {

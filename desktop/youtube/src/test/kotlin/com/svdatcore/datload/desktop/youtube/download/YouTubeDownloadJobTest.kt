@@ -114,6 +114,23 @@ class YouTubeDownloadJobTest : FunSpec({
         eventually(2.seconds) { bench.work(id).exists() shouldBe false }
     }
 
+    test("a converted file does not change what was received") {
+        listOf(2, 50).forEach { finalSize ->
+            val bench = Bench(FakeEngine(onDownload = { call ->
+                val media = call.workFolder.resolve("media.mp4").apply { writeText("x".repeat(finalSize)) }
+                emit(YouTubeDownloadEvent.Transferring(10, 10))
+                emit(YouTubeDownloadEvent.Converting)
+                emit(YouTubeDownloadEvent.Finished(media))
+            }))
+            val id = bench.add()
+            val job = bench.job(id)
+            bench.manager.resume(id)
+            eventually(5.seconds) { bench.item(id).status shouldBe DownloadStatus.Completed }
+            job.getDownloadedSize() shouldBe finalSize
+            job.getReceivedSize() shouldBe 10
+        }
+    }
+
     test("takes the title of the video when the download was added without it") {
         val bench = Bench(FakeEngine(info = { videoInfo("Une chanson : live") }))
         val id = bench.add(name = PLACEHOLDER)

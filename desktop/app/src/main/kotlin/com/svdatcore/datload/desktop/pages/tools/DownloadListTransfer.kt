@@ -46,10 +46,15 @@ class DownloadListTransfer(
             appLogger.e("the list of the downloads can't be written", e)
             return notify(Res.string.download_list_not_written.asStringSource(), NotificationType.Error)
         }
-        val description = Res.string.download_list_exported.asStringSourceWithARgs(
-            Res.string.download_list_exported_createArgs(count = "${downloads.size}", file = file.name)
+        val written = downloads.count(DownloadListFormat::canBeWritten)
+        val exported = Res.string.download_list_exported.asStringSourceWithARgs(
+            Res.string.download_list_exported_createArgs(count = "$written", file = file.name)
         )
-        notify(description, NotificationType.Success)
+        if (written == downloads.size) return notify(exported, NotificationType.Success)
+        val leftOut = Res.string.download_list_left_out.asStringSourceWithARgs(
+            Res.string.download_list_left_out_createArgs(count = "${downloads.size - written}")
+        )
+        notify(StringSource.CombinedStringSource(listOf(exported, leftOut), "\n"), NotificationType.Warning)
     }
 
     suspend fun import() {

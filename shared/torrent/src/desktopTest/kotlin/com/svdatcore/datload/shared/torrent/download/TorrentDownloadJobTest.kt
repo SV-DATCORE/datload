@@ -43,6 +43,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -76,6 +77,7 @@ private class Bench(
     val source = TorrentSource(engine, TorrentFileClient(lazy { testWebClient() }))
     val output = root.resolve("out").apply { mkdirs() }
     val data = root.resolve("data")
+    val finishedFiles = CopyOnWriteArrayList<File>()
     val manager = DownloadManager(
         dlListDb = list,
         partListDb = MemoryDownloadPartStatesDB(),
@@ -90,6 +92,7 @@ private class Bench(
             add(TorrentDownloader(TorrentJobTools(engine, source, retryDelay, TorrentRequirements { freeSpace })))
         },
         downloadDataFolder = data,
+        finishFile = finishedFiles::add,
     )
 
     suspend fun add(
@@ -135,6 +138,7 @@ class TorrentDownloadJobTest : FunSpec({
         bench.output.relativeFiles() shouldBe ALBUM_FILES
         bench.item(id).contentLength shouldBe 60
         bench.engine.transfers.single().magnet shouldBe MAGNET
+        bench.finishedFiles.map { it.relativeTo(bench.output).invariantSeparatorsPath }.sorted() shouldBe ALBUM_FILES
     }
 
     test("takes the name of the torrent when the download was added without it") {
@@ -253,6 +257,9 @@ class TorrentDownloadJobTest : FunSpec({
         bench.waitUntilCompleted(id)
         bench.output.resolve("Album/covers/mine.txt").writeText("precious")
         bench.output.resolve("Album/.$HASH.parts").writeText("pieces")
+        val metadata = TorrentWorkFolder.of(bench.manager, id).readMetadata()
+        val files = TorrentOutput(bench.output.resolve("Album"), metadata).getFiles().orEmpty()
+        files.map { it.relativeTo(bench.output).invariantSeparatorsPath }.sorted() shouldBe ALBUM_FILES
         bench.delete(id)
         bench.output.relativeFiles() shouldBe listOf("Album/covers/mine.txt")
         bench.output.resolve("Album/covers/large").exists() shouldBe false

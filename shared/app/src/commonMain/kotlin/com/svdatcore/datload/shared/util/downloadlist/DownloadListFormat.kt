@@ -1,6 +1,8 @@
 package com.svdatcore.datload.shared.util.downloadlist
 
 import com.svdatcore.core.downloader.downloaditem.IDownloadItem
+import com.svdatcore.core.util.DownloadLinkUtils
+import com.svdatcore.core.util.torrent.TorrentLink
 import com.svdatcore.datload.shared.util.extractors.linkextractor.StringUrlExtractor
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -20,7 +22,10 @@ private data class DownloadList(
     val version: Int = 1,
 )
 
-/** The file of the exported downloads, made to be kept or given: no password, cookie nor header goes in it. */
+/**
+ * The file of the exported downloads, made to be kept or given: no password, cookie, header nor place on this computer
+ * goes in it.
+ */
 object DownloadListFormat {
     const val EXTENSION = "json"
 
@@ -35,13 +40,18 @@ object DownloadListFormat {
     }
     private val ACCOUNT = Regex("^([a-z][a-z0-9+.-]*://)[^/?#]*@", RegexOption.IGNORE_CASE)
 
+    /** The path of a `.torrent` file has the name of the user in it, and leads to nothing on another computer. */
+    fun canBeWritten(download: IDownloadItem): Boolean = TorrentLink.parse(download.link) !is TorrentLink.LocalFile
+
+    /** Only writes the downloads for which [canBeWritten] is true. */
     fun write(downloads: List<IDownloadItem>): String = json.encodeToString(
         DownloadList(
-            downloads.map {
+            downloads.filter(::canBeWritten).map {
                 ListedDownload(
                     link = it.link.withoutAccount(),
                     name = it.name.takeIf(String::isNotBlank),
-                    page = it.downloadPage?.withoutAccount(),
+                    // a page saved on this computer has a path too
+                    page = it.downloadPage?.takeIf(DownloadLinkUtils::isValidLink)?.withoutAccount(),
                 )
             }
         )

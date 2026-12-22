@@ -42,7 +42,8 @@ class ReceivedBytesCounter {
 
     private fun receivedBy(id: Long, size: Long): Long {
         val before = sizes[id] ?: return 0
-        // it was started again from the beginning
-        return if (size < before) size.coerceAtLeast(0) else size - before
+        // a smaller size only means that something will be received again, and it is counted when it arrives: an unfinished
+        // segment of a video is dropped by a pause, a damaged piece of a torrent is refused
+        return (size - before).coerceAtLeast(0)
     }
 }

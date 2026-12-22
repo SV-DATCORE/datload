@@ -3,11 +3,17 @@ package com.svdatcore.datload.desktop.antivirus
 import com.svdatcore.core.downloader.downloaditem.http.HttpDownloadItem
 import com.svdatcore.core.util.platform.Platform
 import com.svdatcore.core.util.platform.isWindows
+import com.svdatcore.core.util.desktop.poweraction.PowerActionConfig
+import com.svdatcore.datload.desktop.PowerActionManager
+import com.svdatcore.datload.desktop.actions.onevennts.PowerActionOnQueueFinishOrTimeEnd
+import com.svdatcore.datload.desktop.pages.poweractionalert.PowerActionComponent
 import com.svdatcore.datload.desktop.storage.DownloadToolsSettings
+import com.svdatcore.datload.shared.util.onqueuecompletion.OnQueueEventAction
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.spec.tempdir
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
@@ -56,6 +62,40 @@ class AntivirusGuardTest : FunSpec({
             (duration > 4.seconds) shouldBe true
         }
     }
+
+    test("the end of a queue, or of its time, waits for the scans too") {
+        val events = listOf<suspend (OnQueueEventAction) -> Unit>({ it.onQueueCompleted(1) }, { it.onQueueEndTimeReached(1) })
+        events.forEach { event ->
+            val sleep = tempdir().resolve("Sleep.java").apply {
+                writeText("class Sleep { public static void main(String[] a) throws Exception { Thread.sleep(3000); } }")
+            }
+            val settings = DownloadToolsSettings(isAntivirusEnabled = true, antivirusCommand = "\"${java.path}\" \"${sleep.path}\"")
+            val item = HttpDownloadItem(link = "https://a.example/a", id = 1, folder = "f", name = "a")
+            val shutdown = CompletableDeferred<Unit>()
+            val computer = object : PowerActionManager {
+                override fun initiatePowerAction(
+                    powerActionConfig: PowerActionConfig,
+                    reason: PowerActionComponent.PowerActionReason,
+                ) {
+                    shutdown.complete(Unit)
+                }
+
+                override fun dismissPowerAction() = Unit
+            }
+            coroutineScope {
+                val guard = AntivirusGuard(MutableStateFlow(settings), AntivirusScanner(), this) { sleep }
+                val config = PowerActionConfig(PowerActionConfig.Type.Shutdown, force = false)
+                val action = PowerActionOnQueueFinishOrTimeEnd(computer, config, guard, this)
+                val duration = measureTime {
+                    guard.onDownloadCompleted(item)
+                    event(action)
+                    shutdown.isCompleted shouldBe false
+                    shutdown.await()
+                }
+                (duration > 3.seconds) shouldBe true
+            }
+        }
+    }
 })
 
 class AntivirusScannerTest : FunSpec({
@@ -92,5 +132,31 @@ class AntivirusScannerTest : FunSpec({
         }
         val command = AntivirusCommand(java, listOf(sleep.path, AntivirusCommand.FILE))
         AntivirusScanner(timeout = 300.milliseconds).scan(command, file).shouldBeInstanceOf<ScanResult.NotScanned>()
+    }
+})
+
+class DeleteThreatTest : FunSpec({
+    fun fileOf(name: String) = tempdir().resolve(name).apply { writeText("a") }
+
+    test("deletes the download with its files") {
+        val file = fileOf("a.exe")
+        deleteThreat(listOf(file)) { file.delete() } shouldBe true
+        file.exists() shouldBe false
+    }
+
+    test("deletes the files when the download is not in the list anymore") {
+        val files = listOf(fileOf("a.exe"), fileOf("b.exe"))
+        deleteThreat(files) {} shouldBe true
+        files.none { it.exists() } shouldBe true
+    }
+
+    test("says that something is still there") {
+        // a folder with a file in it can't be deleted, like a file which is open
+        val locked = tempdir().resolve("locked").apply { mkdirs() }
+        locked.resolve("a").writeText("a")
+        val file = fileOf("b.exe")
+        deleteThreat(listOf(locked, file)) {} shouldBe false
+        file.exists() shouldBe false
+        deleteThreat(files = null) {} shouldBe false
     }
 })

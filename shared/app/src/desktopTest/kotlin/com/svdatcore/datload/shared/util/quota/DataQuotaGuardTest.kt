@@ -130,6 +130,50 @@ class DataQuotaGuardTest : FunSpec({
         }
     }
 
+    test("what is dropped then received again is counted once more, not the whole file") {
+        case {
+            start()
+            downloads.sizes = mapOf(1L to 500L)
+            pass(1000)
+            // a pause drops the unfinished segments
+            downloads.sizes = mapOf(1L to 490L)
+            pass(2000)
+            quota.value.receivedBytes shouldBe 500
+            downloads.sizes = mapOf(1L to 520L)
+            pass(2000)
+            quota.value.receivedBytes shouldBe 530
+            messages.shouldBeEmpty()
+        }
+    }
+
+    test("a download which is started again from its beginning is counted again") {
+        case {
+            start()
+            downloads.sizes = mapOf(1L to 300L)
+            pass(1000)
+            downloads.sizes = mapOf(1L to 0L)
+            pass(1000)
+            downloads.sizes = mapOf(1L to 300L)
+            pass(2000)
+            quota.value.receivedBytes shouldBe 600
+        }
+    }
+
+    test("a converted file counts for what was received, whatever its final size") {
+        listOf(100L, 900L).forEach { finalSize ->
+            case {
+                start()
+                downloads.sizes = mapOf(1L to 400L)
+                pass(1000)
+                val item = HttpDownloadItem(link = "https://a.example/b", id = 1, folder = "f", name = "b", contentLength = finalSize)
+                downloads.events.tryEmit(DownloadManagerEvents.OnJobCompleted(item, EmptyContext, receivedSize = 410))
+                downloads.sizes = emptyMap()
+                pass(2000)
+                quota.value.receivedBytes shouldBe 410
+            }
+        }
+    }
+
     test("what is received while the quota is off is not counted") {
         case {
             downloads.active = HeldDownloads(ids = setOf(1))

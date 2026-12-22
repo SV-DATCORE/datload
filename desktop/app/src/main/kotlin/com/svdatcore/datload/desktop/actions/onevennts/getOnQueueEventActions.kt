@@ -49,20 +49,17 @@ class PowerActionOnQueueFinishOrTimeEnd(
     private val antivirusGuard: AntivirusGuard,
     private val scope: CoroutineScope,
 ) : OnQueueEventAction {
-    override suspend fun onQueueCompleted(queueId: Long) {
+    override suspend fun onQueueCompleted(queueId: Long) =
+        initiateAfterScans(PowerActionComponent.PowerActionReason.QueueWorkFinished)
+
+    override suspend fun onQueueEndTimeReached(queueId: Long) =
+        initiateAfterScans(PowerActionComponent.PowerActionReason.QueueEndTimeReached)
+
+    /** The other events of the queues must not wait for the antivirus. */
+    private fun initiateAfterScans(reason: PowerActionComponent.PowerActionReason) {
         scope.launch {
             antivirusGuard.awaitScans()
-            powerActionManager.initiatePowerAction(
-                powerActionConfig,
-                PowerActionComponent.PowerActionReason.QueueWorkFinished
-            )
+            powerActionManager.initiatePowerAction(powerActionConfig, reason)
         }
-    }
-
-    override suspend fun onQueueEndTimeReached(queueId: Long) {
-        powerActionManager.initiatePowerAction(
-            powerActionConfig,
-            PowerActionComponent.PowerActionReason.QueueEndTimeReached
-        )
     }
 }

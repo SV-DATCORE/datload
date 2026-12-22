@@ -289,7 +289,12 @@ val downloaderModule = module {
             get(),
             get<DownloadFoldersRegistry>().registerAndGet(
                 definedPaths.downloadDataDir
-            )
+            ),
+            finishFile = { file ->
+                // the updates of the app are checked by the app, which starts them by itself
+                val isUpdate = file.startsWith(definedPaths.updateDownloadLocation.toFile())
+                if (!isUpdate) InternetFileMark.putOn(file)
+            },
         )
     }.bind(DownloadManagerMinimalControl::class)
     single {

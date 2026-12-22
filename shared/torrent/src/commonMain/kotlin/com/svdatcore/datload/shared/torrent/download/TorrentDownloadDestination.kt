@@ -29,6 +29,8 @@ class TorrentDownloadDestination(
 
     override fun cleanUpJunkFiles() = workFolder.delete()
 
+    override fun getOutputFiles(): List<File> = TorrentOutput(outputFile, metadata).getFiles().orEmpty()
+
     override fun deleteOutputFile() {
         if (isOutputOurs) TorrentOutput(outputFile, metadata).delete()
     }

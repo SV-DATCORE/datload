@@ -52,6 +52,10 @@ class YouTubeDownloadJob(
     @Volatile
     private var receivedBytes = 0L
 
+    /** null until the file is finished: joining the picture and the sound, or converting them, gives another size */
+    @Volatile
+    private var finishedSize: Long? = null
+
     @Volatile
     private var isConverting = false
 
@@ -63,7 +67,8 @@ class YouTubeDownloadJob(
     private var lastSavedItem: YouTubeDownloadItem? = null
 
     override fun getDestination(): DownloadDestination = destination
-    override fun getDownloadedSize(): Long = receivedBytes
+    override fun getDownloadedSize(): Long = finishedSize ?: receivedBytes
+    override fun getReceivedSize(): Long = receivedBytes
 
     override suspend fun actualBoot() {
         initializeDestination()
@@ -260,7 +265,7 @@ class YouTubeDownloadJob(
     override fun onDownloadFinishedBeforeSave() {
         val size = destination.outputFile.length()
         downloadItem.contentLength = size
-        receivedBytes = size
+        finishedSize = size
     }
 
     override suspend fun changeConfig(
@@ -294,6 +299,7 @@ class YouTubeDownloadJob(
     private suspend fun clearWorkFolder() {
         withContext(Dispatchers.IO) { destination.cleanUpJunkFiles() }
         receivedBytes = 0
+        finishedSize = null
     }
 
     private suspend fun measureReceivedBytes() {

@@ -38,9 +38,11 @@ sealed interface DownloadManagerEvents {
         override val context: DownloadItemContext
     ) : DownloadManagerEvents
 
+    /** @property receivedSize what came from the network, the finished file may be larger or smaller */
     data class OnJobCompleted(
         override val downloadItem: IDownloadItem,
-        override val context: DownloadItemContext
+        override val context: DownloadItemContext,
+        val receivedSize: Long = downloadItem.contentLength,
     ) : DownloadManagerEvents
 
     data class OnJobCanceled(

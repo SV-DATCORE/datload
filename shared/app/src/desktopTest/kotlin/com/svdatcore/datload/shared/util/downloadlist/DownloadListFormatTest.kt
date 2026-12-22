@@ -4,6 +4,7 @@ import com.svdatcore.core.downloader.downloaditem.http.HttpDownloadItem
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
+import java.io.File
 
 class DownloadListFormatTest : FunSpec({
     fun item(link: String, name: String, page: String? = null) = HttpDownloadItem(
@@ -29,6 +30,21 @@ class DownloadListFormatTest : FunSpec({
         text shouldNotContain "secret"
         text shouldNotContain "private"
         DownloadListFormat.read(text).single().link shouldBe "ftp://a.example/one.zip?mail=a@b"
+    }
+
+    test("no place on this computer is written") {
+        val local = item(File("private/one.torrent").absolutePath, "one")
+        val localLink = item(File("private/two.torrent").toURI().toString(), "two")
+        val magnet = item("magnet:?xt=urn:btih:${"a".repeat(40)}", "three", page = "file:///C:/Users/private/page.html")
+        val web = item("https://a.example/four.torrent", "four")
+        listOf(local, localLink, magnet, web).map(DownloadListFormat::canBeWritten) shouldBe listOf(false, false, true, true)
+
+        val text = DownloadListFormat.write(listOf(local, localLink, magnet, web))
+        text shouldNotContain "private"
+        DownloadListFormat.read(text) shouldBe listOf(
+            ListedDownload(magnet.link, "three"),
+            ListedDownload(web.link, "four"),
+        )
     }
 
     test("a text with links") {

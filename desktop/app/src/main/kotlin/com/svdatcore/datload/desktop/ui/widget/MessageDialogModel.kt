@@ -32,11 +32,15 @@ import com.svdatcore.core.util.compose.resources.myStringResource
 import com.svdatcore.core.util.desktop.screen.applyUiScale
 import java.util.UUID
 
+class MessageDialogAction(val label: StringSource, val onClick: () -> Unit)
+
+/** @property action what the user can do about it, next to closing the message */
 data class MessageDialogModel(
     val id: String = UUID.randomUUID().toString(),
     val title: StringSource,
     val description: StringSource,
     val type: MessageDialogType = MessageDialogType.Info,
+    val action: MessageDialogAction? = null,
 )
 
 @Composable
@@ -117,8 +121,18 @@ fun MessageDialog(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
+                    msgContent.action?.let { action ->
+                        ActionButton(
+                            action.label.rememberString(),
+                            onClick = {
+                                action.onClick()
+                                onConfirm()
+                            }
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
                     ActionButton(
-                        myStringResource(Res.string.ok),
+                        myStringResource(if (msgContent.action == null) Res.string.ok else Res.string.close),
                         onClick = onConfirm
                     )
                 }

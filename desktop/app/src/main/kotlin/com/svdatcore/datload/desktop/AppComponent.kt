@@ -131,7 +131,7 @@ class AppComponent(
     val useSystemTray = appSettings.useSystemTray
     val json: Json by inject()
     private val dataQuotaGuard: DataQuotaGuard by inject()
-    val tools = DownloadTools(ctx, addDownloadDialogManager = this, notificationSender = this)
+    val tools = DownloadTools(ctx, addDownloadDialogManager = this, notificationSender = this, showDialog = ::showDialog)
     fun openHome() {
         scope.launch {
             showHomeSlot.value.child?.instance.let {
@@ -560,8 +560,12 @@ class AppComponent(
         description: StringSource,
         type: MessageDialogType,
     ) {
-        beep(type.toNotificationType())
-        newDialogMessage(MessageDialogModel(title = title, description = description, type = type))
+        showDialog(MessageDialogModel(title = title, description = description, type = type))
+    }
+
+    private fun showDialog(message: MessageDialogModel) {
+        beep(message.type.toNotificationType())
+        newDialogMessage(message)
     }
 
     private fun beep(

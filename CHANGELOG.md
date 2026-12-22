@@ -11,8 +11,8 @@
 - Quota de données, sur ordinateur et Android : au-delà du volume choisi, par exemple 5 Go par jour, les téléchargements s'arrêtent, puis reprennent d'eux-mêmes à la fin de la période. Sur Android, ils reprennent si l'application est encore ouverte, sinon à la prochaine ouverture.
 - Liens FTP, sur ordinateur et Android : `ftp://…`, avec plusieurs connexions par fichier, la pause et la reprise, et un compte ou non. Les liens `ftps://` ne sont pas acceptés.
 - Surveiller le presse-papiers, sur ordinateur (désactivé au départ) : copier le lien d'un fichier dans un autre logiciel ouvre la fenêtre pour le télécharger.
-- Antivirus, sur ordinateur (désactivé au départ) : chaque fichier terminé est confié à Microsoft Defender, à ClamAV ou au logiciel de votre choix, et une alerte s'affiche en cas de menace.
-- Exporter et importer la liste des téléchargements, sur ordinateur (menu Fichier) : le fichier exporté ne contient ni mot de passe ni cookie. L'import accepte aussi un texte avec des liens, ou une liste exportée par Internet Download Manager (`.ef2`).
+- Antivirus, sur ordinateur (désactivé au départ) : chaque fichier terminé est confié à Microsoft Defender, à ClamAV ou au logiciel de votre choix, et une alerte s'affiche en cas de menace, avec un bouton pour supprimer le fichier. L'arrêt automatique de l'ordinateur attend la fin des analyses.
+- Exporter et importer la liste des téléchargements, sur ordinateur (menu Fichier) : le fichier exporté ne contient ni mot de passe, ni cookie, ni emplacement sur votre ordinateur. Les torrents ouverts depuis un fichier `.torrent` n'y sont donc pas, et Datload le signale. L'import accepte aussi un texte avec des liens, ou une liste exportée par Internet Download Manager (`.ef2`).
 
 ### Fixed
 
@@ -27,6 +27,7 @@
 - Disque plein : les morceaux qui n'ont pas pu être écrits sont téléchargés à nouveau.
 - Un fichier dont le site d'origine redirige vers un autre site : ce dernier ne reçoit plus l'adresse complète de votre page, seulement le nom du site.
 - Français et italien : des textes affichaient deux apostrophes au lieu d'une.
+- Français : les textes restés en anglais sont traduits. Bengali, hongrois, lituanien et polonais : des phrases n'affichaient pas le nombre, le dossier ou la version.
 - Fenêtre d'ajout : il arrivait, rarement, que le téléchargement ne puisse pas être ajouté alors que son nom et son dossier étaient corrects.
 - « Recommencer le téléchargement » marche quand le serveur a changé entre-temps, et un fichier vide se termine.
 - File d'attente : retirer un fichier en cours libère sa place, et un fichier arrêté pendant sa connexion n'est plus oublié.
@@ -51,6 +52,7 @@
 
 ### Security
 
+- Windows : les fichiers téléchargés sont marqués comme venant d'Internet, comme le font les navigateurs. Windows contrôle alors un programme avant son premier démarrage, et Office ouvre un document en mode protégé.
 - Android : une page web ouverte dans le navigateur de Datload ne peut plus lancer un téléchargement sans votre accord, ni agir sur une autre page.
 - Ordinateur : les autres comptes et programmes sans vos droits ne peuvent plus donner d'ordres à Datload, et la clé de l'API est tirée au hasard de façon sûre.
 - Android : les mots de passe et les cookies enregistrés ne sont plus dans la sauvegarde automatique.

@@ -41,7 +41,9 @@ class DownloadManager(
     val settings: DownloadSettings,
     val emptyFileCreator: EmptyFileCreator,
     private val downloaderRegistry: DownloaderRegistry,
-    val downloadDataFolder: File
+    val downloadDataFolder: File,
+    /** last change to a finished file, before the user can open it. It must not fail. */
+    internal val finishFile: (File) -> Unit = {},
 ) : DownloadManagerMinimalControl {
 
     val scope = CoroutineScope(SupervisorJob())
@@ -326,12 +328,13 @@ class DownloadManager(
         )
     }
 
-    fun onDownloadFinished(downloadItem: IDownloadItem) {
+    fun onDownloadFinished(downloadItem: IDownloadItem, receivedSize: Long) {
         scope.launch {
             listOfJobsEvents.tryEmit(
                 DownloadManagerEvents.OnJobCompleted(
                     downloadItem,
-                    contextContainer.getContext(downloadItem.id)
+                    contextContainer.getContext(downloadItem.id),
+                    receivedSize,
                 )
             )
             deleteJob(downloadItem.id)

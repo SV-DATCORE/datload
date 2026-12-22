@@ -57,7 +57,7 @@ class DataQuotaGuard(
         val item = event.downloadItem
         when (event) {
             is DownloadManagerEvents.OnJobAdded -> counter.onStarting(item.id, size = 0)
-            is DownloadManagerEvents.OnJobCompleted -> counter.onCompleted(item.id, item.contentLength)
+            is DownloadManagerEvents.OnJobCompleted -> counter.onCompleted(item.id, event.receivedSize)
             is DownloadManagerEvents.OnJobRemoved -> counter.onRemoved(item.id)
             else -> Unit
         }

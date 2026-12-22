@@ -17,7 +17,7 @@ import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
 /** @property result never [ScanResult.Clean] */
-data class AntivirusAlert(val file: File, val result: ScanResult)
+data class AntivirusAlert(val downloadId: Long, val file: File, val result: ScanResult)
 
 /** Gives each finished download to the antivirus. */
 class AntivirusGuard(
@@ -42,7 +42,7 @@ class AntivirusGuard(
         scope.launch {
             val result = settings.antivirus()?.let { scanner.scan(it, file) }
                 ?: ScanResult.NotScanned("no antivirus was found")
-            if (result != ScanResult.Clean) _alerts.emit(AntivirusAlert(file, result))
+            if (result != ScanResult.Clean) _alerts.emit(AntivirusAlert(downloadItem.id, file, result))
         }.invokeOnCompletion { scans.update { it - 1 } }
     }
 

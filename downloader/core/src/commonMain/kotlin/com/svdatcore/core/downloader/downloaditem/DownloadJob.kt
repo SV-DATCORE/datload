@@ -215,6 +215,7 @@ abstract class DownloadJob(
                 pause(e)
                 return@launch
             }
+            getDestination().getOutputFiles().forEach(downloadManager.finishFile)
             downloadItem.status = DownloadStatus.Completed
             downloadItem.completeTime = System.currentTimeMillis()
             onDownloadFinishedBeforeSave()
@@ -222,12 +223,15 @@ abstract class DownloadJob(
             saveState()
             _status.value = DownloadJobStatus.Finished
             _isDownloadActive.update { false }
-            downloadManager.onDownloadFinished(downloadItem)
+            downloadManager.onDownloadFinished(downloadItem, getReceivedSize())
         }
     }
 
     open fun onDownloadFinishedBeforeSave() {}
     abstract fun getDownloadedSize(): Long
+
+    /** What came from the network: the size of the file itself changes when the app converts it. */
+    open fun getReceivedSize(): Long = getDownloadedSize()
 
     fun downloadRemoved(
         removeOutputFile: Boolean = true,

@@ -57,6 +57,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.BitSet
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -72,6 +73,8 @@ private const val CONNECTIONS = 4
 class HttpDownloadJobTest : FunSpec({
     val folder = tempdir()
     val content = Random(1).nextBytes(8 * MB + 321)
+    // each finished file, with its size at that moment
+    val finishedOutputs = ConcurrentHashMap<String, Long>()
 
     fun createManager(
         name: String,
@@ -90,6 +93,7 @@ class HttpDownloadJobTest : FunSpec({
         ),
         downloaderRegistry = DownloaderRegistry().apply { add(HttpDownloader(lazy { testClient })) },
         downloadDataFolder = folder.resolve("parts-$name"),
+        finishFile = { finishedOutputs[it.name] = it.length() },
     )
 
     fun downloadOf(link: String, name: String, knownLength: Long = IDownloadItem.LENGTH_UNKNOWN) =
@@ -181,6 +185,7 @@ class HttpDownloadJobTest : FunSpec({
 
         server.ranges.size shouldBeGreaterThanOrEqual CONNECTIONS
         server.ranges.distinctBy { it.first }.size shouldBe server.ranges.size
+        finishedOutputs["several"] shouldBe content.size.toLong()
     }
 
     test("a slow connection leaves its work to the fast ones") {
