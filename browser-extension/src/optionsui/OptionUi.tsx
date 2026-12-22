@@ -150,7 +150,11 @@ class ToolsViewModel extends EventAwareViewModel<ToolsViewModelEvent> implements
     }
 
     setRegisteredFileTypes(types: string[]) {
-        Configs.setConfigItem("registeredFileTypes", [...new Set(types)])
+        const fileTypes = [...new Set(types)]
+        // the page calls this as soon as it opens, and a saved list no longer follows the default one
+        if (!arrayEquals(fileTypes, this.registeredFileTypes)) {
+            Configs.setConfigItem("registeredFileTypes", fileTypes)
+        }
     }
 
     setBlacklistedUrls(blacklistedUrls: string[]) {

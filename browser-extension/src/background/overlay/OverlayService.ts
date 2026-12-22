@@ -12,7 +12,7 @@ export interface OverlayServiceDependencies {
     startDocument(tabId: number, startedAt: number): void
     isEnabledFor(pageUrls: string[]): boolean
     shouldSendHeaders(): boolean
-    getHeadersForUrl(url: string): Promise<DownloadRequestHeaders | null>
+    getHeadersForUrl(url: string, tabId: number): Promise<DownloadRequestHeaders | null>
     sendToApp(items: DownloadRequestItem[], extraInfo: DownloadRequestExtraInfo): Promise<boolean>
 }
 
@@ -107,7 +107,7 @@ export class OverlayService {
         if (known) {
             return known.requestHeaders
         }
-        const headers = await this.dependencies.getHeadersForUrl(link)
+        const headers = await this.dependencies.getHeadersForUrl(link, frame.tabId)
         const referrer = getReferrer(isWebUrl(frame.frameUrl) ? frame.frameUrl : frame.page.url, link)
         return referrer ? {...headers, Referer: referrer} : headers
     }

@@ -87,6 +87,22 @@ describe("playlist loading", () => {
         expect(fakeBrowser.tabs.sendMessage)
             .toHaveBeenCalledWith(5, {type: OverlayMessages.LOAD_PLAYLIST, url: URL_, withCookies: true}, {frameId: 2})
     })
+    it.each([
+        ["a private window", {incognito: true}],
+        ["a container", {incognito: false, cookieStoreId: "firefox-container-1"}],
+    ])("only reads the playlists of %s from the page, which has the right cookies", async (_, tab) => {
+        fetchMock.mockResolvedValue(new Response("#EXTM3U", {headers: PLAYLIST_TYPE}))
+        fakeBrowser.tabs.get.mockResolvedValueOnce({id: 5, ...tab})
+        fakeBrowser.tabs.sendMessage.mockResolvedValue("#EXTM3U\n#page" as never)
+        expect(await loadPlaylist(5, URL_, 2, true)).toBe("#EXTM3U\n#page")
+        expect(fetchMock).not.toHaveBeenCalled()
+    })
+    it("reads the playlists of ordinary tabs without the page", async () => {
+        fetchMock.mockResolvedValue(new Response("#EXTM3U", {headers: PLAYLIST_TYPE}))
+        fakeBrowser.tabs.get.mockResolvedValueOnce({id: 5, incognito: false, cookieStoreId: "firefox-default"})
+        expect(await loadPlaylist(5, URL_, 2, true)).toBe("#EXTM3U")
+        expect(fakeBrowser.tabs.sendMessage).not.toHaveBeenCalled()
+    })
     it("waits for pages whose video starts before the extension is ready", async () => {
         vi.useFakeTimers()
         fetchMock.mockRejectedValue(new TypeError("blocked"))

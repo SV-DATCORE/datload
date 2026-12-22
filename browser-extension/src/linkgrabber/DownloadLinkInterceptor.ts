@@ -4,7 +4,7 @@ import {inRange} from "~/utils/NumberUtils";
 import {DownloadRequestHeaders, DownloadRequestItem} from "~/interfaces/DownloadRequestItem";
 import {addDownload, getHeadersForUrl, sendToApp} from "~/background/actions";
 import {run} from "~/utils/ScopeFunctions";
-import {Tabs, WebRequest} from "webextension-polyfill";
+import {Downloads, Tabs, WebRequest} from "webextension-polyfill";
 import browser from "webextension-polyfill";
 import {isChrome} from "~/utils/ExtensionInfo";
 import urlMatch from "match-url-wildcard"
@@ -142,6 +142,16 @@ export abstract class DownloadLinkInterceptor {
             }
         }
         return true
+    }
+
+    private getDownloadSize(
+        details: Downloads.DownloadItem,
+        response: WebRequest.OnHeadersReceivedDetailsType | undefined,
+    ): number | null {
+        // Firefox gives -1 for every unfinished download, and Chrome 0 when the size is unknown
+        return getContentLength(getHeaders(response?.responseHeaders))
+            ?? [details.fileSize, details.totalBytes].find(size => size > 0)
+            ?? null
     }
 
     protected shouldHandleRequestForDirectDownload(details: WebRequest.OnHeadersReceivedDetailsType): boolean {
@@ -415,6 +425,9 @@ export abstract class DownloadLinkInterceptor {
                 !candidate.claimed && (candidate.finalRequest.url === details.url || candidate.initialRequest.url === details.url))
             if (!request) return
             request.claimed = true
+            // Firefox waits for the decision before it creates the download, and an accepted one
+            // never gets here: this one was refused and must be left alone.
+            if (request.capture && this.canBlockResponse()) return
             if (this.isExcluded(request) || isYouTubeUrl(details.referrer)) return
 
             if (!request.capture) {
@@ -422,7 +435,7 @@ export abstract class DownloadLinkInterceptor {
                 const downloadPage = this.getDownloadPage(finalRequest) || details.referrer || null
                 if (finalRequest.method !== "GET" || this.isInConfigBlacklist(finalRequest.url) ||
                     (downloadPage && this.isInConfigBlacklist(downloadPage)) ||
-                    !this.doWeAcceptThisFileSize(details.fileSize) || this.isBypassShortcutPressed()) {
+                    !this.doWeAcceptThisFileSize(this.getDownloadSize(details, finalResponse)) || this.isBypassShortcutPressed()) {
                     return
                 }
                 if (finalResponse && (this.isInConfigBlacklist(finalResponse.originUrl || finalResponse.url) ||
@@ -439,15 +452,17 @@ export abstract class DownloadLinkInterceptor {
         const item = this.createDirectDownloadItemFromWebRequest(request.finalRequest)
         item.downloadPage = page
         if (getLatestConfig().sendHeaders && (!item.headers || Object.keys(item.headers).length === 0)) {
-            item.headers = await getHeadersForUrl(item.link)
+            item.headers = await getHeadersForUrl(item.link, request.initialRequest.tabId)
         }
         return this.requestAddDownload(item, {tabId: request.initialRequest.tabId})
     }
 
     private async finishBrowserDownload(id: number, alreadyPaused: boolean, capture: Promise<boolean>) {
-        // Keep the original request (including one-use URLs) alive while Datload decides.
+        // Chrome keeps the original request (including one-use URLs) alive while Datload decides.
+        // Firefox cancels the request of a paused download and may be unable to resume it,
+        // so there the browser goes on until Datload accepts.
         // Only resume downloads that we paused ourselves.
-        const paused = !alreadyPaused && await browser.downloads.pause(id).then(() => true, () => false)
+        const paused = !alreadyPaused && !this.canBlockResponse() && await browser.downloads.pause(id).then(() => true, () => false)
         try {
             if (await capture) {
                 await browser.downloads.cancel(id)
@@ -562,7 +577,8 @@ function getHeaders(responseHeaders?: browser.WebRequest.HttpHeaders): Headers {
     const headers = new Headers()
     responseHeaders?.forEach((header) => {
         if (header.value) {
-            headers.set(header.name, header.value)
+            // Headers refuses these characters, which Chrome gives for file names sent in UTF-8
+            headers.set(header.name, header.value.replace(/[^\x00-\xff]/gu, encodeURIComponent))
         }
     })
     return headers

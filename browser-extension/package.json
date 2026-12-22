@@ -1,6 +1,6 @@
 {
   "name": "datload-browser-extension",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "displayName": "Datload",
   "author": "SV DATCORE",
   "description": "Browser extension that sends videos, links and files to the Datload app",

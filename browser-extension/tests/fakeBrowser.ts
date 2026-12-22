@@ -23,6 +23,7 @@ export const fakeBrowser = {
         sendMessage: vi.fn(),
         getURL: (path: string) => `chrome-extension://test/${path}`,
         getManifest: () => ({manifest_version: 3}),
+        getPlatformInfo: vi.fn(async () => ({os: "win", arch: "x86-64"})),
     },
     storage: {
         local: {
@@ -31,9 +32,14 @@ export const fakeBrowser = {
             onChanged: createEvent(),
         },
     },
+    permissions: {
+        contains: vi.fn(async () => false),
+        onAdded: createEvent(),
+        onRemoved: createEvent(),
+    },
     tabs: {
         onCreated: createEvent(),
-        get: vi.fn(),
+        get: vi.fn(async (id: number): Promise<{ id: number, incognito: boolean, cookieStoreId?: string }> => ({id, incognito: false})),
         query: vi.fn(async (): Promise<{ id?: number }[]> => []),
         sendMessage: vi.fn(async () => undefined),
         onRemoved: createEvent(),
@@ -41,6 +47,7 @@ export const fakeBrowser = {
     },
     cookies: {
         getAll: vi.fn(async (): Promise<{ name: string, value: string }[]> => []),
+        getAllCookieStores: vi.fn(async (): Promise<{ id: string, tabIds: number[] }[]> => []),
     },
     contextMenus: {
         create: vi.fn(),

@@ -21,9 +21,19 @@ async function getFrameSession(browser, urlPart) {
     return target.createCDPSession()
 }
 
+/** Waits for the frame to get the mouse: when it has just appeared, the browser still sends it to the page around. */
 async function clickInFrame(page, session, position) {
     const frame = await (await page.$("iframe")).boundingBox()
-    await page.mouse.click(frame.x + position.x, frame.y + position.y)
+    const x = frame.x + position.x
+    const y = frame.y + position.y
+    await waitFor("the frame to get the mouse", async () => {
+        await page.mouse.move(x, y)
+        const {result} = await session.send("Runtime.evaluate", {
+            expression: "performance.eventCounts.get('pointerover') > 0", returnByValue: true,
+        })
+        return result.value
+    })
+    await page.mouse.click(x, y)
 }
 
 async function waitForChoice(session) {

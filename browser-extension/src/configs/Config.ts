@@ -22,7 +22,10 @@ function setCurrentConfig(config: Config) {
 }
 
 export async function setConfigItem<K extends keyof Config>(key: K, value: Config[K]) {
-    await browser.storage.local.set({[key]: value})
+    await browser.storage.local.set({
+        [key]: value,
+        ...(key === "registeredFileTypes" && {[FILE_TYPES_VERSION_KEY]: FILE_TYPES_VERSION}),
+    })
 }
 
 
@@ -66,6 +69,38 @@ export function getOnChanged(): Observable<Config> {
 export const MIN_ALLOWED_PORT = 1024
 export const MAX_ALLOWED_PORT = 65535
 
+const FILE_TYPES_OF_1_0_0 = [
+    "zip", "rar", "7z", "iso", "tar", "gz",
+    "exe", "msi", "deb", "jar", "apk", "bin",
+    "mp3", "aac",
+    "pdf",
+    "mp4", "3gp", "avi", "mkv", "wav", "mpeg",
+    "srt",
+]
+
+const DEFAULT_FILE_TYPES = [
+    ...FILE_TYPES_OF_1_0_0,
+    "bz2", "xz",
+    "docx", "doc", "pptx", "ppt", "xlsx", "xls", "odt", "ods", "odp",
+    "epub", "csv", "ipynb",
+    "webm", "mov", "m4a", "ogg", "opus", "flac",
+    "vtt",
+]
+
+// saved with the list of the user, whose missing types are then a choice
+const FILE_TYPES_VERSION_KEY = "registeredFileTypesVersion"
+const FILE_TYPES_VERSION = 2
+
+/**
+ * The settings page of 1.0.0 saved the default list as soon as it was opened.
+ * A list that still has all of these types gets the new ones; a shorter one was changed on purpose.
+ */
+function addNewFileTypes(fileTypes: string[]): string[] {
+    return FILE_TYPES_OF_1_0_0.every(type => fileTypes.includes(type))
+        ? [...new Set([...fileTypes, ...DEFAULT_FILE_TYPES])]
+        : fileTypes
+}
+
 /**
  * ensure all keys have a catch block
  * otherwise the parse may fail!
@@ -92,16 +127,7 @@ const ConfigType = z.object({
     useDeeplinkChoicePage: z.boolean().catch(() => {
         return isChrome()
     }),
-    registeredFileTypes: z.array(z.string()).catch(
-        [
-            "zip", "rar", "7z", "iso", "tar", "gz",
-            "exe", "msi", "deb", "jar", "apk", "bin",
-            "mp3", "aac",
-            "pdf",
-            "mp4", "3gp", "avi", "mkv", "wav", "mpeg",
-            "srt",
-        ]
-    ),
+    registeredFileTypes: z.array(z.string()).catch(DEFAULT_FILE_TYPES),
     allowPassDownloadIfAppNotRespond: z.boolean().catch(true),
     closeNewTabIfItWasCaptured: z.boolean().catch(true),
     silentAddDownload: z.boolean().catch(false),
@@ -131,8 +157,11 @@ export function getDefaultConfig() {
 
 async function getConfigsFromStorageOrDefault(): Promise<Config> {
     try {
-        const records = await browser.storage.local.get([...configKeys]);
-        return ConfigType.parse(records);
+        const records = await browser.storage.local.get([...configKeys, FILE_TYPES_VERSION_KEY]);
+        const config = ConfigType.parse(records);
+        return records[FILE_TYPES_VERSION_KEY] === undefined
+            ? {...config, registeredFileTypes: addNewFileTypes(config.registeredFileTypes)}
+            : config;
     } catch (e) {
         console.error("fail to parse config from the browser storage", e)
         return getDefaultConfig();

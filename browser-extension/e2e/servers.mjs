@@ -56,10 +56,22 @@ export function startMediaServer(directory, origins) {
     })
 }
 
-/** @param {() => Record<string, string>} getPages */
-export function startSite(getPages) {
-    return listen(async (request, response) => {
+/** A port where nothing listens, as when the desktop app is closed. */
+export async function findClosedPort() {
+    const {server, port} = await listen(() => undefined)
+    await new Promise(resolve => server.close(resolve))
+    return port
+}
+
+/**
+ * Also remembers the paths that were requested.
+ * @param {() => Record<string, string>} getPages
+ */
+export async function startSite(getPages) {
+    const requests = []
+    const {server, port} = await listen(async (request, response) => {
         const {pathname} = new URL(request.url, "http://site")
+        requests.push(pathname)
         if (pathname === "/book.zip") {
             response.writeHead(200, {
                 "Content-Type": "application/zip", "Content-Length": 16 * 65536,
@@ -84,6 +96,7 @@ export function startSite(getPages) {
         response.end(body && `<!doctype html><meta charset="utf-8"><title>Film d’été : essai</title>
             <style>body{margin:0;background:#ddd}video,iframe{display:block;margin:40px;width:640px;height:360px;border:0}</style>${body}`)
     })
+    return {server, port, requests}
 }
 
 /** Stands in for the desktop app and remembers what the extension sends. */

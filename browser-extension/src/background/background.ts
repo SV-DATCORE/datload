@@ -29,7 +29,7 @@ function receiveMessageFromContentScripts() {
         return await backend.isAppReachable()
     })
     onMessage(DefinedCommands.GET_HEADERS, async (msg) => {
-        return await getHeadersForUrls(msg.data)
+        return await getHeadersForUrls(msg.data, msg.sender.tabId)
     })
     onMessage(DefinedCommands.SET_HOLDING_KEY, async (msg) => {
         setHoldingKey(msg.data)

@@ -47,7 +47,7 @@ function createOnCLickHandlers() {
                 const description = args.linkText ?? null
                 let headers: DownloadRequestHeaders | null = null
                 if (Configs.getLatestConfig().sendHeaders) {
-                    headers = await getHeadersForUrl(link)
+                    headers = await getHeadersForUrl(link, clickedTab)
                 }
                 const downloadRequest: DownloadRequestItem = {
                     link: link,

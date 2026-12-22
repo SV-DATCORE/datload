@@ -8,7 +8,7 @@ import {AppIcon} from "~/components/ReactIcons";
 import {Signature} from "~/components/Signature";
 import type {AddDownloadRequest} from "~/interfaces/AddDownloadRequest";
 import {takeDeeplinkRequest} from "~/backend/DeeplinkRequestStore";
-import {createAddDownloadDeeplink} from "~/backend/DeeplinkUrl";
+import {createAddDownloadDeeplink, isSignInLeftOut} from "~/backend/DeeplinkUrl";
 
 type LoadResult = { status: "missing" } | { status: "ready", request: AddDownloadRequest }
 
@@ -60,6 +60,7 @@ function CloseButton() {
 function DownloadChoices(props: { request: AddDownloadRequest }) {
     return <div className="flex flex-col space-y-4">
         <p>{browser.i18n.getMessage("deeplink_page_description")}</p>
+        {isSignInLeftOut(props.request) && <p>{browser.i18n.getMessage("deeplink_page_sign_in_note")}</p>}
         <a className="btn btn-primary" href={createAddDownloadDeeplink(props.request)}>
             {browser.i18n.getMessage("deeplink_page_open_app")}
         </a>

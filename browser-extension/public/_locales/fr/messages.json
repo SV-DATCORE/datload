@@ -120,13 +120,13 @@
     "message": "Envoyer par lien datload://"
   },
   "config_use_deeplink_description": {
-    "message": "Envoie les téléchargements par un lien datload:// au lieu d'une connexion à l'application. Utile sur Android."
+    "message": "Envoie les téléchargements par un lien datload:// au lieu d'une connexion à l'application. Utile sur Android. Sur ordinateur, ce lien ne transmet pas votre connexion aux sites (cookies)."
   },
   "config_use_deeplink_as_fallback": {
     "message": "Lien datload:// en secours"
   },
   "config_use_deeplink_as_fallback_description": {
-    "message": "Si l'application ne répond pas, l'extension essaie de l'ouvrir par un lien datload://."
+    "message": "Si l'application ne répond pas, l'extension essaie de l'ouvrir par un lien datload://. Sur ordinateur, ce lien ne transmet pas votre connexion aux sites (cookies)."
   },
   "config_use_deeplink_choice_page": {
     "message": "Demander avant d'ouvrir un lien datload://"
@@ -142,6 +142,9 @@
   },
   "deeplink_page_description": {
     "message": "Cliquez sur le bouton pour envoyer ce téléchargement à Datload. Votre navigateur peut demander une autorisation."
+  },
+  "deeplink_page_sign_in_note": {
+    "message": "Votre connexion au site (cookies) n'est pas transmise par ce lien. Un site qui demande de se connecter peut refuser le téléchargement."
   },
   "deeplink_page_close": {
     "message": "Fermer"

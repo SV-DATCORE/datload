@@ -1,6 +1,7 @@
 import browser from "webextension-polyfill";
 import {LoadPlaylistRequest, OverlayMessages} from "~/overlay/OverlayProtocol";
 import {isYouTubeUrl} from "~/media/MediaBlackList";
+import {getSeparateCookieStore} from "~/utils/CookieStore";
 
 // this file is also loaded by every page: keep hls-parser and other libraries out of it
 const MAX_HLS_PLAYLIST_SIZE = 2 * 1024 * 1024
@@ -57,12 +58,15 @@ async function readText(response: Response, maxBytes: number): Promise<string | 
 /**
  * Some servers only answer to requests that come from the page of the player,
  * so when they refuse the extension the page side reads the playlist.
+ * It is also the only one to read those of private windows and containers.
  */
 export async function loadPlaylist(
     tabId: number, url: string, frameId: number, withCookies: boolean,
 ): Promise<string | null> {
     if (isYouTubeUrl(url)) return null
-    const text = await fetchPlaylistText(url, withCookies)
+    // the background would send the cookies of the main profile for a private window or a container
+    const isMainProfile = await getSeparateCookieStore(tabId) === undefined
+    const text = isMainProfile ? await fetchPlaylistText(url, withCookies) : null
     if (text !== null) {
         return text
     }

@@ -8,12 +8,14 @@ import puppeteer from "puppeteer-core";
 import {createMedia} from "./media.mjs";
 import {createPages} from "./pages.mjs";
 import {sleep, waitFor} from "./overlay.mjs";
-import {startFakeApp, startMediaServer, startSite} from "./servers.mjs";
+import {findClosedPort, startFakeApp, startMediaServer, startSite} from "./servers.mjs";
 
 const EXTENSION = resolve(process.env.E2E_FIREFOX_DIR || "dist/firefox")
 const EXTENSION_ID = "firefox-integration@svdatcore.com"
 const EXTENSION_UUID = "11111111-2222-3333-4444-555555555555"
 const PLAYER_HEADERS = ["cookie", "referer", "user-agent"]
+// what the test website sends as book.zip, slowly and without support for Range
+const BOOK = Buffer.concat(Array.from({length: 16}, (_, i) => Buffer.alloc(65536, i)))
 
 function findRecursive(dir, filename) {
     if (!existsSync(dir)) return null
@@ -125,14 +127,19 @@ try {
     assert.equal(installed.id, EXTENSION_ID, "Firefox extension id must match Datload's manifest id")
 
     // Configure the extension to talk to our fake local app via its own extension page.
-    const configPage = await browser.newPage()
-    await configPage.goto(`moz-extension://${EXTENSION_UUID}/src/entrypoint/OptionUi/index.html`)
-    await waitFor("extension storage ready", () => configPage.evaluate(() => typeof browser !== "undefined" && Boolean(browser.storage?.local)))
-    await configPage.evaluate(port => browser.storage.local.set({port}), app.port)
-    await sleep(400)
-    await configPage.close()
+    const setAppPort = async appPort => {
+        const configPage = await browser.newPage()
+        await configPage.goto(`moz-extension://${EXTENSION_UUID}/src/entrypoint/OptionUi/index.html`)
+        await waitFor("extension storage ready", () => configPage.evaluate(() => typeof browser !== "undefined" && Boolean(browser.storage?.local)))
+        await configPage.evaluate(port => browser.storage.local.set({port}), appPort)
+        await sleep(400)
+        await configPage.close()
+    }
+    await setAppPort(app.port)
 
     const getDownload = () => waitFor("a download sent to the app", () => app.received[0])
+    // a second request would lose the files whose link only works once
+    const assertAskedOnce = () => assert.equal(site.requests.filter(path => path === "/book.zip").length, 1)
     const failures = []
 
     const firefoxScenarios = {
@@ -223,7 +230,6 @@ try {
             assert.equal(item.link, `${origins.cdn}/film.mp4`)
         },
         "capture waits for acceptance and keeps file intact on refusal or disconnection": async (page) => {
-            const expected = Buffer.concat(Array.from({length: 16}, (_, i) => Buffer.alloc(65536, i)))
             await page.goto(`${origins.site}/capture`)
             try {
                 for (const status of [200, 503, 0]) {
@@ -232,6 +238,7 @@ try {
                     await rm(`${targetFile}.part`, {force: true})
                     Object.assign(app.reply, {status, delay: 450})
                     app.received.length = 0
+                    site.requests.length = 0
                     await page.click("a")
                     if (status === 200) {
                         await getDownload()
@@ -239,13 +246,29 @@ try {
                         assert.equal(app.received.length, 1)
                         assert.equal(existsSync(targetFile), false, "accepted download should not be saved by Firefox")
                     } else {
-                        await waitForFileComplete(targetFile, expected.length)
+                        await waitForFileComplete(targetFile, BOOK.length)
                         assert.equal(app.received.length, status ? 1 : 0)
-                        assert.ok(expected.equals(await readFile(targetFile)), `book.zip mismatch for status ${status}`)
+                        assert.ok(BOOK.equals(await readFile(targetFile)), `book.zip mismatch for status ${status}`)
+                        assertAskedOnce()
                     }
                 }
             } finally {
                 Object.assign(app.reply, {status: 200, delay: 0})
+            }
+        },
+        "a closed app leaves the browser's own download running": async (page) => {
+            const targetFile = join(downloadDir, "book.zip")
+            await rm(targetFile, {force: true})
+            await setAppPort(await findClosedPort())
+            try {
+                await page.goto(`${origins.site}/capture`)
+                site.requests.length = 0
+                await page.click("a")
+                await waitForFileComplete(targetFile, BOOK.length, 30_000)
+                assert.ok(BOOK.equals(await readFile(targetFile)))
+                assertAskedOnce()
+            } finally {
+                await setAppPort(app.port)
             }
         },
         "leaves pages without video untouched": async (page) => {

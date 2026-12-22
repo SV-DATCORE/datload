@@ -210,7 +210,7 @@ The extension works with the Datload desktop app (free, open source): https://sv
 1. Install and open Datload.
 2. Open any page with an MP4 or HLS video: the Datload button appears in a corner of the video. Click it.
 3. The "Add download" window opens in the app.
-The extension only talks to the app, on the same computer (http://localhost:15151 or native messaging). It sends nothing to any other server. YouTube is excluded.
+The extension only talks to the app, on the same computer (http://localhost:15151 or native messaging). To list the qualities of a stream, it also reads the stream's playlists itself, from the video server the page is already using, with the cookies the page sends to that server. It sends nothing to any other server. YouTube is excluded.
 
 **En plus pour Firefox** (le code envoyé est regroupé et réduit par Vite) :
 

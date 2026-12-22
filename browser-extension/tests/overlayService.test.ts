@@ -103,6 +103,7 @@ describe("OverlayService", () => {
     it("prepares headers for a file that was loaded before the extension", async () => {
         await download({kind: "direct", url: "https://cdn.test/new.mp4"})
         expect(sentItem().headers).toEqual({Cookie: "fresh=1", Referer: "https://site.test/"})
+        expect(dependencies.getHeadersForUrl).toHaveBeenCalledWith("https://cdn.test/new.mp4", 4)
     })
     it("gives the full page address to the same site only", async () => {
         await download({kind: "direct", url: "https://site.test/new.mp4"})

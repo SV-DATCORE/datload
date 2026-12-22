@@ -120,13 +120,13 @@
     "message": "Use deeplinks to send downloads"
   },
   "config_use_deeplink_description": {
-    "message": "Send downloads to the app using deeplinks instead of HTTP or native messaging. Enable this if neither HTTP nor native messaging is available (e.g. on Android)."
+    "message": "Send downloads to the app using deeplinks instead of HTTP or native messaging. Enable this if neither HTTP nor native messaging is available (e.g. on Android). On a computer, this link does not pass on your sign-in to websites (cookies)."
   },
   "config_use_deeplink_as_fallback": {
     "message": "Use deeplinks as a fallback"
   },
   "config_use_deeplink_as_fallback_description": {
-    "message": "Enable this if native messaging is not available. The app will use a deeplink to start the app if needed, then send downloads through the HTTP API."
+    "message": "Enable this if native messaging is not available. The app will use a deeplink to start the app if needed, then send downloads through the HTTP API. On a computer, this link does not pass on your sign-in to websites (cookies)."
   },
   "config_use_deeplink_choice_page": {
     "message": "Ask before opening the app using deeplink"
@@ -142,6 +142,9 @@
   },
   "deeplink_page_description": {
     "message": "Click the button below to send this download to Datload. Your browser may ask for permission to open it."
+  },
+  "deeplink_page_sign_in_note": {
+    "message": "This link does not pass on your sign-in to the website (cookies). A website that asks you to sign in may refuse the download."
   },
   "deeplink_page_close": {
     "message": "Close"

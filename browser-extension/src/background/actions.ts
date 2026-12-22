@@ -2,19 +2,20 @@ import {DownloadRequestHeaders, DownloadRequestItem} from "~/interfaces/Download
 import * as backend from "~/backend/Backend";
 import {AppApiError, NetworkError} from "~/backend/BackendError";
 import * as DialogUtils from "~/utils/DialogUtil";
-import browser from "webextension-polyfill";
+import browser, {Tabs} from "webextension-polyfill";
 import {defaultDownloadRequestOptions, DownloadRequestOptions} from "~/interfaces/DownloadRequestOptions";
 import {getLatestConfig} from "~/configs/Config";
 import {run} from "~/utils/ScopeFunctions";
 import {DownloadRequestExtraInfo} from "~/interfaces/DownloadRequestExtraInfo";
 import {isYouTubeUrl} from "~/media/MediaBlackList";
+import {getSeparateCookieStore} from "~/utils/CookieStore";
 
 /** Sends downloads to the app and tells the user about problems with an alert in the page. */
 export async function addDownload(
     data: DownloadRequestItem[],
     extraInfo: DownloadRequestExtraInfo,
 ): Promise<boolean> {
-    return !!await usingBackend(() => sendToApp(data, extraInfo))
+    return !!await usingBackend(() => sendToApp(data, extraInfo), extraInfo.tabId)
 }
 
 /** Sends downloads to the app. Rejects when the app cannot be reached or refuses them. */
@@ -50,24 +51,31 @@ export async function sendToApp(
     return response
 }
 
-export async function getHeadersForUrls(urls: string[]) {
+export async function getHeadersForUrls(urls: string[], tab?: Tabs.Tab | number) {
     return Promise.all(urls.map(async url => {
-        return await getHeadersForUrl(url)
+        return await getHeadersForUrl(url, tab)
     }));
 }
 
+/** @param tab where the user asked for the file: private windows and containers have their own cookies */
 export async function getHeadersForUrl(
     url: string,
+    tab?: Tabs.Tab | number,
 ): Promise<DownloadRequestHeaders | null> {
     if (isYouTubeUrl(url)) return null
     try {
         let headers: DownloadRequestHeaders = {}
-        const cookie = (await browser.cookies.getAll({
+        const storeId = tab === undefined ? undefined : await getSeparateCookieStore(tab)
+        // without the right store, no cookie at all rather than those of the main profile
+        const cookie = storeId === null ? "" : (await browser.cookies.getAll({
             url: url,
+            storeId: storeId,
         })).map((cookie) => {
             return `${cookie.name}=${cookie.value}`
         }).join("; ")
-        headers["Cookie"] = cookie
+        if (cookie) {
+            headers["Cookie"] = cookie
+        }
         headers["Host"] = new URL(url).host
         headers["User-Agent"] = navigator.userAgent
         return headers
@@ -77,7 +85,7 @@ export async function getHeadersForUrl(
     }
 }
 
-async function usingBackend<T>(block: () => T) {
+async function usingBackend<T>(block: () => T, tabId?: number) {
     try {
         return await block()
     } catch (e) {
@@ -85,11 +93,13 @@ async function usingBackend<T>(block: () => T) {
             const friendlyNote = browser.i18n.getMessage("connection_error_api_error")
             const loggableReason = e.toLoggableString()
             await DialogUtils.showAlertInCurrentTab(
-                `${friendlyNote}\n${loggableReason}`
+                `${friendlyNote}\n${loggableReason}`,
+                tabId,
             )
         } else if (e instanceof NetworkError) {
             await DialogUtils.showAlertInCurrentTab(
-                browser.i18n.getMessage("connection_error_network_error")
+                browser.i18n.getMessage("connection_error_network_error"),
+                tabId,
             )
         }
         console.log("Error when using backend api", e)
