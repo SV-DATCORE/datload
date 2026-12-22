@@ -103,14 +103,21 @@ removeUpdateFiles(){
 
 executeProgram(){
   local installationFolder=$1
+  if [ "$AFTER_UPDATE" = "closed" ]; then return 0; fi
   echo "starting $APP_NAME..."
   echo "executing: open \"$installationFolder\""
-  open "$installationFolder"
+  if [ "$AFTER_UPDATE" = "background" ]; then
+    open "$installationFolder" --args --background
+  else
+    open "$installationFolder"
+  fi
 }
 
 main(){
   local updateFile="$1"
   local installationFolder="$2"
+  # window, background or closed
+  AFTER_UPDATE="${3:-window}"
 
   # nothing is stopped or moved when there is nothing to install
   if [ ! -f "$updateFile/Contents/MacOS/$APP_NAME" ]; then

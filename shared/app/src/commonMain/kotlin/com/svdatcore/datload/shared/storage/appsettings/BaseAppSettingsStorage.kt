@@ -34,6 +34,7 @@ interface BaseAppSettingsStorage :
     val speedLimit: MutableStateFlow<Long>
     val minPartSize: MutableStateFlow<Long>
     val autoStartOnBoot: MutableStateFlow<Boolean>
+    val automaticUpdates: MutableStateFlow<Boolean>
     override val notificationSound: MutableStateFlow<Boolean>
     override val generalNotificationSound: MutableStateFlow<String>
     override val errorNotificationSound: MutableStateFlow<String>

@@ -3,6 +3,7 @@ RequestExecutionLevel user
 SetCompressor /SOLID lzma
 !include "LogicLib.nsh"
 !include "MUI2.nsh"
+!include "FileFunc.nsh"
 
 
 !define APP_PUBLISHER "{{ app_publisher }}"
@@ -76,13 +77,32 @@ InstallDir "$LOCALAPPDATA\${APP_NAME}"
 
 
 !define INSTALL_DIR `$INSTDIR`
+; the new version waits there until it is complete, and the old one until the new one is in place
+!define NEW_FILES_DIR "${INSTALL_DIR}\.datload-new"
+!define OLD_FILES_DIR "${INSTALL_DIR}\.datload-old"
 !define START_MENU_SHORTCUT "$SMPROGRAMS\${APP_DISPLAY_NAME}\${APP_DISPLAY_NAME}.lnk"
 !define DESKTOP_SHORTCUT "$DESKTOP\${APP_DISPLAY_NAME}.lnk"
 !define OPEN_LINK_COMMAND `"${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe" "%1"`
 ; the folder of the version that is already installed, empty for a first installation
 Var previousInstallPath
+; what the app does after a silent update, it is asked by UpdateInstallerByWindowsExecutable.kt
+Var appArguments
+Var staysClosed
 
 Function .onInit
+
+    ${GetParameters} $0
+    ClearErrors
+    ${GetOptions} $0 "/BACKGROUND" $1
+    ${IfNot} ${Errors}
+        StrCpy $appArguments "--background"
+    ${EndIf}
+    ClearErrors
+    ${GetOptions} $0 "/STAYCLOSED" $1
+    ${IfNot} ${Errors}
+        StrCpy $staysClosed "1"
+    ${EndIf}
+    ClearErrors
 
     ; the first section writes it again, so it is read before
     ReadRegStr $previousInstallPath SHCTX "${REG_APP_KEY}" "InstallPath"
@@ -121,6 +141,8 @@ FunctionEnd
 
 LangString TEXT_OPEN_PROJECT ${LANG_ENGLISH} "Open project in GitHub"
 LangString TEXT_OPEN_PROJECT ${LANG_FRENCH} "Ouvrir le projet sur GitHub"
+LangString TEXT_NOT_INSTALLED ${LANG_ENGLISH} "${APP_DISPLAY_NAME} can't be installed. Check the free space of the disk, and try again."
+LangString TEXT_NOT_INSTALLED ${LANG_FRENCH} "${APP_DISPLAY_NAME} ne peut pas être installé. Vérifiez l'espace libre du disque, puis réessayez."
 LangString TEXT_START_MENU ${LANG_ENGLISH} "Start Menu"
 LangString TEXT_START_MENU ${LANG_FRENCH} "Menu Démarrer"
 LangString TEXT_DESKTOP_SHORTCUT ${LANG_ENGLISH} "Desktop Shortcut"
@@ -154,6 +176,8 @@ VIProductVersion "${APP_VERSION_WITH_BUILD}"
 
 ; a macro clear files to cleanup installation folder
 !macro clearFiles
+    RmDir /r "${NEW_FILES_DIR}"
+    RmDir /r "${OLD_FILES_DIR}"
     RmDir /r "${INSTALL_DIR}\app"
     RmDir /r "${INSTALL_DIR}\runtime"
     Delete "${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe"
@@ -169,7 +193,100 @@ VIProductVersion "${APP_VERSION_WITH_BUILD}"
 !macroend
 
 Function RunMainBinary
-   Exec '"${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe"'
+   Exec '"${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe" $appArguments'
+FunctionEnd
+
+; moves "$2" of the folder $3 to the folder $4, and sets the error flag when it can't
+Function MoveAppFile
+    StrCpy $5 0
+    ${Do}
+        ClearErrors
+        Rename "$3\$2" "$4\$2"
+        ${IfNot} ${Errors}
+            Return
+        ${EndIf}
+        ; Windows can hold the files for a moment after the end of the app
+        IntOp $5 $5 + 1
+        Sleep 500
+    ${LoopUntil} $5 >= 30
+    SetErrors
+FunctionEnd
+
+; puts the new version in place of the old one, and sets the error flag when it can't
+Function ReplaceAppFiles
+    RmDir /r "${OLD_FILES_DIR}"
+    CreateDirectory "${OLD_FILES_DIR}"
+    FindFirst $1 $2 "${NEW_FILES_DIR}\*"
+    ${DoWhile} $2 != ""
+        ${If} $2 != "."
+        ${AndIf} $2 != ".."
+            ${If} ${FileExists} "${INSTALL_DIR}\$2"
+                StrCpy $3 "${INSTALL_DIR}"
+                StrCpy $4 "${OLD_FILES_DIR}"
+                Call MoveAppFile
+                ${If} ${Errors}
+                    FindClose $1
+                    SetErrors
+                    Return
+                ${EndIf}
+            ${EndIf}
+            StrCpy $3 "${NEW_FILES_DIR}"
+            StrCpy $4 "${INSTALL_DIR}"
+            Call MoveAppFile
+            ${If} ${Errors}
+                FindClose $1
+                SetErrors
+                Return
+            ${EndIf}
+        ${EndIf}
+        FindNext $1 $2
+    ${Loop}
+    FindClose $1
+    ClearErrors
+FunctionEnd
+
+Function RestoreOldFiles
+    FindFirst $1 $2 "${OLD_FILES_DIR}\*"
+    ${DoWhile} $2 != ""
+        ${If} $2 != "."
+        ${AndIf} $2 != ".."
+            RmDir /r "${INSTALL_DIR}\$2"
+            Delete "${INSTALL_DIR}\$2"
+            StrCpy $3 "${OLD_FILES_DIR}"
+            StrCpy $4 "${INSTALL_DIR}"
+            Call MoveAppFile
+        ${EndIf}
+        FindNext $1 $2
+    ${Loop}
+    FindClose $1
+    ; it is only removed when it is empty
+    RmDir "${OLD_FILES_DIR}"
+FunctionEnd
+
+Function StartAfterSilentUpdate
+    ${If} $staysClosed != "1"
+        Call RunMainBinary
+    ${EndIf}
+FunctionEnd
+
+; sets the error flag when the app is open, and stays open for a few seconds: it may be about to end
+Function WaitForAppToEnd
+    StrCpy $1 0
+    ${Do}
+        ; the app of another user of this computer does not matter
+        nsExec::Exec '"$SYSDIR\cmd.exe" /c tasklist /FI "IMAGENAME eq ${MAIN_BINARY_NAME}.exe" /FI "USERNAME eq %USERNAME%" /FO CSV /NH | "$SYSDIR\find.exe" "${MAIN_BINARY_NAME}.exe"'
+        Pop $0
+        ${If} $0 != "0"
+            ClearErrors
+            Return
+        ${EndIf}
+        IntOp $1 $1 + 1
+        ${If} $1 >= 5
+            SetErrors
+            Return
+        ${EndIf}
+        Sleep 1000
+    ${Loop}
 FunctionEnd
 
 !macro closeProcess executableName
@@ -289,25 +406,52 @@ FunctionEnd
 Function .onInstSuccess
     ; Check if the installer is running in silent mode
     ${If} ${Silent}
-        ; In silent mode, always run the app
-        Call RunMainBinary
+        Call StartAfterSilentUpdate
     ${Endif}
 FunctionEnd
 
 Section "${APP_DISPLAY_NAME}"
     SectionInstType RO
 
+    ; the app in place stays open and complete in the meantime: the computer can be shut down, or the disk be full
+    DetailPrint "writing new data"
+    RmDir /r "${NEW_FILES_DIR}"
+    SetOutPath "${NEW_FILES_DIR}"
+    ClearErrors
+    File /nonfatal /r "${INPUT_DIR}\"
+    ${If} ${Errors}
+        SetOutPath "${INSTALL_DIR}"
+        RmDir /r "${NEW_FILES_DIR}"
+        Abort "$(TEXT_NOT_INSTALLED)"
+    ${EndIf}
+    ; a folder can't be removed while it is the current one
+    SetOutPath "${INSTALL_DIR}"
+
+    ${If} $staysClosed == "1"
+        Call WaitForAppToEnd
+        ${If} ${Errors}
+            ; the user has quit the app, then opened it again: it must not be closed, it asks for the update again later
+            RmDir /r "${NEW_FILES_DIR}"
+            Abort "$(TEXT_NOT_INSTALLED)"
+        ${EndIf}
+    ${EndIf}
+
     DetailPrint "Closing app (if any)"
     !insertmacro closeApp
-    DetailPrint "clearing old app (if any)"
-    !insertmacro clearFiles
-    DetailPrint "writing new data"
-    SetOutPath "${INSTALL_DIR}"
-    CreateDirectory "${INSTALL_DIR}"
+    DetailPrint "replacing old app (if any)"
+    Call ReplaceAppFiles
+    ${If} ${Errors}
+        Call RestoreOldFiles
+        RmDir /r "${NEW_FILES_DIR}"
+        ${If} ${Silent}
+            Call StartAfterSilentUpdate
+        ${EndIf}
+        Abort "$(TEXT_NOT_INSTALLED)"
+    ${EndIf}
+    RmDir /r "${OLD_FILES_DIR}"
+    RmDir /r "${NEW_FILES_DIR}"
 
     WriteUninstaller "${INSTALL_DIR}\uninstall.exe"
-
-    File /nonfatal /r "${INPUT_DIR}\"
 
     ; Registry information for add/remove programs
     WriteRegStr SHCTX "${REG_UNINSTALL_KEY}" "DisplayName" "${APP_DISPLAY_NAME}"

@@ -18,6 +18,7 @@ internal object WindowsUpdaterScript {
         updateFolder: File,
         installationFolder: File,
         logFile: File,
+        afterUpdate: AfterUpdate = AfterUpdate.OpenWindow,
     ): ProcessBuilder {
         // cmd can miss a label in a script that doesn't have the line endings of Windows
         scriptFolder.resolve(SCRIPT_NAME).writeText(script.lines().joinToString("\r\n"))
@@ -28,6 +29,7 @@ internal object WindowsUpdaterScript {
             .apply {
                 environment()["DATLOAD_UPDATE_FOLDER"] = updateFolder.absolutePath
                 environment()["DATLOAD_INSTALLATION_FOLDER"] = installationFolder.absolutePath
+                environment()["DATLOAD_AFTER_UPDATE"] = afterUpdate.scriptOption()
             }
     }
 }

@@ -1,6 +1,7 @@
 package com.svdatcore.datload.desktop
 
 import com.svdatcore.datload.UpdateManager
+import com.svdatcore.datload.automatic.AutomaticUpdater
 import com.svdatcore.datload.desktop.browserextension.BrowserExtension
 import com.svdatcore.datload.desktop.pages.addDownload.multiple.DesktopAddMultiDownloadComponent
 import com.svdatcore.datload.desktop.pages.addDownload.single.DesktopAddSingleDownloadComponent
@@ -37,6 +38,7 @@ import com.svdatcore.datload.shared.pages.adddownload.AddDownloadCredentialsInUi
 import com.svdatcore.datload.shared.pages.adddownload.ImportOptions
 import com.svdatcore.datload.shared.pages.category.CategoryComponent
 import com.svdatcore.datload.shared.pages.updater.UpdateComponent
+import com.svdatcore.datload.UpdateDownloadLocationProvider
 import com.svdatcore.datload.shared.storage.ExtraDownloadSettingsStorage
 import com.svdatcore.datload.shared.storage.ISelectQueueStorage
 import com.svdatcore.datload.shared.ui.widget.MessageDialogType
@@ -76,6 +78,7 @@ import com.svdatcore.core.downloader.queue.QueueManager
 import com.svdatcore.core.util.compose.IIconResolver
 import com.svdatcore.core.util.compose.StringSource
 import com.svdatcore.core.util.compose.asStringSource
+import com.svdatcore.core.util.compose.asStringSourceWithARgs
 import com.svdatcore.core.util.coroutines.launchWithDeferred
 import com.svdatcore.core.util.desktop.poweraction.PowerActionConfig
 import com.svdatcore.core.util.flow.mapStateFlow
@@ -127,6 +130,8 @@ class AppComponent(
     private val perHostSettingsManager: PerHostSettingsManager by inject()
     val iconFromUriResolver: IIconResolver by inject()
     val updaterManager: UpdateManager by inject()
+    private val automaticUpdater: AutomaticUpdater by inject()
+    private val updateDownloadLocation: UpdateDownloadLocationProvider by inject()
     val browserExtension: BrowserExtension by inject()
     val extraDownloadSettingStorage: ExtraDownloadSettingsStorage<DesktopExtraDownloadItemSettings> by inject()
     val useSystemTray = appSettings.useSystemTray
@@ -589,6 +594,10 @@ class AppComponent(
 
     init {
         dataQuotaGuard.notifyWith(this, scope)
+        automaticUpdater.readyUpdate
+            .filterNotNull()
+            .onEach { onUpdateReady(it.version.toString()) }
+            .launchIn(scope)
         downloadSystem
             .downloadEvents
             .onEach {
@@ -619,8 +628,22 @@ class AppComponent(
             }.launchIn(scope)
     }
 
+    private fun onUpdateReady(version: String) {
+        // nobody is there to read it, and it is installed in a moment
+        if (showHomeSlot.value.child == null) return
+        showNotification(
+            tag = "Updater",
+            title = Res.string.update_updater.asStringSource(),
+            description = Res.string.update_ready_version_n.asStringSourceWithARgs(
+                Res.string.update_ready_version_n_createArgs(version = version)
+            ),
+            type = NotificationType.Info,
+        )
+    }
+
     private fun onNewDownloadEvent(it: DownloadManagerEvents) {
-        if (it is DownloadManagerEvents.OnJobAdded) {
+        val isUpdate = it.downloadItem.folder == updateDownloadLocation.getSaveLocation().path
+        if (it is DownloadManagerEvents.OnJobAdded && !isUpdate) {
             platformNotificationSound().play(AppSound.Added)
         }
         if (it.context[ResumedBy]?.by !is User) {
@@ -1059,7 +1082,14 @@ class AppComponent(
     val showConfirmExitDialog = _showConfirmExitDialog.asStateFlow()
 
     fun exitAppAsync() {
-        scope.launch { exitApp() }
+        scope.launch { quit() }
+    }
+
+    /** The user leaves, so it is also the right moment to replace the app by its new version. */
+    private suspend fun quit() {
+        downloadSystem.stopAnything()
+        automaticUpdater.installOnQuit()
+        exitProcess(0)
     }
 
     suspend fun exitApp() {
@@ -1078,7 +1108,7 @@ class AppComponent(
             _showConfirmExitDialog.value = true
             return
         }
-        exitApp()
+        quit()
     }
 
     override fun openAboutPage() {

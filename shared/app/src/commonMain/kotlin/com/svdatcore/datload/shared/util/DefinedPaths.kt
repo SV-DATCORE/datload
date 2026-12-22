@@ -25,6 +25,7 @@ abstract class DefinedPaths(
 
     val partsDir: Path = downloadDbDir.resolve("parts")
     val updateDownloadLocation: Path = updateDir.resolve("downloads")
+    val updateHistoryFile: Path = updateDir.resolve("history.json")
 
     val downloadDataDir: Path = systemDir.resolve("downloadData")
     val queuesDir: Path = downloadDbDir.resolve("queues")

@@ -20,6 +20,9 @@ import com.svdatcore.datload.desktop.antivirus.AntivirusScanner
 import com.svdatcore.datload.desktop.clipboard.ClipboardWatcher
 import com.svdatcore.datload.desktop.storage.DownloadToolsSettings
 import com.svdatcore.datload.desktop.storage.DownloadToolsStorage
+import com.svdatcore.datload.desktop.updater.RestartMoment
+import com.svdatcore.datload.automatic.AutomaticUpdater
+import com.svdatcore.datload.automatic.FileUpdateHistory
 import com.svdatcore.datload.desktop.actions.onevennts.DesktopOnDownloadCompletionActionProvider
 import com.svdatcore.datload.desktop.actions.onevennts.DesktopOnQueueEventActionProvider
 import com.svdatcore.datload.desktop.integration.IntegrationHandlerImp
@@ -536,6 +539,25 @@ val updaterModule = module {
         UpdateManager(
             updateChecker = get(),
             updateApplier = get(),
+        )
+    }
+    single {
+        val downloadMonitor = get<IDownloadMonitor>()
+        val queueManager = get<QueueManager>()
+        val antivirusGuard = get<AntivirusGuard>()
+        RestartMoment {
+            downloadMonitor.activeDownloadCount.value > 0
+                    || queueManager.queues.value.any { it.isQueueActive }
+                    || antivirusGuard.isScanning
+        }
+    }
+    single {
+        val restartMoment = get<RestartMoment>()
+        AutomaticUpdater(
+            updateManager = get(),
+            isEnabled = get<AppSettingsStorage>().automaticUpdates,
+            history = FileUpdateHistory(get<DefinedPaths>().updateHistoryFile.toFile()),
+            canRestartNow = restartMoment::canRestartUnseen,
         )
     }
 }

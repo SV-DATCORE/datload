@@ -8,6 +8,7 @@ import com.svdatcore.core.downloader.NewDownloadItemProps
 import com.svdatcore.core.downloader.downloaditem.EmptyContext
 import com.svdatcore.core.downloader.downloaditem.http.HttpDownloadItem
 import com.svdatcore.core.downloader.utils.OnDuplicateStrategy
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import java.io.File
@@ -45,7 +46,8 @@ class UpdateDownloaderViaDownloadSystem(
             if (requireRestartDownload) {
                 downloadSystem.reset(id)
             }
-            val waiter = async {
+            // it must listen before the download is resumed: a complete one is over at once
+            val waiter = async(start = CoroutineStart.UNDISPATCHED) {
                 downloadSystem.downloadMonitor.waitForDownloadToFinishOrCancel(id)
             }
             downloadSystem.manualResume(id, EmptyContext)

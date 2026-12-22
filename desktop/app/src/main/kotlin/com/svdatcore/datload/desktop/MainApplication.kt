@@ -1,5 +1,8 @@
 package com.svdatcore.datload.desktop
 
+import com.svdatcore.core.util.AppVersionTracker
+import com.svdatcore.datload.UpdateManager
+import com.svdatcore.datload.automatic.AutomaticUpdater
 import com.svdatcore.datload.desktop.browserextension.BrowserExtension
 import com.svdatcore.datload.desktop.di.Di
 import com.svdatcore.datload.desktop.repository.AppRepository
@@ -13,9 +16,13 @@ import com.svdatcore.datload.shared.util.DownloadSystem
 import com.svdatcore.datload.shared.util.quota.DataQuotaGuard
 import com.svdatcore.datload.shared.util.appinfo.PreviousVersion
 import com.svdatcore.datload.shared.util.keepawake.KeepAwakeManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Main gui application startup
@@ -33,6 +40,10 @@ class MainApplication : AutoCloseable,
 
     private val browserNativeMessaging: NativeMessaging by inject()
     private val browserExtension: BrowserExtension by inject()
+    private val applicationScope: CoroutineScope by inject()
+    private val appVersionTracker: AppVersionTracker by inject()
+    private val updateManager: UpdateManager by inject()
+    private val automaticUpdater: AutomaticUpdater by inject()
     fun start(
         appArguments: AppArguments,
         globalAppExceptionHandler: GlobalAppExceptionHandler,
@@ -56,6 +67,7 @@ class MainApplication : AutoCloseable,
                 browserNativeMessaging.boot()
                 browserExtension.boot()
                 Ui.boot(appArguments)
+                applicationScope.launch { keepUpToDate() }
                 // at this point the single instance is fully functional
                 // we can signal ipc that we are ready to accept requests
                 SingleInstanceInitialized.boot()
@@ -66,6 +78,15 @@ class MainApplication : AutoCloseable,
             globalAppExceptionHandler.onProcessIsUseless()
             throw e
         }
+    }
+
+    private suspend fun keepUpToDate() {
+        if (appVersionTracker.isUpgraded()) {
+            // the list of the downloads is not ready at once
+            delay(5.seconds)
+            updateManager.cleanDownloadedFiles()
+        }
+        automaticUpdater.run()
     }
 
     override fun close() {

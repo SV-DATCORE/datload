@@ -40,13 +40,14 @@ class WindowsUpdaterScriptTest : FunSpec({
             update.write("app/new.jar", "new")
         }
 
-        fun run(scriptToRun: String = script): Int {
+        fun run(scriptToRun: String = script, afterUpdate: AfterUpdate = AfterUpdate.OpenWindow): Int {
             val process = WindowsUpdaterScript.prepare(
                 script = scriptToRun,
                 scriptFolder = root.resolve("script").apply { mkdirs() },
                 updateFolder = update,
                 installationFolder = installation,
                 logFile = log,
+                afterUpdate = afterUpdate,
             ).start()
             check(process.waitFor(60, TimeUnit.SECONDS)) {
                 process.destroyForcibly()
@@ -108,6 +109,24 @@ class WindowsUpdaterScriptTest : FunSpec({
         scene.installation.resolve("notes.txt").readText() shouldBe "mine"
         scene.installation.resolve(".datload-old").exists() shouldBe false
         scene.update.resolve("app/new.jar").readText() shouldBe "new"
+    }
+
+    context("starts the new version, or not, as the app has asked").config(enabled = Platform.isWindows()) {
+        listOf(
+            AfterUpdate.OpenWindow to "$appName.exe\"",
+            AfterUpdate.StayInBackground to "$appName.exe\" --background",
+            AfterUpdate.StayClosed to null,
+        ).forEach { (afterUpdate, end) ->
+            test(afterUpdate.name) {
+                val scene = Scene(tempdir().resolve("Tom & Léa")).install().prepareUpdate()
+
+                scene.run(afterUpdate = afterUpdate) shouldBe 0
+
+                scene.installation.resolve("app/new.jar").readText() shouldBe "new"
+                val started = scene.log.readLines().firstOrNull { it.startsWith("starting ") }?.trimEnd()
+                started?.substringAfterLast('\\') shouldBe end
+            }
+        }
     }
 
     test("says when the new version doesn't start").config(enabled = Platform.isWindows()) {

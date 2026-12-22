@@ -32,6 +32,7 @@ class AntivirusGuard(
     )
     val alerts = _alerts.asSharedFlow()
     private val scans = MutableStateFlow(0)
+    val isScanning get() = scans.value > 0
 
     override suspend fun onDownloadCompleted(downloadItem: IDownloadItem) {
         val settings = settings.value

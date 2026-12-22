@@ -53,7 +53,8 @@ class BashUpdaterScriptTest : FunSpec({
 
         init {
             bash.replaceCommand(system.findsProcesses, "exit 1")
-            bash.replaceCommand("open", "\"$1/${UnixSystem.MacOS.program}\"")
+            // `open` gives to the app what follows --args
+            bash.replaceCommand("open", "app=\"$1\"; shift; if [ \"$1\" = --args ]; then shift; fi; \"\$app/${UnixSystem.MacOS.program}\" \"$@\"")
             installation.writeVersion("old")
             installation.write(".datload/settings.json", "mine")
             installation.write("notes.txt", "mine")
@@ -61,13 +62,14 @@ class BashUpdaterScriptTest : FunSpec({
 
         fun prepareUpdate() = apply { update.writeVersion("new") }
 
-        fun run(): Int {
+        fun run(afterUpdate: AfterUpdate = AfterUpdate.OpenWindow): Int {
             val process = BashUpdaterScript.prepare(
                 script = system.readScript(),
                 scriptFolder = root.resolve("script").apply { mkdirs() },
                 updateFolder = update,
                 installationFolder = installation,
                 logFile = log,
+                afterUpdate = afterUpdate,
             )
             process.environment()["STARTED"] = started.invariantSeparatorsPath
             return bash.run(process)
@@ -96,7 +98,7 @@ class BashUpdaterScriptTest : FunSpec({
         }
 
         private fun File.writeVersion(version: String) {
-            write(system.program, "#!/bin/sh\necho $version > \"\$STARTED\"\n").setExecutable(true)
+            write(system.program, "#!/bin/sh\necho $version \$* > \"\$STARTED\"\n").setExecutable(true)
             write("${system.libraries}/$version.jar", version)
         }
     }
@@ -126,6 +128,19 @@ class BashUpdaterScriptTest : FunSpec({
                         scene.shouldHaveTheNewVersion()
                     }
                 }
+            }
+
+            test("starts the new version in the background") {
+                val scene = scene().prepareUpdate()
+                scene.run(AfterUpdate.StayInBackground) shouldBe 0
+                scene.startedVersion shouldBe "new --background"
+            }
+
+            test("does not start the new version when the user has quit the app") {
+                val scene = scene().prepareUpdate()
+                scene.run(AfterUpdate.StayClosed) shouldBe 0
+                scene.startedVersion shouldBe null
+                scene.installation.resolve("${system.libraries}/new.jar").readText() shouldBe "new"
             }
 
             test("does not mix the update with the rest of an interrupted one") {

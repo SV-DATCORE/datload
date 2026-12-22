@@ -32,6 +32,7 @@ Téléchargez Datload sur [svdatcore.com/telecharger/datload](https://svdatcore.
 - Surveillance du presse-papiers et contrôle des fichiers par l'antivirus, au choix (sur ordinateur)
 - Export et import de la liste des téléchargements (sur ordinateur)
 - [Extension](browser-extension/README.md) pour Chrome, Edge, Opera, Brave, Vivaldi et Firefox, avec un bouton de téléchargement sur les vidéos
+- Mises à jour automatiques, sans interrompre un téléchargement (sur Android, avec votre accord)
 - Thèmes clair et sombre
 
 ## Compiler le projet

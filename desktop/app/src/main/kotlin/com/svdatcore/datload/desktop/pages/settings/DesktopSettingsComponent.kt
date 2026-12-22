@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.svdatcore.datload.desktop.pages.settings.SettingSection.*
 import com.svdatcore.datload.desktop.repository.AppRepository
+import com.svdatcore.datload.UpdateManager
 import com.svdatcore.datload.desktop.storage.AppSettingsStorage
 import com.svdatcore.datload.desktop.storage.PageStatesStorage
 import com.svdatcore.datload.desktop.utils.renderapi.CustomRenderApi
@@ -64,6 +65,7 @@ class DesktopSettingsComponent(
     private val dataQuotaStorage by inject<DataQuotaStorage>()
     private val downloadToolsStorage by inject<DownloadToolsStorage>()
     private val themeManager by inject<ThemeManager>()
+    private val updateManager by inject<UpdateManager>()
     private val languageManager by inject<LanguageManager>()
     private val fontManager by inject<FontManager>()
     private val customRenderApi by inject<CustomRenderApi>()
@@ -97,9 +99,13 @@ class DesktopSettingsComponent(
                         )
                     ),
                     ConfigurableGroup(
-                        nestedConfigurable = listOf(
+                        nestedConfigurable = listOfNotNull(
                             CommonSettings.autoStartConfig(appSettings),
                             DesktopSettings.useSystemTray(appSettings),
+                            CommonSettings.automaticUpdates(
+                                appSettings,
+                                description = Res.string.settings_automatic_updates_description.asStringSource(),
+                            ).takeIf { updateManager.isUpdateSupported() },
                         )
                     ),
                     ConfigurableGroup(

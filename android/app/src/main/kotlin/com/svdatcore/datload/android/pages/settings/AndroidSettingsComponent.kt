@@ -1,6 +1,8 @@
 package com.svdatcore.datload.android.pages.settings
 
+import com.svdatcore.core.util.compose.asStringSource
 import com.svdatcore.datload.android.storage.AppSettingsStorage
+import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.android.util.pagemanager.PermissionsPageManager
 import com.svdatcore.datload.shared.pagemanager.PerHostSettingsPageManager
 import com.svdatcore.datload.shared.repository.BaseAppRepository
@@ -61,6 +63,11 @@ class AndroidSettingsComponent(
             ConfigurableGroup(
                 nestedConfigurable = listOf(
                     CommonSettings.autoStartConfig(appSettings),
+                    CommonSettings.automaticUpdates(
+                        appSettings,
+                        description = Res.string.settings_automatic_updates_description_with_confirmation
+                            .asStringSource(),
+                    ),
                 )
             ),
             ConfigurableGroup(

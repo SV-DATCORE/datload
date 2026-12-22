@@ -13,7 +13,6 @@ import com.svdatcore.core.util.compose.action.MenuItem
 import com.svdatcore.core.util.compose.action.buildMenu
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.svdatcore.datload.UpdateManager
 import com.svdatcore.datload.desktop.deeplink.DeepLinkRegistration
 import com.svdatcore.datload.shared.pages.adddownload.AddDownloadCredentialsInUiProps
 import com.svdatcore.datload.desktop.pages.category.DesktopCategoryDialogManager
@@ -100,7 +99,6 @@ class HomeComponent(
     KoinComponent {
     private val pageStorage: PageStatesStorage by inject()
     private val appSettings: AppSettingsStorage by inject()
-    private val updateManager: UpdateManager by inject()
     private val appVersionTracker: AppVersionTracker by inject()
     private val downloaderInUiRegistry: DownloaderInUiRegistry by inject()
     val mergeTopBarWithTitleBar = appSettings.mergeTopBarWithTitleBar
@@ -374,17 +372,7 @@ class HomeComponent(
 
     init {
         if (isFirstVisitInThisSession()) {
-            // if the app is updated then clean downloaded files
             if (appVersionTracker.isUpgraded()) {
-                // clean update files
-                scope.launch {
-                    // temporary fix:
-                    // at the moment we relly on DownloadMonitor for getting the list of downloads by their folder
-                    // so wait for the download list to be updated by the download monitor
-                    delay(1.seconds)
-                    // then clean up the downloaded files
-                    updateManager.cleanDownloadedFiles()
-                }
                 // show user about update
                 scope.launch {
                     // let user focus to the app

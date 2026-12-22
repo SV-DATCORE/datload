@@ -592,6 +592,18 @@ object CommonSettings {
         )
     }
 
+    fun automaticUpdates(appSettings: BaseAppSettingsStorage, description: StringSource): BooleanConfigurable {
+        return BooleanConfigurable(
+            title = Res.string.settings_automatic_updates.asStringSource(),
+            description = description,
+            backedBy = appSettings.automaticUpdates,
+            renderMode = BooleanConfigurable.RenderMode.Switch,
+            describe = {
+                it.asToggledStringSource()
+            }
+        )
+    }
+
     fun playSoundNotification(appSettings: BaseAppSettingsStorage): BooleanConfigurable {
         return BooleanConfigurable(
             title = Res.string.settings_notification_sound.asStringSource(),

@@ -17,10 +17,13 @@ internal object BashUpdaterScript {
         updateFolder: File,
         installationFolder: File,
         logFile: File,
+        afterUpdate: AfterUpdate = AfterUpdate.OpenWindow,
     ): ProcessBuilder {
         val scriptFile = scriptFolder.resolve(SCRIPT_NAME)
         scriptFile.writeText(script)
-        return ProcessBuilder("bash", scriptFile.path, updateFolder.path, installationFolder.path)
+        return ProcessBuilder(
+            "bash", scriptFile.path, updateFolder.path, installationFolder.path, afterUpdate.scriptOption()
+        )
             .redirectErrorStream(true)
             .redirectOutput(logFile)
     }

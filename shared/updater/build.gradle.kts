@@ -31,6 +31,7 @@ kotlin {
             dependencies {
                 implementation(libs.kotest.runner)
                 implementation(libs.kotest.assertions)
+                implementation(libs.kotlin.coroutines.test)
             }
         }
     }

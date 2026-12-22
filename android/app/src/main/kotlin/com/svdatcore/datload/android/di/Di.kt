@@ -6,6 +6,8 @@ import android.content.Context
 import com.svdatcore.datload.github.GithubApi
 import com.svdatcore.datload.UpdateDownloadLocationProvider
 import com.svdatcore.datload.UpdateManager
+import com.svdatcore.datload.automatic.FileUpdateHistory
+import com.svdatcore.datload.automatic.UpdateReminder
 import com.svdatcore.datload.android.DatloadApp
 import com.svdatcore.datload.android.pages.home.HomePageStateToPersist
 import com.svdatcore.datload.android.pages.onboarding.permissions.DatloadPermissions
@@ -451,6 +453,14 @@ val updaterModule = module {
         UpdateManager(
             updateChecker = get(),
             updateApplier = get(),
+        )
+    }
+    single {
+        val appSettings = get<AppSettingsStorage>()
+        UpdateReminder(
+            updateManager = get(),
+            isEnabled = { appSettings.automaticUpdates.value },
+            history = FileUpdateHistory(get<DefinedPaths>().updateHistoryFile.toFile()),
         )
     }
 }

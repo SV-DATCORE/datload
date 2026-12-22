@@ -73,6 +73,9 @@ class UpdateComponent(
     }
 
     init {
+        updateManager.proposals
+            .onEach { showNewUpdate() }
+            .launchIn(scope)
         updateCheckStatus
             .drop(1) // state flow
             .onEach {

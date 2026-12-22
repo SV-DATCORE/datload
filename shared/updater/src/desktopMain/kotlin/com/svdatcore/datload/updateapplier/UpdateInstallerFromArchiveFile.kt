@@ -18,7 +18,7 @@ import java.util.zip.ZipInputStream
  * 2. move the installed app files aside
  * 3. copy [folderToExtractUpdate] into [installationFolder], or put the old files back if it is not possible
  * 4. remove the old files and [folderToExtractUpdate]
- * 5. start the app again
+ * 5. start the app again, unless the user has just quit it
  */
 class UpdateInstallerFromArchiveFile(
     private val archiveFile: File,
@@ -50,27 +50,34 @@ class UpdateInstallerFromArchiveFile(
         }
     }
 
-    private fun windowsProcess(updateFolder: File, logFile: File): ProcessBuilder {
+    private fun windowsProcess(updateFolder: File, logFile: File, afterUpdate: AfterUpdate): ProcessBuilder {
         return WindowsUpdaterScript.prepare(
             script = readScript("updater_windows.bat"),
             scriptFolder = scriptFolder,
             updateFolder = updateFolder,
             installationFolder = File(installationFolder),
             logFile = logFile,
+            afterUpdate = afterUpdate,
         )
     }
 
-    private fun bashProcess(scriptName: String, updateFolder: File, logFile: File): ProcessBuilder {
+    private fun bashProcess(
+        scriptName: String,
+        updateFolder: File,
+        logFile: File,
+        afterUpdate: AfterUpdate,
+    ): ProcessBuilder {
         return BashUpdaterScript.prepare(
             script = readScript(scriptName),
             scriptFolder = scriptFolder,
             updateFolder = updateFolder,
             installationFolder = File(installationFolder),
             logFile = logFile,
+            afterUpdate = afterUpdate,
         )
     }
 
-    private fun executeScript() {
+    override fun installUpdate(afterUpdate: AfterUpdate, canStopApp: () -> Boolean): Boolean {
         val logFile = File(logDir, "update_log.txt").apply {
             parentFile.mkdirs()
         }
@@ -78,17 +85,16 @@ class UpdateInstallerFromArchiveFile(
         require(platform is Platform.Desktop) { "platform: $platform not supported for updating by script" }
         val updateFolder = extractUpdate()
         val process = when (platform) {
-            Platform.Desktop.Linux -> bashProcess("updater_linux.sh", updateFolder, logFile)
-            Platform.Desktop.MacOS -> bashProcess("updater_macos.sh", updateFolder, logFile)
-            Platform.Desktop.Windows -> windowsProcess(updateFolder, logFile)
+            Platform.Desktop.Linux -> bashProcess("updater_linux.sh", updateFolder, logFile, afterUpdate)
+            Platform.Desktop.MacOS -> bashProcess("updater_macos.sh", updateFolder, logFile, afterUpdate)
+            Platform.Desktop.Windows -> windowsProcess(updateFolder, logFile, afterUpdate)
         }
+        // the extraction takes a while, but the script stops the app at once
+        if (!canStopApp()) return false
         process
             .withoutJPackageEnvVariable()
             .start()
-    }
-
-    override fun installUpdate() {
-        executeScript()
+        return true
     }
 }
 

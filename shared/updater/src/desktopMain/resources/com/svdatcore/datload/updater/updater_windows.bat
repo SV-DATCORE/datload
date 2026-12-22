@@ -1,7 +1,8 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 
-rem The app gives both folders in DATLOAD_UPDATE_FOLDER and DATLOAD_INSTALLATION_FOLDER.
+rem The app gives both folders in DATLOAD_UPDATE_FOLDER and DATLOAD_INSTALLATION_FOLDER, and what it does afterwards
+rem in DATLOAD_AFTER_UPDATE: window, background or closed.
 rem They are not arguments, and they are never given to "call": a path can contain spaces, accents, percent signs,
 rem ampersands or parentheses, and cmd would cut it or change it.
 
@@ -62,8 +63,11 @@ echo the new version is installed but it can't be started
 exit /b 6
 
 :startApp
-echo starting "%DATLOAD_INSTALLATION_FOLDER%\%APP_NAME%.exe"
-start "" /D "%DATLOAD_INSTALLATION_FOLDER%" "%DATLOAD_INSTALLATION_FOLDER%\%APP_NAME%.exe" || exit /b 1
+if "%DATLOAD_AFTER_UPDATE%"=="closed" exit /b 0
+set "APP_OPTION="
+if "%DATLOAD_AFTER_UPDATE%"=="background" set "APP_OPTION=--background"
+echo starting "%DATLOAD_INSTALLATION_FOLDER%\%APP_NAME%.exe" %APP_OPTION%
+start "" /D "%DATLOAD_INSTALLATION_FOLDER%" "%DATLOAD_INSTALLATION_FOLDER%\%APP_NAME%.exe" %APP_OPTION% || exit /b 1
 exit /b 0
 
 :stopProcess

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import com.svdatcore.datload.UpdateManager
+import com.svdatcore.datload.automatic.UpdateReminder
 import com.svdatcore.datload.android.pages.onboarding.permissions.PermissionManager
 import com.svdatcore.datload.android.util.activity.DatloadActivity
 import com.svdatcore.datload.android.util.activity.RetainedComponentContainer
@@ -15,6 +16,7 @@ import com.svdatcore.datload.shared.util.FileIconProvider
 import com.svdatcore.datload.shared.util.category.CategoryManager
 import com.svdatcore.datload.shared.util.category.DefaultCategories
 import com.svdatcore.core.downloader.queue.QueueManager
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.koin.core.component.inject
 
@@ -29,6 +31,7 @@ class MainActivity : DatloadActivity() {
     private val downloaderInUiRegistry: DownloaderInUiRegistry by inject()
     private val json: Json by inject()
     private val updateManager: UpdateManager by inject()
+    private val updateReminder: UpdateReminder by inject()
     private val permissionManager: PermissionManager by inject()
     val retainedComponentContainer by lazy {
         myRetainedComponent {
@@ -63,6 +66,14 @@ class MainActivity : DatloadActivity() {
                 homePageStorage = homePageStorage,
                 downloadErrorDialogManager = downloadErrorPageManager,
             )
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // the first screens of a new installation must not be interrupted
+        if (onBoardingStorage.initialSetupPassed.value) {
+            applicationScope.launch { updateReminder.proposeNewVersion() }
         }
     }
 

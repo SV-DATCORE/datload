@@ -103,13 +103,20 @@ executablePath(){
 executeProgram(){
   local installationFolder=$1
   local path=$(executablePath "$installationFolder")
+  if [ "$AFTER_UPDATE" = "closed" ]; then return 0; fi
   echo "starting $APP_NAME..."
   echo "executing: \"$path\""
-  "$path"
+  if [ "$AFTER_UPDATE" = "background" ]; then
+    "$path" --background
+  else
+    "$path"
+  fi
 }
 main(){
   local updateFile="$1"
   local installationFolder="$2"
+  # window, background or closed
+  AFTER_UPDATE="${3:-window}"
 
   # nothing is stopped or moved when there is nothing to install
   if [ ! -f "$(executablePath "$updateFile")" ]; then
