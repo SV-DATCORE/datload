@@ -2,8 +2,12 @@
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-22
+
 ### Added
 
+- Mises à jour automatiques, sur ordinateur : Datload cherche les nouvelles versions, les télécharge et les contrôle en arrière-plan, puis les installe quand sa fenêtre est fermée et qu'il n'a rien à faire, ou quand vous le quittez. Un téléchargement en cours n'est jamais interrompu. Un réglage permet de les désactiver.
+- Mises à jour automatiques, sur Android : Datload cherche les nouvelles versions à son ouverture et vous propose de les installer. Android demande toujours votre accord.
 - Extension : elle capture aussi les documents Word, Excel, PowerPoint et OpenDocument, les livres EPUB, les fichiers CSV et `.ipynb`, les archives `.bz2` et `.xz`, les sous-titres `.vtt`, et les formats WebM, MOV, M4A, OGG, Opus et FLAC. Si vous aviez retiré des types de la liste, elle ne change pas.
 - Vidéos en streaming (HLS) : les flux dont les segments ont une adresse sans extension sont acceptés, après contrôle du premier segment.
 - Explorer un site, sur ordinateur (menu Fichier) : donnez l'adresse d'une page, Datload suit ses liens et dresse la liste des images, vidéos, documents et autres fichiers. Vous filtrez par catégorie ou par nom, cochez, et téléchargez.
@@ -44,6 +48,8 @@
 - Un lien envoyé à Datload pendant que la fenêtre « Modifier » est ouverte ouvre la fenêtre d'ajout s'il ne correspond pas au fichier modifié.
 - Mise à jour : le bouton marche encore après un essai annulé, et l'installation démarre quand le nom d'utilisateur contient `&`.
 - Mise à jour sur Windows : les raccourcis et les associations que vous avez retirés ne reviennent pas.
+- Mise à jour : quand son fichier est déjà téléchargé, elle s'installe au lieu d'attendre sans fin.
+- Installation sur Windows : la version en place reste entière tant que la nouvelle n'est pas complète sur le disque. Avant, un disque plein ou un arrêt de l'ordinateur au mauvais moment laissait une application incomplète.
 - Mise à jour sur Linux et macOS : si la nouvelle version ne peut pas être copiée, l'ancienne est remise en place.
 - Installation sur Linux : le fichier téléchargé est contrôlé avant d'être installé.
 - API locale : la clé ne change plus à chaque démarrage, et une demande incorrecte reçoit une réponse claire.
