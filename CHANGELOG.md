@@ -29,6 +29,7 @@
 - Un fichier dont le site d'origine redirige vers un autre site : ce dernier ne reçoit plus l'adresse complète de votre page, seulement le nom du site.
 - Français et italien : des textes affichaient deux apostrophes au lieu d'une.
 - Français : les textes restés en anglais sont traduits. Bengali, hongrois, lituanien et polonais : des phrases n'affichaient pas le nombre, le dossier ou la version.
+- Fenêtres de message, sur ordinateur : leur titre est dans votre langue, et une erreur porte un triangle d'alerte rouge au lieu d'une icône d'information.
 - Fenêtre d'ajout : il arrivait, rarement, que le téléchargement ne puisse pas être ajouté alors que son nom et son dossier étaient corrects.
 - « Recommencer le téléchargement » marche quand le serveur a changé entre-temps, et un fichier vide se termine.
 - File d'attente : retirer un fichier en cours libère sa place, et un fichier arrêté pendant sa connexion n'est plus oublié.

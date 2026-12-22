@@ -10,6 +10,7 @@ interface IMyIcons {
     val fast: IconSource
     val search: IconSource
     val info: IconSource
+    val warning: IconSource
     val check: IconSource
     val link: IconSource
     val download: IconSource

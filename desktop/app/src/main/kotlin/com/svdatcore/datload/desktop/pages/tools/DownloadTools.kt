@@ -10,13 +10,12 @@ import com.svdatcore.core.downloader.downloaditem.contexts.RemovedBy
 import com.svdatcore.core.downloader.downloaditem.contexts.User
 import com.svdatcore.core.util.compose.StringSource
 import com.svdatcore.core.util.compose.asStringSource
-import com.svdatcore.core.util.compose.asStringSourceWithARgs
 import com.svdatcore.datload.desktop.antivirus.AntivirusAlert
 import com.svdatcore.datload.desktop.antivirus.AntivirusGuard
 import com.svdatcore.datload.desktop.antivirus.ScanResult
+import com.svdatcore.datload.desktop.antivirus.ThreatWarning
 import com.svdatcore.datload.desktop.antivirus.deleteThreat
 import com.svdatcore.datload.desktop.clipboard.ClipboardWatcher
-import com.svdatcore.datload.desktop.ui.widget.MessageDialogAction
 import com.svdatcore.datload.desktop.ui.widget.MessageDialogModel
 import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.downloaderinui.DownloaderInUiRegistry
@@ -27,7 +26,6 @@ import com.svdatcore.datload.shared.pages.adddownload.ImportOptions
 import com.svdatcore.datload.shared.pages.siteexplorer.SiteExplorerComponent
 import com.svdatcore.datload.shared.torrent.download.TorrentOutput
 import com.svdatcore.datload.shared.torrent.download.TorrentWorkFolder
-import com.svdatcore.datload.shared.ui.widget.MessageDialogType
 import com.svdatcore.datload.shared.ui.widget.NotificationType
 import com.svdatcore.datload.shared.util.BaseComponent
 import com.svdatcore.datload.shared.util.DownloadSystem
@@ -55,7 +53,7 @@ class DownloadTools(
     ctx: ComponentContext,
     private val addDownloadDialogManager: AddDownloadDialogManager,
     private val notificationSender: NotificationSender,
-    private val showDialog: (MessageDialogModel) -> Unit,
+    showDialog: (MessageDialogModel) -> Unit,
 ) : BaseComponent(ctx.childContext("downloadTools")), KoinComponent {
     private val siteExplorer: SiteExplorer by inject()
     private val remoteZip: RemoteZip by inject()
@@ -65,6 +63,7 @@ class DownloadTools(
 
     private val clipboardWatcher: ClipboardWatcher by inject()
     private val antivirusGuard: AntivirusGuard by inject()
+    private val threatWarning = ThreatWarning(scope, showDialog, delete = ::deleteFileOf)
     private val listTransfer by lazy {
         DownloadListTransfer(downloadSystem, downloaderInUiRegistry, addDownloadDialogManager, notificationSender)
     }
@@ -147,18 +146,7 @@ class DownloadTools(
         val file = alert.file.name
         when (val result = alert.result) {
             ScanResult.Clean -> Unit
-            is ScanResult.Threat -> showDialog(
-                MessageDialogModel(
-                    title = Res.string.antivirus_threat.asStringSource(),
-                    description = Res.string.antivirus_threat_description.asStringSourceWithARgs(
-                        Res.string.antivirus_threat_description_createArgs(file = file, threat = result.name ?: "?")
-                    ),
-                    type = MessageDialogType.Error,
-                    action = MessageDialogAction(Res.string.delete.asStringSource()) {
-                        scope.launch { deleteFileOf(alert) }
-                    },
-                )
-            )
+            is ScanResult.Threat -> threatWarning.warnAbout(alert, result)
 
             is ScanResult.NotScanned -> notificationSender.sendNotification(
                 tag = "antivirus",
@@ -169,17 +157,8 @@ class DownloadTools(
         }
     }
 
-    private suspend fun deleteFileOf(alert: AntivirusAlert) {
-        val isDeleted = deleteThreat(filesOf(alert)) {
-            downloadSystem.removeDownload(alert.downloadId, alsoRemoveFile = true, RemovedBy(User))
-        }
-        if (isDeleted) return
-        notificationSender.sendNotification(
-            tag = "antivirus",
-            title = Res.string.antivirus_threat_not_deleted.asStringSource(),
-            description = alert.file.path.asStringSource(),
-            type = NotificationType.Error,
-        )
+    private suspend fun deleteFileOf(alert: AntivirusAlert): Boolean = deleteThreat(filesOf(alert)) {
+        downloadSystem.removeDownload(alert.downloadId, alsoRemoveFile = true, RemovedBy(User))
     }
 
     private suspend fun filesOf(alert: AntivirusAlert): List<File>? = withContext(Dispatchers.IO) {

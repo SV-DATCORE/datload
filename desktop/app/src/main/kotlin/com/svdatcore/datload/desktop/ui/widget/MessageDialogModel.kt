@@ -27,6 +27,7 @@ import com.svdatcore.datload.shared.ui.widget.Text
 import com.svdatcore.datload.shared.util.ui.theme.LocalUiScale
 import com.svdatcore.datload.resources.Res
 import com.svdatcore.datload.shared.ui.widget.MessageDialogType
+import com.svdatcore.core.util.compose.IconSource
 import com.svdatcore.core.util.compose.StringSource
 import com.svdatcore.core.util.compose.resources.myStringResource
 import com.svdatcore.core.util.desktop.screen.applyUiScale
@@ -42,6 +43,12 @@ data class MessageDialogModel(
     val type: MessageDialogType = MessageDialogType.Info,
     val action: MessageDialogAction? = null,
 )
+
+internal val MessageDialogType.icon: IconSource
+    get() = when (this) {
+        MessageDialogType.Error, MessageDialogType.Warning -> MyIcons.warning
+        MessageDialogType.Info, MessageDialogType.Success -> MyIcons.info
+    }
 
 @Composable
 fun ShowMessageDialogs(
@@ -82,19 +89,19 @@ fun MessageDialog(
         onCloseRequest = onConfirm,
         alwaysOnTop = true,
         minSize = DpSize(w.dp, h.dp),
-        windowController = rememberWindowController(title = msgContent.type.toString()),
+        windowController = rememberWindowController(title = msgContent.title.rememberString()),
     ) {
         Row(
             Modifier.padding(8.dp),
         ) {
             val color = when (msgContent.type) {
-                MessageDialogType.Error -> myColors.info
-                MessageDialogType.Info -> myColors.warning
+                MessageDialogType.Error -> myColors.error
+                MessageDialogType.Info -> myColors.info
                 MessageDialogType.Success -> myColors.success
                 MessageDialogType.Warning -> myColors.warning
             }
             MyIcon(
-                icon = MyIcons.info,
+                icon = msgContent.type.icon,
                 tint = color,
                 modifier = Modifier
                     .padding(16.dp)

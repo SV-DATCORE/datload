@@ -13,6 +13,7 @@ object MyIcons : BaseMyColors() {
     override val fast = DatloadIcons.Fast.asIconSource("fast")
     override val search = DatloadIcons.Search.asIconSource("search")
     override val info = DatloadIcons.Info.asIconSource("info")
+    override val warning = DatloadIcons.Warning.asIconSource("warning")
     override val check = DatloadIcons.Check.asIconSource("check")
     override val link = DatloadIcons.AddLink.asIconSource("link")
     override val download = DatloadIcons.DownSpeed.asIconSource("download")
