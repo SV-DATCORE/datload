@@ -9,8 +9,8 @@ import com.svdatcore.core.downloader.utils.DuplicateFilterByPath
 import com.svdatcore.core.util.FileNameValidator
 import com.svdatcore.core.util.osfileutil.FileUtils
 import com.svdatcore.core.util.flow.mapStateFlow
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import java.io.File
 
 class NewDownloadChecker<
@@ -22,7 +22,6 @@ class NewDownloadChecker<
     initialFolder: String,
     private val linkChecker: LinkChecker<Credentials, ResponseInfo, TDownloadSize>,
     private val downloadSystem: DownloadSystem,
-    private val parentScope: CoroutineScope,
 ) {
 
     val canAddResult = MutableStateFlow(null as CanAddResult?)
@@ -33,17 +32,24 @@ class NewDownloadChecker<
         it is CanAddResult.DownloadAlreadyExists
     }
 
-    val name = MutableStateFlow(initialName)
-    val folder = MutableStateFlow(initialFolder)
+    @Volatile
+    var name: String = initialName
+        private set
 
-    init {
-        combine(
-            this.name,
-            this.folder,
-            transform = { _ ->
-                canAddResult.update { null }
-            }
-        ).launchIn(parentScope)
+    @Volatile
+    var folder: String = initialFolder
+        private set
+
+    // The answer was about another file. It is forgotten here, before the next check is asked for:
+    // something that observes the name could do it too late, and erase the answer of that check.
+    fun changeName(name: String) {
+        this.name = name
+        canAddResult.update { null }
+    }
+
+    fun changeFolder(folder: String) {
+        this.folder = folder
+        canAddResult.update { null }
     }
 
     suspend fun check() {
@@ -59,8 +65,8 @@ class NewDownloadChecker<
         if (!fileNameValid()) {
             return CanAddResult.InvalidFileName
         }
-        val name = name.value
-        val folder = folder.value
+        val name = this.name
+        val folder = this.folder
         val file = File(folder, name)
         val duplicateFilterByPath = DuplicateFilterByPath(file)
         val items = downloadSystem
@@ -81,7 +87,7 @@ class NewDownloadChecker<
     }
 
     private fun fileNameValid(): Boolean {
-        return FileNameValidator.isValidFileName(name.value)
+        return FileNameValidator.isValidFileName(name)
     }
 
 

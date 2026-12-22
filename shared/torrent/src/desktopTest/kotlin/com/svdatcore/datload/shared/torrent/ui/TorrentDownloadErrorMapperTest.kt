@@ -1,9 +1,5 @@
 package com.svdatcore.datload.shared.torrent.ui
 
-import com.svdatcore.core.util.compose.localizationmanager.LanguageManager
-import com.svdatcore.core.util.compose.localizationmanager.LanguageSourceProvider
-import com.svdatcore.core.util.compose.localizationmanager.LanguageStorage
-import com.svdatcore.datload.resources.DatloadLanguageResources
 import com.svdatcore.datload.shared.torrent.TorrentException
 import com.svdatcore.datload.shared.torrent.TorrentFailure
 import io.kotest.core.spec.style.FunSpec
@@ -13,16 +9,8 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.string.shouldNotContain
 import java.io.IOException
-import kotlinx.coroutines.flow.MutableStateFlow
 
 class TorrentDownloadErrorMapperTest : FunSpec({
-    fun speak(language: String) = LanguageManager(
-        object : LanguageStorage {
-            override val selectedLanguage = MutableStateFlow<String?>(language)
-        },
-        LanguageSourceProvider(DatloadLanguageResources.defaultLanguageResource, DatloadLanguageResources.languages),
-    ).boot()
-
     test("every failure is explained in the language of the user") {
         listOf("en_US", "fr_FR").forEach { language ->
             speak(language)

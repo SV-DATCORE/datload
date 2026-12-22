@@ -101,6 +101,7 @@ class TorrentNewDownloadInputsTest : FunSpec({
     }
 
     test("says why a torrent can't be read") {
+        speak("en_US")
         val engine = FakeTorrentEngine(onFetch = { throw TorrentException(TorrentFailure.NO_PEERS, "nobody") })
         val inputs = TorrentUiBench(engine).inputs()
         eventually(5.seconds) { inputs.newDownloadUiChecker.lastErrorReason.value shouldNotBe null }

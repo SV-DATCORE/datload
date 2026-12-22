@@ -47,7 +47,6 @@ abstract class NewDownloadUiChecker<
         initialName = name.value,
         initialFolder = folder.value,
         downloadSystem = downloadSystem,
-        parentScope = scope,
     )
     val downloadSize: StateFlow<TDownloadSize?> = linkChecker.downloadSize
 
@@ -124,14 +123,14 @@ abstract class NewDownloadUiChecker<
             scheduleRefresh(alsoRecheckLink = true)
         }.launchIn(scope)
         name.onEach { name ->
-            if (newDownloadChecker.name.value != name) {
-                newDownloadChecker.name.update { name }
+            if (newDownloadChecker.name != name) {
+                newDownloadChecker.changeName(name)
                 scheduleRefresh(alsoRecheckLink = false)
             }
         }.launchIn(scope)
         folder.onEach { folder ->
-            if (newDownloadChecker.folder.value != folder) {
-                newDownloadChecker.folder.update { folder }
+            if (newDownloadChecker.folder != folder) {
+                newDownloadChecker.changeFolder(folder)
                 scheduleRefresh(alsoRecheckLink = false)
             }
         }.launchIn(scope)
