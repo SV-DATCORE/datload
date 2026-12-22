@@ -39,6 +39,10 @@ paths:
               schema:
                 type: string
                 description: OK on success
+        "400":
+          description: The request is not valid, the answer says why
+        "413":
+          description: The request is larger than 32 MB
 
   /queues:
     get:
@@ -115,3 +119,7 @@ paths:
               schema:
                 type: string
                 description: OK on success
+        "400":
+          description: The request is not valid, the answer says why
+        "413":
+          description: The request is larger than 32 MB

@@ -2,6 +2,48 @@
 
 ## Unreleased
 
+### Added
+
+- Extension : elle capture aussi les documents Word, Excel, PowerPoint et OpenDocument, les livres EPUB, les fichiers CSV et `.ipynb`, les archives `.bz2` et `.xz`, les sous-titres `.vtt`, et les formats WebM, MOV, M4A, OGG, Opus et FLAC. Si vous aviez retiré des types de la liste, elle ne change pas.
+- Vidéos en streaming (HLS) : les flux dont les segments ont une adresse sans extension sont acceptés, après contrôle du premier segment.
+
+### Fixed
+
+- Extension, sur Firefox : quand Datload est fermé ou refuse un fichier, Firefox termine lui-même le téléchargement. Avant, il était annulé.
+- Extension : les fichiers dont le nom contient une apostrophe courbe, un « œ » ou des caractères chinois sont capturés.
+- Extension : quand le site n'annonce pas la taille d'un fichier, la taille minimale ne l'écarte plus à tort.
+- Extension : dans une fenêtre privée ou un conteneur, seuls les cookies de cette fenêtre sont utilisés.
+- Extension : le message « Datload ne répond pas » s'affiche dans le bon onglet quand plusieurs fenêtres sont ouvertes.
+- Extension : sur ordinateur, les liens `datload://` ne contiennent plus les cookies ni les identifiants du site.
+- Pause et reprise : quand l'ordinateur est très occupé, une pause arrête toujours toutes les connexions. Avant, l'une d'elles pouvait continuer et abîmer le fichier à la reprise.
+- Disque plein : les morceaux qui n'ont pas pu être écrits sont téléchargés à nouveau.
+- « Recommencer le téléchargement » marche quand le serveur a changé entre-temps, et un fichier vide se termine.
+- File d'attente : retirer un fichier en cours libère sa place, et un fichier arrêté pendant sa connexion n'est plus oublié.
+- « Arrêter tout » arrête aussi les fichiers en cours de vérification, d'assemblage ou de conversion.
+- Proxy : un mot de passe refusé n'est plus renvoyé en boucle. Si le script de configuration (PAC) ne répond pas, le téléchargement attend et le dit, au lieu de passer sans proxy.
+- DNS sécurisé : les ordinateurs du réseau local restent joignables par leur nom.
+- Vidéos en streaming (HLS) : les flux dont la liste passe par une redirection, ou dont le type est suivi d'un encodage, sont acceptés. Une vidéo terminée n'est plus vidée si l'application se ferme au dernier moment.
+- Torrents : après une coupure, les sources sont rappelées. Un torrent que personne ne partage attend et laisse sa place aux autres, au lieu de finir en erreur.
+- Torrents : un proxy activé pendant un téléchargement est suivi aussitôt.
+- Torrents : les noms longs en écriture non latine sont raccourcis correctement. Un torrent de ce type commencé avec une ancienne version peut être téléchargé à nouveau.
+- Torrents : un fichier `.torrent` remplacé sur le disque est relu, et changer le lien d'un torrent terminé permet de télécharger le nouveau.
+- Un lien envoyé à Datload pendant que la fenêtre « Modifier » est ouverte ouvre la fenêtre d'ajout s'il ne correspond pas au fichier modifié.
+- Mise à jour : le bouton marche encore après un essai annulé, et l'installation démarre quand le nom d'utilisateur contient `&`.
+- Mise à jour sur Windows : les raccourcis et les associations que vous avez retirés ne reviennent pas.
+- Mise à jour sur Linux et macOS : si la nouvelle version ne peut pas être copiée, l'ancienne est remise en place.
+- Installation sur Linux : le fichier téléchargé est contrôlé avant d'être installé.
+- API locale : la clé ne change plus à chaque démarrage, et une demande incorrecte reçoit une réponse claire.
+- Ligne de commande : `--header` garde les valeurs qui contiennent « : » ou « = », et un dossier relatif part du dossier où la commande est lancée.
+- Android : après un arrêt par le système, les téléchargements reprennent avec le service.
+- Android : tourner le téléphone ne ferme plus les onglets du navigateur, et une page trop lourde ne ferme plus l'application.
+- Android : les liens vers d'autres applications s'ouvrent, un fichier `.torrent` illisible ne ferme plus l'application, et les anciennes mises à jour sont effacées.
+
+### Security
+
+- Android : une page web ouverte dans le navigateur de Datload ne peut plus lancer un téléchargement sans votre accord, ni agir sur une autre page.
+- Ordinateur : les autres comptes et programmes sans vos droits ne peuvent plus donner d'ordres à Datload, et la clé de l'API est tirée au hasard de façon sûre.
+- Android : les mots de passe et les cookies enregistrés ne sont plus dans la sauvegarde automatique.
+
 ## 1.1.0 - 2026-12-21
 
 ### Added
