@@ -1,0 +1,90 @@
+# Runs the tests. The packages are built by publish.yml, which does not wait for this one.
+on:
+  push:
+    branches:
+      - "master"
+  pull_request:
+
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      # a failure on one system says nothing about the other one
+      fail-fast: false
+      matrix:
+        # some tests only run on Windows, like the one of the updater script
+        os: [ "ubuntu-latest", "windows-2022" ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JBR
+        uses: actions/setup-java@v4
+        with:
+          distribution: "jetbrains"
+          java-package: "jdk"
+          java-version: "25"
+          check-latest: true
+        env:
+          # the token of this run, it can only read: GitHub limits the anonymous requests that look for the JDK
+          GITHUB_TOKEN: ${{ github.token }}
+
+      # the app is packaged with the browser extension
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install the dependencies of the extension
+        working-directory: browser-extension
+        run: npm ci
+
+      - name: Check the types of the extension
+        working-directory: browser-extension
+        run: npm run typecheck
+
+      - name: Test the extension
+        working-directory: browser-extension
+        run: npm test
+
+      # not the key of publish.yml: a release must not start from the files of a test run
+      - name: Cache Gradle Dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ matrix.os }}-gradle-tests-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ matrix.os }}-gradle-tests-
+
+      - name: Test the desktop app and the shared modules
+        shell: bash
+        run: |
+          ./gradlew --continue desktopTest :desktop:app:test :desktop:youtube:test :integration:server:test
+
+      - name: Test the Android app (only on Ubuntu)
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
+        shell: bash
+        run: |
+          ./gradlew :android:app:testDebugUnitTest
+
+      - name: Release Gradle to unlock cache files
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          ./gradlew -stop
+
+      - name: Upload the test reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          path: "*/*/build/reports/tests"
+          name: test-reports-${{ matrix.os }}
