@@ -13,6 +13,7 @@
 - Surveiller le presse-papiers, sur ordinateur (désactivé au départ) : copier le lien d'un fichier dans un autre logiciel ouvre la fenêtre pour le télécharger.
 - Antivirus, sur ordinateur (désactivé au départ) : chaque fichier terminé est confié à Microsoft Defender, à ClamAV ou au logiciel de votre choix, et une alerte s'affiche en cas de menace, avec un bouton pour supprimer le fichier. L'arrêt automatique de l'ordinateur attend la fin des analyses.
 - Exporter et importer la liste des téléchargements, sur ordinateur (menu Fichier) : le fichier exporté ne contient ni mot de passe, ni cookie, ni emplacement sur votre ordinateur. Les torrents ouverts depuis un fichier `.torrent` n'y sont donc pas, et Datload le signale. L'import accepte aussi un texte avec des liens, ou une liste exportée par Internet Download Manager (`.ef2`).
+- Sons propres à Datload, sur ordinateur et Android : ajout d'un téléchargement, fin, échec, message et, sur ordinateur, ouverture d'une fenêtre. Avant, on entendait le son du système, et rien à l'ajout. Dans les paramètres, chaque son peut être remplacé, et un seul bouton les coupe tous.
 
 ### Fixed
 

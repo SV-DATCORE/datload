@@ -7,4 +7,6 @@ interface INotificationSettingsStorage {
     val generalNotificationSound: MutableStateFlow<String>
     val errorNotificationSound: MutableStateFlow<String>
     val successNotificationSound: MutableStateFlow<String>
+    val addedNotificationSound: MutableStateFlow<String>
+    val popupNotificationSound: MutableStateFlow<String>
 }

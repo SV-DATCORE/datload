@@ -23,6 +23,7 @@ import com.svdatcore.datload.shared.ui.widget.NotificationType
 import com.svdatcore.datload.shared.util.DownloadSystem
 import com.svdatcore.datload.shared.util.category.CategorySelectionMode
 import com.svdatcore.datload.shared.util.keepawake.KeepAwakeManager
+import com.svdatcore.datload.shared.util.notification.AppSound
 import com.svdatcore.datload.shared.util.notification.platformNotificationSound
 import com.svdatcore.datload.shared.util.quota.DataQuotaGuard
 import com.svdatcore.datload.shared.util.quota.notifyWith
@@ -115,7 +116,6 @@ class DatloadAppManager(
 
     private fun registerAsFallbackNotification(): () -> Unit {
         val context = context
-        var lastNotificationSound = 0L
         val job = scope.headlessComposeRuntime {
             val scope = rememberCoroutineScope()
             val notifications by notificationManager.activeNotificationList.collectAsState()
@@ -142,17 +142,6 @@ class DatloadAppManager(
                                 fullTitle,
                                 Toast.LENGTH_LONG,
                             )
-                            val now = System.currentTimeMillis()
-                            val sinceLastSoundMillis = now - lastNotificationSound
-                            // don't repeatedly play notification!
-                            if (sinceLastSoundMillis > 5_000) {
-                                runCatching {
-                                    platformNotificationSound().play(notification.notificationType)
-                                    lastNotificationSound = now
-                                }.onFailure {
-                                    it.printStackTrace()
-                                }
-                            }
                             toast.show()
                             currentCoroutineContext().job.invokeOnCompletion {
                                 it?.let {
@@ -178,6 +167,9 @@ class DatloadAppManager(
     }
 
     private fun onNewDownloadEvent(it: DownloadManagerEvents) {
+        if (it is DownloadManagerEvents.OnJobAdded) {
+            platformNotificationSound().play(AppSound.Added)
+        }
         if (it.context[ResumedBy]?.by !is User) {
             //only notify events that is started by user
             return
@@ -370,6 +362,8 @@ class DatloadAppManager(
         description: StringSource,
         type: NotificationType
     ) {
+        // here and not with the toast, which only shows when the app is in the background
+        platformNotificationSound().play(type)
         scope.launch {
             notificationManager.showNotification(
                 title,

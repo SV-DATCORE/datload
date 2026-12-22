@@ -1,33 +1,40 @@
 package com.svdatcore.datload.shared.util.notification
 
 import com.svdatcore.datload.shared.ui.widget.NotificationType
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 
 expect fun platformNotificationSound(): INotificationSound
 
 interface INotificationSound {
     companion object {
+        /** the sound of Datload */
         const val DEFAULT_VALUE = ""
     }
 
-    fun play(
-        type: NotificationType,
-        force: Boolean = false,
-    )
+    /** Does nothing when the user turned the sounds off. */
+    fun play(sound: AppSound)
 
-    fun actualPlay(
-        audioSource: String,
-    )
+    fun play(type: NotificationType) = play(AppSound.of(type))
+
+    /**
+     * Always plays, for the settings.
+     * @param audioSource the file chosen by the user instead of [sound], or [DEFAULT_VALUE]
+     */
+    fun preview(sound: AppSound, audioSource: String)
 }
 
-internal abstract class BaseNotificationSound : INotificationSound {
-    override fun play(
-        type: NotificationType,
-        force: Boolean,
-    ) {
-        val uri = getNotificationAudioSource(type)
-        if (!force && !shouldPlay(type)) return
-        actualPlay(uri)
+internal abstract class BaseNotificationSound(
+    private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+) : INotificationSound {
+    private val lastRequests = ConcurrentHashMap<AppSound, ComparableTimeMark>()
+
+    override fun play(sound: AppSound) {
+        if (!shouldPlay() || isRepeated(sound)) return
+        preview(sound, getAudioSource(sound))
     }
 
     protected abstract fun getNotificationSoundSettingsStorage(): INotificationSettingsStorage
@@ -35,22 +42,29 @@ internal abstract class BaseNotificationSound : INotificationSound {
     /**
      * check silent mode, DND etc...
      */
-    protected open fun shouldPlay(type: NotificationType): Boolean {
+    protected open fun shouldPlay(): Boolean {
         return getNotificationSoundSettingsStorage().notificationSound.value
     }
 
-    abstract override fun actualPlay(audioSource: String)
+    /** Fifty files added together are heard once. */
+    private fun isRepeated(sound: AppSound): Boolean {
+        val now = timeSource.markNow()
+        val lastRequest = lastRequests.put(sound, now) ?: return false
+        return now - lastRequest < BURST_GAP
+    }
 
-    protected fun getNotificationAudioSource(
-        type: NotificationType,
-    ): String {
+    private fun getAudioSource(sound: AppSound): String {
         val storage = getNotificationSoundSettingsStorage()
-        return when (type) {
-            NotificationType.Error -> storage.errorNotificationSound
-            NotificationType.Success -> storage.successNotificationSound
-            NotificationType.Warning,
-            is NotificationType.Loading,
-            NotificationType.Info -> storage.generalNotificationSound
+        return when (sound) {
+            AppSound.Popup -> storage.popupNotificationSound
+            AppSound.Added -> storage.addedNotificationSound
+            AppSound.Finished -> storage.successNotificationSound
+            AppSound.Error -> storage.errorNotificationSound
+            AppSound.Notice -> storage.generalNotificationSound
         }.value
+    }
+
+    private companion object {
+        val BURST_GAP = 1.seconds
     }
 }

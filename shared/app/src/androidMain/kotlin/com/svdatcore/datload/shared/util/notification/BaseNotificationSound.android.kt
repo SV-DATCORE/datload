@@ -9,7 +9,6 @@ import android.media.RingtoneManager
 import android.net.Uri
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
-import com.svdatcore.datload.shared.ui.widget.NotificationType
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -19,33 +18,36 @@ actual fun platformNotificationSound(): INotificationSound = AndroidNotification
 internal object AndroidNotificationSound : BaseNotificationSound(), KoinComponent {
     private val context: Context by inject()
     private val notificationSoundSettings: INotificationSettingsStorage by inject()
+    private val audioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
+    private val bundledSounds = BundledSoundPlayer(audioAttributes)
 
     override fun getNotificationSoundSettingsStorage(): INotificationSettingsStorage {
         return notificationSoundSettings
     }
 
-    override fun actualPlay(audioSource: String) {
-
-        val uri = getAudioSourceUri(audioSource)
-        // default system notification
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            ?: return
-
-        val ringtone = RingtoneManager
-            .getRingtone(context, uri)
-            ?: return
-
-        ringtone.audioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
-
-        ringtone.play()
-        return
+    override fun preview(sound: AppSound, audioSource: String) {
+        // the ringtone of the user can be gone, or no longer allowed
+        val isPlaying = runCatching { playRingtone(audioSource) }
+            .onFailure { it.printStackTrace() }
+            .getOrDefault(false)
+        if (!isPlaying) {
+            bundledSounds.play(sound)
+        }
     }
 
-    override fun shouldPlay(type: NotificationType): Boolean {
-        if (!super.shouldPlay(type)) {
+    private fun playRingtone(audioSource: String): Boolean {
+        val uri = getAudioSourceUri(audioSource) ?: return false
+        val ringtone = RingtoneManager.getRingtone(context, uri) ?: return false
+        ringtone.audioAttributes = audioAttributes
+        ringtone.play()
+        return true
+    }
+
+    override fun shouldPlay(): Boolean {
+        if (!super.shouldPlay()) {
             return false
         }
         if (isInDNDMode(context)) {

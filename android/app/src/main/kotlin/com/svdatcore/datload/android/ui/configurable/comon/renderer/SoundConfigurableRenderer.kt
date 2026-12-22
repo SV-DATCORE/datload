@@ -74,7 +74,7 @@ object SoundConfigurableRenderer : ConfigurableRenderer<SoundConfigurable> {
                         MyIcons.resume,
                         EmptyStringSource,
                         onClick = {
-                            platformNotificationSound().actualPlay(value)
+                            platformNotificationSound().preview(cfg.sound, value)
                         }
                     )
                 }
@@ -115,7 +115,7 @@ object SoundConfigurableRenderer : ConfigurableRenderer<SoundConfigurable> {
                                 .clickable {
                                     val audioSource = uri?.toString().orEmpty()
                                     params.setEditingValue(audioSource)
-                                    platformNotificationSound().actualPlay(audioSource)
+                                    platformNotificationSound().preview(cfg.sound, audioSource)
                                 },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

@@ -35,6 +35,8 @@ abstract class DefaultAppSettings {
     open val generalNotificationSound: String get() = ""
     open val successNotificationSound: String get() = ""
     open val errorNotificationSound: String get() = ""
+    open val addedNotificationSound: String get() = ""
+    open val popupNotificationSound: String get() = ""
     open val defaultDownloadFolder: String
         get() = PlatformDownloadLocationProvider.instance.getDownloadLocation()
             .resolve("Datload").canonicalFile.absolutePath

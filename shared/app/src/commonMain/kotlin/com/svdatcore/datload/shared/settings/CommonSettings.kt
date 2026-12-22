@@ -28,6 +28,7 @@ import com.svdatcore.datload.shared.util.asToggledStringSource
 import com.svdatcore.datload.shared.util.convertPositiveSizeToHumanReadable
 import com.svdatcore.datload.shared.util.convertPositiveSpeedToHumanReadable
 import com.svdatcore.datload.shared.util.dns.DnsModes
+import com.svdatcore.datload.shared.util.notification.AppSound
 import com.svdatcore.datload.shared.util.notification.INotificationSound
 import com.svdatcore.datload.shared.util.proxy.ProxyManager
 import com.svdatcore.datload.shared.util.proxy.ProxyMode
@@ -47,6 +48,7 @@ import com.svdatcore.core.util.flow.createMutableStateFlowFromStateFlow
 import com.svdatcore.core.util.flow.mapStateFlow
 import com.svdatcore.core.util.osfileutil.FileUtils
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.roundToInt
 
 object CommonSettings {
@@ -602,41 +604,63 @@ object CommonSettings {
         )
     }
 
-    fun generalNotificationSound(appSettings: BaseAppSettingsStorage): SoundConfigurable {
-        return SoundConfigurable(
-            title = Res.string.settings_notification_sound_general.asStringSource(),
-            description = Res.string.settings_notification_sound_general_description.asStringSource(),
-            backedBy = appSettings.generalNotificationSound,
-            describe = {
-                if (it == INotificationSound.DEFAULT_VALUE) {
-                    Res.string.default.asStringSource()
-                } else {
-                    it.asStringSource()
-                }
-            },
-        )
-    }
-
-    fun errorNotificationSound(appSettings: BaseAppSettingsStorage): SoundConfigurable {
-        return SoundConfigurable(
-            title = Res.string.settings_notification_sound_error.asStringSource(),
-            description = Res.string.settings_notification_sound_error_description.asStringSource(),
-            backedBy = appSettings.errorNotificationSound,
-            describe = {
-                if (it == INotificationSound.DEFAULT_VALUE) {
-                    Res.string.default.asStringSource()
-                } else {
-                    it.asStringSource()
-                }
-            },
+    fun addedNotificationSound(appSettings: BaseAppSettingsStorage): SoundConfigurable {
+        return soundConfig(
+            sound = AppSound.Added,
+            title = Res.string.settings_notification_sound_added.asStringSource(),
+            description = Res.string.settings_notification_sound_added_description.asStringSource(),
+            backedBy = appSettings.addedNotificationSound,
         )
     }
 
     fun successNotificationSound(appSettings: BaseAppSettingsStorage): SoundConfigurable {
-        return SoundConfigurable(
+        return soundConfig(
+            sound = AppSound.Finished,
             title = Res.string.settings_notification_sound_success.asStringSource(),
             description = Res.string.settings_notification_sound_success_description.asStringSource(),
             backedBy = appSettings.successNotificationSound,
+        )
+    }
+
+    fun errorNotificationSound(appSettings: BaseAppSettingsStorage): SoundConfigurable {
+        return soundConfig(
+            sound = AppSound.Error,
+            title = Res.string.settings_notification_sound_error.asStringSource(),
+            description = Res.string.settings_notification_sound_error_description.asStringSource(),
+            backedBy = appSettings.errorNotificationSound,
+        )
+    }
+
+    fun generalNotificationSound(appSettings: BaseAppSettingsStorage): SoundConfigurable {
+        return soundConfig(
+            sound = AppSound.Notice,
+            title = Res.string.settings_notification_sound_general.asStringSource(),
+            description = Res.string.settings_notification_sound_general_description.asStringSource(),
+            backedBy = appSettings.generalNotificationSound,
+        )
+    }
+
+    /** only on a computer: on a phone, a window opens where the user has just tapped */
+    fun popupNotificationSound(appSettings: BaseAppSettingsStorage): SoundConfigurable {
+        return soundConfig(
+            sound = AppSound.Popup,
+            title = Res.string.settings_notification_sound_popup.asStringSource(),
+            description = Res.string.settings_notification_sound_popup_description.asStringSource(),
+            backedBy = appSettings.popupNotificationSound,
+        )
+    }
+
+    private fun soundConfig(
+        sound: AppSound,
+        title: StringSource,
+        description: StringSource,
+        backedBy: MutableStateFlow<String>,
+    ): SoundConfigurable {
+        return SoundConfigurable(
+            sound = sound,
+            title = title,
+            description = description,
+            backedBy = backedBy,
             describe = {
                 if (it == INotificationSound.DEFAULT_VALUE) {
                     Res.string.default.asStringSource()

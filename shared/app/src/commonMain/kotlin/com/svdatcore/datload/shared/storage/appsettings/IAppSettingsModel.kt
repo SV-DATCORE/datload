@@ -35,6 +35,8 @@ interface IAppSettingsModel {
     val generalNotificationSound: String
     val errorNotificationSound: String
     val successNotificationSound: String
+    val addedNotificationSound: String
+    val popupNotificationSound: String
     val defaultDownloadFolder: String
     val apiEnabled: Boolean
     val apiPort: Int

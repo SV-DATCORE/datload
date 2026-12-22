@@ -72,6 +72,8 @@ class AppSettingsStorage(
     override val generalNotificationSound = from(AppSettingsModel.generalNotificationSound)
     override val errorNotificationSound = from(AppSettingsModel.errorNotificationSound)
     override val successNotificationSound = from(AppSettingsModel.successNotificationSound)
+    override val addedNotificationSound = from(AppSettingsModel.addedNotificationSound)
+    override val popupNotificationSound = from(AppSettingsModel.popupNotificationSound)
     override val defaultDownloadFolder = from(AppSettingsModel.defaultDownloadFolder)
     override val apiEnabled = from(AppSettingsModel.apiEnabled)
     override val apiPort = from(AppSettingsModel.apiPort)

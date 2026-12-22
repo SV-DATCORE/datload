@@ -29,6 +29,8 @@ import com.svdatcore.datload.shared.pages.zippreview.ZipPreviewRequest
 import com.svdatcore.datload.shared.torrent.ui.TORRENT_FILES_HEIGHT
 import com.svdatcore.datload.shared.torrent.ui.TorrentFileSelection
 import com.svdatcore.datload.shared.torrent.ui.TorrentNewDownloadInputs
+import com.svdatcore.datload.shared.util.notification.AppSound
+import com.svdatcore.datload.shared.util.notification.platformNotificationSound
 import com.svdatcore.datload.shared.util.ui.icon.MyIcons
 import com.svdatcore.datload.shared.util.ui.theme.LocalUiScale
 import com.svdatcore.core.util.compose.resources.myStringResource
@@ -62,6 +64,9 @@ private fun AddDownloadWindow(
 ) {
     val shouldShowWindow by addDownloadComponent.shouldShowWindow.collectAsState()
     if (!shouldShowWindow) return
+    LaunchedEffect(Unit) {
+        platformNotificationSound().play(AppSound.Popup)
+    }
     val uiScale = LocalUiScale.current
     when (addDownloadComponent) {
         is BaseAddSingleDownloadComponent -> {

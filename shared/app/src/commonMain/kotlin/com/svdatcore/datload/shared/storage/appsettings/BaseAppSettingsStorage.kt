@@ -38,6 +38,8 @@ interface BaseAppSettingsStorage :
     override val generalNotificationSound: MutableStateFlow<String>
     override val errorNotificationSound: MutableStateFlow<String>
     override val successNotificationSound: MutableStateFlow<String>
+    override val addedNotificationSound: MutableStateFlow<String>
+    override val popupNotificationSound: MutableStateFlow<String>
     val defaultDownloadFolder: MutableStateFlow<String>
     val apiEnabled: MutableStateFlow<Boolean>
     val apiPort: MutableStateFlow<Int>

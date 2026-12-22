@@ -91,7 +91,7 @@ object SoundConfigurableRenderer : ConfigurableRenderer<SoundConfigurable> {
                                 .fillMaxHeight()
                                 .clickable {
                                     platformNotificationSound()
-                                        .actualPlay(value)
+                                        .preview(cfg.sound, value)
                                 }
                                 .wrapContentHeight()
                                 .padding(horizontal = 8.dp)

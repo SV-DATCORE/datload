@@ -74,9 +74,10 @@ class AndroidSettingsComponent(
                 mainConfigurable = CommonSettings.playSoundNotification(appSettings),
                 nestedVisible = appSettings.notificationSound,
                 nestedConfigurable = listOf(
-                    CommonSettings.generalNotificationSound(appSettings),
-                    CommonSettings.errorNotificationSound(appSettings),
+                    CommonSettings.addedNotificationSound(appSettings),
                     CommonSettings.successNotificationSound(appSettings),
+                    CommonSettings.errorNotificationSound(appSettings),
+                    CommonSettings.generalNotificationSound(appSettings),
                 )
             ),
             ConfigurableGroup(

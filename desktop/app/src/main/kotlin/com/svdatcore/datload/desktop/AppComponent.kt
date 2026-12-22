@@ -51,6 +51,7 @@ import com.svdatcore.datload.shared.util.extractors.linkextractor.AddDownloadDee
 import com.svdatcore.datload.shared.util.extractors.linkextractor.OpenedTorrent
 import com.svdatcore.datload.shared.util.mvi.ContainsEffects
 import com.svdatcore.datload.shared.util.mvi.supportEffects
+import com.svdatcore.datload.shared.util.notification.AppSound
 import com.svdatcore.datload.shared.util.notification.platformNotificationSound
 import com.svdatcore.datload.shared.util.perhostsettings.PerHostSettingsManager
 import com.arkivanov.decompose.ComponentContext
@@ -551,7 +552,7 @@ class AppComponent(
     }
 
     override fun sendNotification(tag: Any, title: StringSource, description: StringSource, type: NotificationType) {
-        beep(type)
+        platformNotificationSound().play(type)
         showNotification(tag = tag, title = title, description = description, type = type)
     }
 
@@ -564,14 +565,8 @@ class AppComponent(
     }
 
     private fun showDialog(message: MessageDialogModel) {
-        beep(message.type.toNotificationType())
+        platformNotificationSound().play(message.type.toNotificationType())
         newDialogMessage(message)
-    }
-
-    private fun beep(
-        type: NotificationType,
-    ) {
-        platformNotificationSound().play(type = type)
     }
 
     private fun showNotification(
@@ -625,6 +620,9 @@ class AppComponent(
     }
 
     private fun onNewDownloadEvent(it: DownloadManagerEvents) {
+        if (it is DownloadManagerEvents.OnJobAdded) {
+            platformNotificationSound().play(AppSound.Added)
+        }
         if (it.context[ResumedBy]?.by !is User) {
             //only notify events that is started by user
             return
@@ -669,6 +667,9 @@ class AppComponent(
         val autoShowDownloadErrorDialog =
             !downloadProgressIsAlreadyOpen && appSettings.showDownloadCompletionDialog.value
         if (userRequested || autoShowDownloadErrorDialog) {
+            if (!userRequested) {
+                platformNotificationSound().play(AppSound.Error)
+            }
             openDownloadErrorDialog(
                 downloadItem,
                 reason,
@@ -1073,6 +1074,7 @@ class AppComponent(
     override suspend fun requestExitApp() {
         val hasActiveDownloads = downloadSystem.downloadMonitor.activeDownloadCount.value > 0
         if (hasActiveDownloads) {
+            platformNotificationSound().play(AppSound.Popup)
             _showConfirmExitDialog.value = true
             return
         }
@@ -1256,6 +1258,8 @@ class AppComponent(
         powerActionConfig: PowerActionConfig,
         reason: PowerActionComponent.PowerActionReason,
     ) {
+        // the computer is about to turn off, the user can still prevent it
+        platformNotificationSound().play(AppSound.Notice)
         scope.launch {
             powerActionNavigation.activate(
                 PowerActionComponent.Config(
