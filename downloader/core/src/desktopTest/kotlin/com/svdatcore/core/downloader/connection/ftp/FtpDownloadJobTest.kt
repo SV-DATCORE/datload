@@ -23,6 +23,7 @@ import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.spec.tempdir
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.cancel
 import okhttp3.Dns
@@ -92,7 +93,11 @@ class FtpDownloadJobTest : FunSpec({
     test("a paused file continues where it was") {
         FakeFtpServer(mapOf("paused" to content), pauseBetweenBlocks = 10).use { server ->
             download("paused", server) { manager, id ->
-                eventually(10.seconds) { server.offsets().size shouldBeGreaterThanOrEqual CONNECTIONS - 1 }
+                eventually(10.seconds) {
+                    server.offsets().size shouldBeGreaterThanOrEqual CONNECTIONS - 1
+                    // without this, the pause can come before the first byte: the same offsets would be asked again
+                    manager.downloadJobs.single().getDownloadedSize() shouldBeGreaterThan 0
+                }
                 manager.pause(id)
                 val offsetsBefore = server.offsets()
                 manager.resume(id, EmptyContext)
