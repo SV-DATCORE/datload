@@ -6,6 +6,7 @@ import com.frostwire.jlibtorrent.SettingsPack
 import com.frostwire.jlibtorrent.TorrentBuilder
 import com.frostwire.jlibtorrent.TorrentInfo
 import java.io.File
+import java.net.InetAddress
 import java.net.ServerSocket
 
 /**
@@ -13,7 +14,7 @@ import java.net.ServerSocket
  *
  * @param port the one of a previous seeder when it comes back
  */
-class TestSeeder(private val files: File, val port: Int = ServerSocket(0).use { it.localPort }) : AutoCloseable {
+class TestSeeder(private val files: File, val port: Int = findFreePort()) : AutoCloseable {
     val content: ByteArray = TorrentBuilder().path(files).generate().entry().bencode()
     private val info = TorrentInfo(content)
     private val session = SessionManager().apply {
@@ -28,5 +29,25 @@ class TestSeeder(private val files: File, val port: Int = ServerSocket(0).use { 
     }
     val magnet = "magnet:?xt=urn:btih:${info.infoHashV1().toHex()}&dn=${files.name}&x.pe=127.0.0.1:$port"
 
+    init {
+        // the engine takes the next port without a word when this one is used, and nobody would look for it there
+        val usedPort = session.swig().listen_port()
+        if (usedPort != port) {
+            close()
+            error("the port $port is already used, the seeder listens to $usedPort instead")
+        }
+    }
+
     override fun close() = session.stop()
+
+    private companion object {
+        /** below the ones that Windows, Linux and macOS give by themselves */
+        val PORTS = 20_000 until 30_000
+        const val MAX_TRIES = 100
+
+        /** Another program can't be given this port while the seeder is away. */
+        fun findFreePort(): Int = generateSequence { PORTS.random() }.take(MAX_TRIES).first { port ->
+            runCatching { ServerSocket(port, 1, InetAddress.getByName("127.0.0.1")).close() }.isSuccess
+        }
+    }
 }
