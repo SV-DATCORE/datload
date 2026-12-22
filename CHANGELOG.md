@@ -6,6 +6,13 @@
 
 - Extension : elle capture aussi les documents Word, Excel, PowerPoint et OpenDocument, les livres EPUB, les fichiers CSV et `.ipynb`, les archives `.bz2` et `.xz`, les sous-titres `.vtt`, et les formats WebM, MOV, M4A, OGG, Opus et FLAC. Si vous aviez retiré des types de la liste, elle ne change pas.
 - Vidéos en streaming (HLS) : les flux dont les segments ont une adresse sans extension sont acceptés, après contrôle du premier segment.
+- Explorer un site, sur ordinateur (menu Fichier) : donnez l'adresse d'une page, Datload suit ses liens et dresse la liste des images, vidéos, documents et autres fichiers. Vous filtrez par catégorie ou par nom, cochez, et téléchargez.
+- Contenu d'un ZIP, sur ordinateur : dans la fenêtre d'ajout, un bouton montre les fichiers d'une archive avant de la télécharger. Il marche aussi pour les formats faits comme un ZIP (APK, EPUB, CBZ, JAR…), si le serveur accepte les téléchargements partiels.
+- Quota de données, sur ordinateur et Android : au-delà du volume choisi, par exemple 5 Go par jour, les téléchargements s'arrêtent, puis reprennent d'eux-mêmes à la fin de la période. Sur Android, ils reprennent si l'application est encore ouverte, sinon à la prochaine ouverture.
+- Liens FTP, sur ordinateur et Android : `ftp://…`, avec plusieurs connexions par fichier, la pause et la reprise, et un compte ou non. Les liens `ftps://` ne sont pas acceptés.
+- Surveiller le presse-papiers, sur ordinateur (désactivé au départ) : copier le lien d'un fichier dans un autre logiciel ouvre la fenêtre pour le télécharger.
+- Antivirus, sur ordinateur (désactivé au départ) : chaque fichier terminé est confié à Microsoft Defender, à ClamAV ou au logiciel de votre choix, et une alerte s'affiche en cas de menace.
+- Exporter et importer la liste des téléchargements, sur ordinateur (menu Fichier) : le fichier exporté ne contient ni mot de passe ni cookie. L'import accepte aussi un texte avec des liens, ou une liste exportée par Internet Download Manager (`.ef2`).
 
 ### Fixed
 
@@ -18,6 +25,8 @@
 - Extension : sur ordinateur, les liens `datload://` ne contiennent plus les cookies ni les identifiants du site.
 - Pause et reprise : quand l'ordinateur est très occupé, une pause arrête toujours toutes les connexions. Avant, l'une d'elles pouvait continuer et abîmer le fichier à la reprise.
 - Disque plein : les morceaux qui n'ont pas pu être écrits sont téléchargés à nouveau.
+- Un fichier dont le site d'origine redirige vers un autre site : ce dernier ne reçoit plus l'adresse complète de votre page, seulement le nom du site.
+- Français et italien : des textes affichaient deux apostrophes au lieu d'une.
 - Fenêtre d'ajout : il arrivait, rarement, que le téléchargement ne puisse pas être ajouté alors que son nom et son dossier étaient corrects.
 - « Recommencer le téléchargement » marche quand le serveur a changé entre-temps, et un fichier vide se termine.
 - File d'attente : retirer un fichier en cours libère sa place, et un fichier arrêté pendant sa connexion n'est plus oublié.

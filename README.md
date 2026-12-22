@@ -25,7 +25,12 @@ Téléchargez Datload sur [svdatcore.com/telecharger/datload](https://svdatcore.
 - Capture des vidéos en streaming (HLS) depuis le navigateur
 - Vidéos et musique de YouTube sur ordinateur, au format de votre choix (MP4, MKV, WebM, MP3, M4A, FLAC…)
 - Torrents : liens magnet et fichiers `.torrent`, avec le choix des fichiers à garder (sauf sur Windows ARM)
-- Files d'attente et planificateur
+- Liens HTTP, HTTPS et FTP
+- Exploration d'un site : la liste de ses images, vidéos et documents, à filtrer et à télécharger (sur ordinateur)
+- Contenu d'une archive ZIP visible avant de la télécharger (sur ordinateur)
+- Files d'attente et planificateur, limite de vitesse, quota de données
+- Surveillance du presse-papiers et contrôle des fichiers par l'antivirus, au choix (sur ordinateur)
+- Export et import de la liste des téléchargements (sur ordinateur)
 - [Extension](browser-extension/README.md) pour Chrome, Edge, Opera, Brave, Vivaldi et Firefox, avec un bouton de téléchargement sur les vidéos
 - Thèmes clair et sombre
 
