@@ -110,6 +110,9 @@ class HttpDownloadJob(
         pause()
         clearPartDownloaderList()
         setParts(emptyList())
+        // the server may answer in another way now, nothing depends on its old answers anymore
+        supportsConcurrent = null
+        serverLastModified = null
         downloadItem.contentLength = IDownloadItem.LENGTH_UNKNOWN
         downloadItem.serverETag = null
         downloadItem.status = DownloadStatus.Added
@@ -123,10 +126,9 @@ class HttpDownloadJob(
 
 
     override suspend fun resume() {
-        if (isDownloadActive.value) {
-            return
-        }
-        _isDownloadActive.update { true }
+        if (!_isDownloadActive.compareAndSet(expect = false, update = true)) return
+        // an old retry must not start a second time what is started here
+        cancelRetry()
         resumeWithNewScope(
             newActiveScope = createAndInitializeDownloadScope(),
             isInFirstResume = true,
@@ -170,6 +172,12 @@ class HttpDownloadJob(
                 prepareDestination {
                     _status.value = DownloadJobStatus.PreparingFile(it)
                 }
+                if (downloadItem.contentLength == 0L) {
+                    // there is nothing to ask for, and many servers refuse every range of an empty file
+                    parts.forEach { it.setBlindAsCompleted() }
+                    onDownloadFinished()
+                    return@launch
+                }
                 createPartDownloaderList()
 //                println("part downloaders created")
                 beginDownloadParts()
@@ -182,6 +190,10 @@ class HttpDownloadJob(
                 saveState()
                 onDownloadResumed()
             } catch (e: Exception) {
+                if (ExceptionUtils.isNormalCancellation(e) && !newActiveScope.isActive) {
+                    // whoever stops this scope announces it too, a queue would take a second pause for another one
+                    return@launch
+                }
                 e.printStackIfNOtUsual()
                 val shouldStop = when {
                     ExceptionUtils.isNormalCancellation(e) -> true
@@ -278,8 +290,8 @@ class HttpDownloadJob(
             }
             destination.moveOutput(newDestination)
         }
-        // if there is no error update the actual download item
-        downloadItem.applyFrom(newItem)
+        // if there is no error update the actual download item, pausing may have just changed its status
+        downloadItem.applyFrom(newItem.copy(status = downloadItem.status))
         if (shouldUpdateDestination) {
             // destination should be closed for now!
             initializeDestination()
@@ -495,9 +507,15 @@ class HttpDownloadJob(
                     saveState()
                     cancelDownloadScope()
                     stopAllParts()
+                    // a pause can't cancel this job before it knows it, so its effects are checked too
+                    if (!isDownloadActive.value) return@async null
                     val wait = RetryDelays.after(failedDownloadTries)
-                    _status.update { DownloadJobStatus.Retrying(wait.inWholeMilliseconds) }
+                    _status.update {
+                        if (it is DownloadJobStatus.Canceled) it
+                        else DownloadJobStatus.Retrying(wait.inWholeMilliseconds)
+                    }
                     delay(wait)
+                    if (!isDownloadActive.value) return@async null
                     createAndInitializeDownloadScope()
                 }
                 retryJob = job
@@ -693,6 +711,8 @@ class HttpDownloadJob(
             }.onEach {
                 it.join()
                 it.awaitIdle()
+                // its last status may be replaced before anyone sees it: an old writer would continue at a wrong place
+                destination.onPartCancelled(it.part)
             }
         }
     }

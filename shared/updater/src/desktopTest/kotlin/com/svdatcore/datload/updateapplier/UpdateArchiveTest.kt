@@ -28,6 +28,23 @@ class UpdateArchiveTest : FunSpec({
         destination.resolve("Datload/app/Datload.cfg").readText() shouldBe "ok"
     }
 
+    test("does not mix the update with an older one that could not be installed") {
+        val folder = tempdir()
+        val extracted = folder.resolve("extracted")
+        extracted.resolve("Datload/app").mkdirs()
+        extracted.resolve("Datload/app/older.jar").writeText("older")
+
+        val update = UpdateInstallerFromArchiveFile(
+            archiveFile = zipOf(folder, "Datload/app/Datload.cfg" to "ok"),
+            installationFolder = folder.resolve("installation").path,
+            folderToExtractUpdate = extracted,
+            appFolderInArchive = "Datload",
+            logDir = folder.path,
+        ).extractUpdate()
+
+        update.resolve("app").list().orEmpty().toList() shouldBe listOf("Datload.cfg")
+    }
+
     test("never writes outside of the destination") {
         val folder = tempdir()
         shouldThrow<IllegalArgumentException> {

@@ -42,23 +42,32 @@ open class BaseEditDownloadComponent(
     }
 
     private var downloaderInUi: TADownloaderInUI? = null
-    private var pendingCredential: IDownloadCredentials? = null
+    private var pendingImport: (() -> Unit)? = null
     private val _credentialsImportedFromExternal = MutableStateFlow(false)
     val credentialsImportedFromExternal = _credentialsImportedFromExternal.asStateFlow()
-    fun importCredential(credentials: IDownloadCredentials) {
+
+    /**
+     * @param onRefused the link can't replace the one of this download, for example a torrent for an ordinary file
+     */
+    fun importCredential(
+        credentials: IDownloadCredentials,
+        onImported: () -> Unit = {},
+        onRefused: () -> Unit,
+    ) {
         val inputs = editDownloadInputsFlow.value
         val downloader = downloaderInUi
         if (inputs == null || downloader == null) {
-            pendingCredential = credentials
+            pendingImport = { importCredential(credentials, onImported, onRefused) }
             return
         }
         val usableCredentials = downloader.adaptCredentials(credentials)
         if (usableCredentials == null) {
-            println("the received link can't be used by this download")
+            onRefused()
             return
         }
         inputs.importCredentials(usableCredentials)
         _credentialsImportedFromExternal.value = true
+        onImported()
     }
 
     private suspend fun load(id: Long) {
@@ -82,9 +91,9 @@ open class BaseEditDownloadComponent(
         )
         downloaderInUi = downloader
         editDownloadInputsFlow.value = editDownloadInputs
-        pendingCredential?.let { credentials ->
-            pendingCredential = null
-            importCredential(credentials)
+        pendingImport?.let { import ->
+            pendingImport = null
+            import()
         }
         editDownloadInputs.responseResult.onEach { result ->
             _lastErrorReason.value = result?.fold(

@@ -12,6 +12,9 @@ import com.svdatcore.datload.updatechecker.UpdateSource
 class AndroidDirectLinkUpdateApplier(
     private val updateDownloader: UpdateDownloader,
 ) : BaseUpdateApplier() {
+    // Android asks the user first, and stops the app only when the update is accepted
+    override val installationStopsTheApp: Boolean = false
+
     override fun updateSupported(): Boolean {
         return true
     }

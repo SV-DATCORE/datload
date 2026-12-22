@@ -6,9 +6,9 @@ class UpdateInstallerByWindowsExecutable(
     private val executable: File,
 ) : UpdateInstaller {
     override fun installUpdate() {
-        val file = executable.absolutePath
-        ProcessBuilder()
-            .command("cmd", "/c", file, "/S")
-            .start()
+        prepare().start()
     }
+
+    // without cmd: it cuts the path at characters like `&`, which the name of the user can contain
+    internal fun prepare() = ProcessBuilder(executable.absolutePath, "/S")
 }

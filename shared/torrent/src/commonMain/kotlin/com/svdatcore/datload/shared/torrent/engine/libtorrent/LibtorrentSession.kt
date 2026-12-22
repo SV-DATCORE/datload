@@ -2,6 +2,7 @@ package com.svdatcore.datload.shared.torrent.engine.libtorrent
 
 import com.frostwire.jlibtorrent.SessionManager
 import com.frostwire.jlibtorrent.SessionParams
+import com.svdatcore.core.downloader.connection.proxy.Proxy
 import com.svdatcore.datload.shared.torrent.TorrentException
 import com.svdatcore.datload.shared.torrent.TorrentFailure
 import com.svdatcore.datload.shared.torrent.engine.TorrentNetwork
@@ -29,7 +30,11 @@ internal class LibtorrentSession(
     private val lock = Mutex()
     private var users = 0
     private var running: SessionManager? = null
-    private var limiting: Job? = null
+    private var following: Job? = null
+    private var usedProxy: Proxy? = null
+
+    /** the proxy is not known: connecting without it would show what it hides */
+    private var isBlocked = false
     private var stopping: Job? = null
 
     suspend fun <T> use(block: suspend (SessionManager) -> T): T {
@@ -43,23 +48,49 @@ internal class LibtorrentSession(
 
     private suspend fun acquire(): SessionManager = lock.withLock {
         stopping?.cancel()
-        val settings = withEngine { settingsOf(network, network.proxy()) }
-        val session = running?.also { it.applySettings(settings) }
-            ?: withEngine { start(SessionParams(settings)) }
+        val proxy = network.proxy()
+        val session = running?.also { it.use(proxy) } ?: withEngine { start(proxy) }
         users++
         session
     }
 
-    private fun start(params: SessionParams): SessionManager {
+    private fun start(proxy: Proxy?): SessionManager {
+        val params = SessionParams(settingsOf(network, proxy))
         // a memory mapped file that can't be written stops the whole app instead of giving an error
         params.setPreadDiskIO()
         val session = SessionManager()
         session.start(params)
         running = session
-        limiting = scope.launch {
-            network.downloadLimit.collect { session.downloadRateLimit(limitOf(it)) }
+        usedProxy = proxy
+        isBlocked = false
+        following = scope.launch {
+            launch { network.downloadLimit.collect { session.downloadRateLimit(limitOf(it)) } }
+            launch { network.proxyChanges.collect { followProxy(session) } }
         }
         return session
+    }
+
+    private suspend fun followProxy(session: SessionManager) = lock.withLock {
+        if (running !== session) return@withLock
+        try {
+            session.use(network.proxy())
+        } catch (e: TorrentException) {
+            println("WARNING: the torrents wait, ${e.message}")
+            session.pause()
+            isBlocked = true
+        }
+    }
+
+    /**
+     * The engine only uses its new settings for the next connections: the ones that go around the proxy must end.
+     */
+    private fun SessionManager.use(proxy: Proxy?) {
+        if (proxy == usedProxy && !isBlocked) return
+        pause()
+        applySettings(settingsOf(network, proxy))
+        usedProxy = proxy
+        isBlocked = false
+        resume()
     }
 
     private suspend fun release() = lock.withLock {
@@ -72,8 +103,8 @@ internal class LibtorrentSession(
     }
 
     private fun stop() {
-        limiting?.cancel()
-        limiting = null
+        following?.cancel()
+        following = null
         running?.stop()
         running = null
     }

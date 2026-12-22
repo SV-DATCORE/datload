@@ -2,6 +2,7 @@ package com.svdatcore.core.downloader.downloaditem.hls
 
 import com.svdatcore.core.downloader.part.MediaSegment
 import com.svdatcore.core.downloader.part.SegmentByteRange
+import com.svdatcore.core.util.HttpUrlUtils
 import io.lindstrom.m3u8.model.ByteRange
 import io.lindstrom.m3u8.model.MediaPlaylist
 import io.lindstrom.m3u8.model.SegmentMap
@@ -23,6 +24,14 @@ internal fun MediaPlaylist.toDownloadParts(): List<MediaSegment> {
     }
     return (listOfNotNull(initialization) + contentSegments())
         .mapIndexed { index, part -> part.copy(segmentIndex = mediaSequence() + index) }
+}
+
+/** The same parts, whose links do not depend on the address of the playlist anymore. */
+internal fun List<MediaSegment>.withLinksFrom(playlistUrl: String): List<MediaSegment> {
+    val address = HttpUrlUtils.createURL(playlistUrl)
+    return map { part ->
+        address.resolve(part.link)?.let { part.copy(link = it.toString()) } ?: part
+    }
 }
 
 /**

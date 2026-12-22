@@ -2,6 +2,8 @@ package com.svdatcore.datload.desktop.utils.singleInstance
 
 import com.svdatcore.datload.desktop.utils.singleInstance.service.IDefaultAppIPCService
 import com.svdatcore.datload.desktop.utils.singleInstance.service.ISingleInstanceService
+import com.svdatcore.datload.desktop.utils.writeOwnerOnlyText
+import com.svdatcore.datload.shared.util.ApiKeyUtil
 import io.ktor.client.*
 import io.ktor.server.cio.*
 import io.ktor.server.engine.*
@@ -18,12 +20,19 @@ import kotlin.io.path.readText
 
 
 class SingleInstanceServer(
-    private val portPath: Path
+    private val portPath: Path,
+    private val secretPath: Path,
 ) {
     private var serverInfo: ServerInfo? = null
     fun start() {
-        val server = createServer()
+        val secret = ApiKeyUtil.generateKey()
+        val server = createServer(secret)
         server.start()
+        serverInfo = server
+        // An app that crashed leaves its port behind, and another program can use it now: nobody must send it the new
+        // secret. The new port comes last, it tells the clients that everything else is ready.
+        portPath.toFile().delete()
+        secretPath.toNioPath().writeOwnerOnlyText(secret)
         portPath.toFile().writeText(server.getPort().toString())
         Runtime
             .getRuntime()
@@ -35,17 +44,18 @@ class SingleInstanceServer(
 
     fun stop() {
         portPath.toFile().delete()
+        secretPath.toFile().delete()
         serverInfo?.stop()
     }
 
 
-    private fun createServer(): ServerInfo {
+    private fun createServer(secret: String): ServerInfo {
         val server = embeddedServer(
             factory = CIO,
             port = 0,
             host = "127.0.0.1"
         ) {
-            setupKtorKRpcServer()
+            setupKtorKRpcServer(secret)
         }
 
         return ServerInfo(
@@ -70,8 +80,14 @@ class SingleInstanceServer(
             ?.getOrNull()
             ?.toIntOrNull()
             ?: throw ServerNotExist()
+        // read after the port, see start()
+        val secret = secretPath
+            .toNioPath()
+            .takeIf { it.exists() }
+            ?.runCatching { readText() }
+            ?.getOrNull()
         val ktorClient = getKtorClient()
-        val kRpcClient = ktorClient.getRpcClient(port)
+        val kRpcClient = ktorClient.getRpcClient(port, secret)
         val service = kRpcClient.withService<T>()
         return service.withCloseable(kRpcClient, ktorClient)
     }

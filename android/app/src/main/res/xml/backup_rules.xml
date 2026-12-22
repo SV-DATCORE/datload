@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 11 and older, keep it the same as data_extraction_rules.xml.
+    The passwords and cookies stay on this phone: proxy, sites, downloads and in-app browser.
+    The downloads would be useless elsewhere anyway, their files and temporary data are not there.
+-->
+<full-backup-content>
+    <exclude domain="file" path=".datload/config/options/proxySettings.json"/>
+    <exclude domain="file" path=".datload/config/options/perHostSettings.json"/>
+    <exclude domain="file" path=".datload/config/download_db"/>
+    <exclude domain="file" path=".datload/system"/>
+    <exclude domain="root" path="app_webview"/>
+</full-backup-content>

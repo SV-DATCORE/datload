@@ -10,6 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.core.content.ContextCompat
+import com.svdatcore.datload.UpdateDownloadLocationProvider
 import com.svdatcore.datload.android.pages.onboarding.permissions.PermissionManager
 import com.svdatcore.datload.android.service.DownloadSystemService
 import com.svdatcore.datload.android.service.KeepAliveServiceReason
@@ -26,11 +27,13 @@ import com.svdatcore.datload.shared.util.keepawake.KeepAwakeManager
 import com.svdatcore.datload.shared.util.notification.platformNotificationSound
 import com.svdatcore.core.downloader.DownloadManagerEvents
 import com.svdatcore.core.downloader.NewDownloadItemProps
+import com.svdatcore.core.downloader.downloaditem.EmptyContext
 import com.svdatcore.core.downloader.downloaditem.contexts.ResumedBy
 import com.svdatcore.core.downloader.downloaditem.contexts.User
 import com.svdatcore.core.downloader.queue.DefaultQueueInfo
 import com.svdatcore.core.downloader.queue.activeQueuesFlow
 import com.svdatcore.core.downloader.queue.queueModelsFlow
+import com.svdatcore.core.util.AppVersionTracker
 import com.svdatcore.core.util.compose.StringSource
 import com.svdatcore.core.util.compose.asStringSource
 import com.svdatcore.core.util.coroutines.launchWithDeferred
@@ -39,6 +42,7 @@ import com.svdatcore.core.util.suspendGuardedEntry
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 import java.util.*
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.seconds
@@ -53,6 +57,8 @@ class DatloadAppManager(
     val serviceNotificationManager: DatloadServiceNotificationManager,
     private val appSettingsStorage: AppSettingsStorage,
 ) : KoinComponent, NotificationSender {
+    private val appVersionTracker: AppVersionTracker by inject()
+    private val updateDownloadLocationProvider: UpdateDownloadLocationProvider by inject()
     private var booted = guardedEntry()
     private var downloadSystemBooted = suspendGuardedEntry()
 
@@ -80,6 +86,22 @@ class DatloadAppManager(
             keepAwakeManager.boot()
             registerReceivers()
             registerDownloadEventNotifications()
+            scope.launch { removeInstalledUpdates() }
+        }
+    }
+
+    /**
+     * Each update that was installed leaves its file, of about 60 MB, in the private folder of the app.
+     */
+    private suspend fun removeInstalledUpdates() {
+        if (!appVersionTracker.isUpgraded()) return
+        runCatching {
+            val updatesFolder = updateDownloadLocationProvider.getSaveLocation().path
+            downloadSystem.getDownloadItemsBy { it.folder == updatesFolder }.forEach {
+                downloadSystem.removeDownload(it.id, alsoRemoveFile = true, EmptyContext)
+            }
+        }.onFailure {
+            it.printStackTrace()
         }
     }
 
@@ -364,6 +386,9 @@ class DatloadAppManager(
                 startDownloadSystem()
                 if (!isBackgroundServiceRunning()) {
                     startOurService()
+                } else if (autoStopServiceJob?.isActive != true) {
+                    // the system restarted the service without us
+                    autoStopService()
                 }
             }
             return true

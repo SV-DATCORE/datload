@@ -2,8 +2,9 @@ package com.svdatcore.datload.android.pages.browser
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Message
+import android.view.View
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -43,7 +44,9 @@ class WebViewRegistry(
                 tab = tab,
                 navigator = WebViewNavigator(scope),
                 webView = null,
-                client = DatloadWebViewClient(browserComponent.downloadInterceptor, scope),
+                client = DatloadWebViewClient(browserComponent.downloadInterceptor, scope) { wasOnScreen ->
+                    browserComponent.onRendererGone(tab.tabId, wasOnScreen)
+                },
                 chromeClient = DatloadChromeClient(browserComponent, ::getWebViewHolder),
                 webViewFactory = this,
             )
@@ -69,6 +72,8 @@ class WebViewRegistry(
             val webView = this
             webView.settings.javaScriptEnabled = true
             webView.settings.domStorageEnabled = true
+            webView.settings.allowFileAccess = false
+            webView.settings.allowContentAccess = false
             webView.settings.setSupportZoom(true)
             webView.settings.builtInZoomControls = false
             webView.settings.setSupportMultipleWindows(true)
@@ -152,6 +157,7 @@ interface WebViewFactory {
 class DatloadWebViewClient(
     private val requestInterceptor: DownloadInterceptor,
     private val scope: CoroutineScope,
+    private val onRendererGone: (wasOnScreen: Boolean) -> Unit,
 ) : AccompanistWebViewClient() {
     override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
         if (request != null) {
@@ -180,43 +186,35 @@ class DatloadWebViewClient(
             return false
         }
 
-        // Handle intent:// URIs
-        if (url.startsWith("intent://")) {
-            try {
-                val intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
-                val pm = view.context.packageManager
-
-                if (intent.resolveActivity(pm) != null) {
-                    view.context.startActivity(intent)
-                } else {
-                    intent.getStringExtra("browser_fallback_url")?.let {
-                        view.loadUrl(it)
-                    }
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-            return true
-        }
-
         // The other torrent apps are not asked: the user is already in an app that downloads them
         if (TorrentLink.parse(url) is TorrentLink.Magnet) {
             view.context.startActivity(AddDownloadActivity.createIntent(view.context, request.url))
             return true
         }
 
-        // Handle ALL other schemes (deep links)
-        try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            val pm = view.context.packageManager
+        // Handle intent:// URIs and ALL other schemes (deep links)
+        val externalLink = externalLinkOf(url, request.isForMainFrame, request.hasGesture())
+        val isAppOpened = externalLink.app?.let { openApp(view.context, it) } ?: false
+        if (!isAppOpened) {
+            externalLink.fallbackUrl?.let { view.loadUrl(it) }
+        }
+        return true
+    }
 
-            if (intent.resolveActivity(pm) != null) {
-                view.context.startActivity(intent)
-            }
+    // the system hides most of the installed apps from us: the only way to know is to try
+    private fun openApp(context: Context, intent: Intent): Boolean {
+        return try {
+            context.startActivity(intent)
+            true
         } catch (e: Exception) {
             e.printStackTrace()
+            false
         }
+    }
 
+    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        onRendererGone(view.windowVisibility == View.VISIBLE)
+        // otherwise the system closes the app, with its downloads
         return true
     }
 }

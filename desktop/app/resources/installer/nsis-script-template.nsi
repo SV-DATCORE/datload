@@ -76,8 +76,16 @@ InstallDir "$LOCALAPPDATA\${APP_NAME}"
 
 
 !define INSTALL_DIR `$INSTDIR`
+!define START_MENU_SHORTCUT "$SMPROGRAMS\${APP_DISPLAY_NAME}\${APP_DISPLAY_NAME}.lnk"
+!define DESKTOP_SHORTCUT "$DESKTOP\${APP_DISPLAY_NAME}.lnk"
 !define OPEN_LINK_COMMAND `"${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe" "%1"`
+; the folder of the version that is already installed, empty for a first installation
+Var previousInstallPath
+
 Function .onInit
+
+    ; the first section writes it again, so it is read before
+    ReadRegStr $previousInstallPath SHCTX "${REG_APP_KEY}" "InstallPath"
 
     ; Call RestorePreviousInstallLocation
 
@@ -161,7 +169,7 @@ VIProductVersion "${APP_VERSION_WITH_BUILD}"
 !macroend
 
 Function RunMainBinary
-   Exec "${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe"
+   Exec '"${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe"'
 FunctionEnd
 
 !macro closeProcess executableName
@@ -199,7 +207,7 @@ FunctionEnd
 
 !macro CreateStartMenu
 	createDirectory "$SMPROGRAMS\${APP_DISPLAY_NAME}"
-	createShortCut "$SMPROGRAMS\${APP_DISPLAY_NAME}\${APP_DISPLAY_NAME}.lnk" "${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe"
+	createShortCut "${START_MENU_SHORTCUT}" "${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe"
 !macroend
 
 !macro RemoveStartMenu
@@ -271,11 +279,11 @@ FunctionEnd
 !macroend
 
 !macro CreateDesktopShortcut
-    CreateShortcut "$DESKTOP\${APP_DISPLAY_NAME}.lnk" "${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe"
+    CreateShortcut "${DESKTOP_SHORTCUT}" "${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe"
 !macroend
 
 !macro RemoveDesktopShortCut
-	Delete "$DESKTOP\${APP_DISPLAY_NAME}.lnk"
+	Delete "${DESKTOP_SHORTCUT}"
 !macroend
 
 Function .onInstSuccess
@@ -316,18 +324,33 @@ Section "${APP_DISPLAY_NAME}"
     WriteRegStr SHCTX "${REG_APP_KEY}" "Version" "${APP_VERSION}"
 SectionEnd
 
+; updates are silent and run every section: they must not put back a shortcut that the user has unticked or deleted
 Section "$(TEXT_START_MENU)"
-    !insertmacro CreateStartMenu
+    ${IfNot} ${Silent}
+    ${OrIf} $previousInstallPath == ""
+    ${OrIf} ${FileExists} "${START_MENU_SHORTCUT}"
+        !insertmacro CreateStartMenu
+    ${EndIf}
 SectionEnd
 
 Section "$(TEXT_DESKTOP_SHORTCUT)"
-    !insertmacro CreateDesktopShortcut
+    ${IfNot} ${Silent}
+    ${OrIf} $previousInstallPath == ""
+    ${OrIf} ${FileExists} "${DESKTOP_SHORTCUT}"
+        !insertmacro CreateDesktopShortcut
+    ${EndIf}
 SectionEnd
 
 Section "$(TEXT_DEEPLINK)"
-    WriteRegStr SHCTX "Software\Classes\${DEEPLINK_SCHEME}" "" "URL:${APP_DISPLAY_NAME}"
-    WriteRegStr SHCTX "Software\Classes\${DEEPLINK_SCHEME}" "URL Protocol" ""
-    WriteRegStr SHCTX "Software\Classes\${DEEPLINK_SCHEME}\shell\open\command" "" "$\"${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe$\" $\"%1$\""
+    ; the settings of the app can remove it, an update must not put it back
+    ReadRegStr $0 SHCTX "Software\Classes\${DEEPLINK_SCHEME}" ""
+    ${IfNot} ${Silent}
+    ${OrIf} $previousInstallPath == ""
+    ${OrIf} $0 != ""
+        WriteRegStr SHCTX "Software\Classes\${DEEPLINK_SCHEME}" "" "URL:${APP_DISPLAY_NAME}"
+        WriteRegStr SHCTX "Software\Classes\${DEEPLINK_SCHEME}" "URL Protocol" ""
+        WriteRegStr SHCTX "Software\Classes\${DEEPLINK_SCHEME}\shell\open\command" "" "$\"${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe$\" $\"%1$\""
+    ${EndIf}
 SectionEnd
 
 ; updates are silent and run every section: they must not add what the user has unticked
@@ -338,7 +361,15 @@ Section "-RememberTorrents"
 SectionEnd
 
 Section "$(TEXT_TORRENTS)"
-    ${IfNot} ${Silent}
+    ReadRegStr $0 SHCTX "${REG_APP_KEY}" "${REG_TORRENTS_VALUE}"
+    ReadRegStr $1 SHCTX "Software\Classes\${TORRENT_FILE_TYPE}" ""
+    ${If} ${Silent}
+    ${AndIf} $0 == "1"
+    ${AndIf} $1 == ""
+        ; it was there, so it was removed in the settings of the app
+        WriteRegStr SHCTX "${REG_APP_KEY}" "${REG_TORRENTS_VALUE}" "0"
+    ${ElseIfNot} ${Silent}
+    ${OrIf} $0 == ""
         WriteRegStr SHCTX "${REG_APP_KEY}" "${REG_TORRENTS_VALUE}" "1"
     ${EndIf}
     ReadRegStr $0 SHCTX "${REG_APP_KEY}" "${REG_TORRENTS_VALUE}"

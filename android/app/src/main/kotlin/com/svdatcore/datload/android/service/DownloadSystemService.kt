@@ -4,6 +4,7 @@ import android.app.Service
 import android.content.Intent
 import android.util.Log
 import androidx.core.app.ServiceCompat
+import com.svdatcore.datload.android.util.DatloadAppManager
 import com.svdatcore.datload.android.util.DatloadServiceNotificationManager
 import com.svdatcore.datload.android.util.AndroidConstants
 import com.svdatcore.datload.android.util.AndroidUi
@@ -15,6 +16,7 @@ import org.koin.core.component.inject
 
 class DownloadSystemService : Service(), KoinComponent {
     val datloadServiceNotificationManager: DatloadServiceNotificationManager by inject()
+    private val appManager: DatloadAppManager by inject()
     override fun onCreate() {
         _isServiceRunningFlow.value = true
         AndroidUi.boot()
@@ -29,6 +31,10 @@ class DownloadSystemService : Service(), KoinComponent {
         )
         datloadServiceNotificationManager.startUpdatingNotifications()
         Log.i("DownloadSystemService", "onStartCommand: service goes to foreground")
+        // when the system restarts this service, nothing else runs in the new process
+        if (!appManager.bootDownloadSystemAndService()) {
+            stopSelf()
+        }
         return START_STICKY
     }
 

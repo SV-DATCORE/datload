@@ -18,9 +18,9 @@ abstract class BaseNewDownload(
     val outputDir by option("--folder")
         .file(canBeFile = false)
     val name by option("--name")
-        .validate { FileNameValidator.isValidFileName(it) }
+        .validate { require(FileNameValidator.isValidFileName(it)) { "this is not a valid file name" } }
     val downloadPage by option("--download-page")
-        .validate { HttpUrlUtils.isValidUrl(it) }
+        .validate { require(HttpUrlUtils.isValidUrl(it)) { "this is not the address of a web page" } }
 
     val start by option(
         "--start",
@@ -39,20 +39,21 @@ abstract class BaseNewDownload(
 
     override suspend fun run() {
         val id = SingleInstanceManager.get().awokenAppIPCService().getService().useService {
-            it.addDownload(
-                NewDownloadTask(
-                    downloadSource = createDownload(),
-                    folder = outputDir?.path,
-                    name = name,
-                    queueId = queue,
-                    categoryId = category,
-                    startDownload = start,
-                    startQueue = startQueue
-                ),
-            )
+            it.addDownload(createTask())
         }
         throw PrintCompletionMessage(id.toString())
     }
+
+    protected fun createTask() = NewDownloadTask(
+        downloadSource = createDownload(),
+        // the app runs in another folder than this command, a relative path would lead it elsewhere
+        folder = outputDir?.absoluteFile?.normalize()?.path,
+        name = name,
+        queueId = queue,
+        categoryId = category,
+        startDownload = start,
+        startQueue = startQueue
+    )
 
     abstract fun createDownload(): IDownloadCredentialsFromIntegration
 
@@ -60,8 +61,11 @@ abstract class BaseNewDownload(
     // utilities
     fun ParameterHolder.headersOption() = option("--header", "-h")
         .convert {
-            val (key, value) = it.split('=', ':')
-            key to value
+            // only the first one separates the name from the value: cookies and addresses contain them too
+            val separator = it.indexOfFirst { char -> char == '=' || char == ':' }
+            val key = it.take(separator.coerceAtLeast(0)).trim()
+            if (key.isEmpty()) fail("a header needs a name and a value, like \"Referer: https://site.example/\"")
+            key to it.drop(separator + 1).trim()
         }
         .multiple()
 

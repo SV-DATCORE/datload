@@ -9,6 +9,7 @@ import okio.IOException
 import okio.Sink
 import okio.Source
 import java.io.SyncFailedException
+import java.nio.channels.ClosedChannelException
 
 class DatloadFileHandle(
     val delegate: FileHandle,
@@ -21,19 +22,25 @@ class DatloadFileHandle(
         ruined = true
     }
 
-    fun flushOrThrowIfRuined() {
+    /**
+     * @return false when the file is already closed: what was written may not be on the disk yet
+     */
+    fun flushOrThrowIfRuined(): Boolean {
         try {
             if (ruined) {
                 throw SyncFailedException("the sink ruined while writing")
             }
             delegate.flush()
-        } catch (e: Exception) {
+            return true
+        } catch (_: ClosedChannelException) {
+            return false
+        } catch (_: IllegalStateException) {
+            // okio says it this way
+            return false
+        } catch (e: IOException) {
             e.printStackTrace()
-            // ignore closed state but throw if sync failed by filesystem
-            if (e is IOException) {
-                markRuined(e)
-                throw e
-            }
+            markRuined(e)
+            throw e
         }
     }
 

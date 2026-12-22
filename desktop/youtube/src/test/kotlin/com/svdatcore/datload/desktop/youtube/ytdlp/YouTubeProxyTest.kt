@@ -2,12 +2,15 @@ package com.svdatcore.datload.desktop.youtube.ytdlp
 
 import com.svdatcore.core.downloader.connection.proxy.AutoConfigurableProxyProvider
 import com.svdatcore.core.downloader.connection.proxy.Proxy
+import com.svdatcore.core.downloader.connection.proxy.ProxyScriptException
 import com.svdatcore.core.downloader.connection.proxy.ProxyStrategy
 import com.svdatcore.core.downloader.connection.proxy.ProxyStrategyProvider
 import com.svdatcore.core.downloader.connection.proxy.ProxyType
 import com.svdatcore.core.downloader.connection.proxy.SystemProxySelectorProvider
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import mockwebserver3.MockResponse
@@ -20,6 +23,7 @@ import java.net.InetSocketAddress
 import java.net.ProxySelector
 import java.net.SocketAddress
 import java.net.URI
+import java.util.concurrent.TimeUnit
 
 class YouTubeProxyTest : FunSpec({
     val github = URI("https://github.com/yt-dlp/yt-dlp")
@@ -86,12 +90,28 @@ class YouTubeProxyTest : FunSpec({
     }
 
     test("without any proxy the connection is direct") {
-        val settings = Settings(ProxyStrategy.ByScript("missing"))
+        val settings = Settings(ProxyStrategy.UseSystem)
         settings.proxy.selector.select(github) shouldBe listOf(java.net.Proxy.NO_PROXY)
+        settings.strategy = ProxyStrategy.ByScript("https://corp/proxy.pac")
         settings.script = FixedSelector()
         settings.proxy.selector.select(github) shouldBe listOf(java.net.Proxy.NO_PROXY)
         // only tells the selector that answered
         settings.proxy.selector.connectFailed(github, InetSocketAddress(1), IOException("refused"))
+    }
+
+    test("a script which can't be read stops the request at once, until it can be read") {
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(MockResponse())
+            val settings = Settings(ProxyStrategy.ByScript("missing"))
+            val client = settings.proxy.applyTo(OkHttpClient.Builder()).callTimeout(10, TimeUnit.SECONDS).build()
+            val request = Request.Builder().url(server.url("/asset")).build()
+            shouldThrow<ProxyScriptException> { client.newCall(request).execute() }
+            settings.proxy.selector.select(github) shouldNotContain java.net.Proxy.NO_PROXY
+
+            settings.script = FixedSelector(java.net.Proxy.NO_PROXY)
+            client.newCall(request).execute().use { it.code } shouldBe 200
+        }
     }
 
     test("a client sends the proxy's password to the proxy, once") {

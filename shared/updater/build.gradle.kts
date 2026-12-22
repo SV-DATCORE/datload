@@ -38,4 +38,6 @@ kotlin {
 
 tasks.named<Test>("desktopTest") {
     useJUnitPlatform()
+    // see InstallScriptTest
+    inputs.file(rootProject.file("scripts/install.sh"))
 }

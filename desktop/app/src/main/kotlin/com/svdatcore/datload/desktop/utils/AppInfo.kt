@@ -4,9 +4,11 @@ import com.svdatcore.datload.desktop.AppArguments
 import com.svdatcore.datload.desktop.storage.DesktopDefinedPaths
 import com.svdatcore.datload.shared.util.AppVersion
 import com.svdatcore.datload.shared.util.SharedConstants
+import com.svdatcore.core.util.logger.appLogger
 import com.svdatcore.core.util.platform.Platform
 import okio.Path.Companion.toOkioPath
 import java.io.File
+import java.io.IOException
 
 object FileNameConstants {
     const val mainApp = "Datload"
@@ -71,7 +73,7 @@ object AppInfo {
             }
     }
 
-    private fun getUserDataDir(): File {
+    internal fun getUserDataDir(): File {
         val dataDirName = SharedConstants.dataDirName
         return File(System.getProperty("user.home"), dataDirName)
     }
@@ -84,6 +86,16 @@ object AppInfo {
 
 fun AppInfo.isAppInstalled(): Boolean {
     return AppInfo.currentExecutable != null
+}
+
+/** A portable folder is left alone: the user chose it, and can share it between accounts. */
+fun AppInfo.closeDataDirToOtherAccounts() {
+    if (dataDir != getUserDataDir()) return
+    try {
+        dataDir.toPath().closeToOtherAccounts()
+    } catch (e: IOException) {
+        appLogger.e(e) { "can't close $dataDir to the other accounts" }
+    }
 }
 
 fun AppInfo.isInIDE(): Boolean {

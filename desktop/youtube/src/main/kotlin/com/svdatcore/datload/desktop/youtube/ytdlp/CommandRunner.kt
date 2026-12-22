@@ -11,8 +11,10 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 sealed interface CommandEvent {
     data class Line(val text: String, val isError: Boolean) : CommandEvent
@@ -91,16 +93,25 @@ class SystemCommandRunner : CommandRunner {
     }
 
     private fun stop(process: Process) {
-        killTree(process)
-        process.waitFor(STOP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        // a child may still hold the file it was writing, which is about to be deleted
+        val exits = (killTree(process) + process.toHandle()).map { it.onExit() }
+        try {
+            CompletableFuture.allOf(*exits.toTypedArray()).get(STOP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        } catch (_: TimeoutException) {
+            // the system does not manage to stop one of them
+        }
         running -= process
     }
 
-    private fun killTree(process: Process) {
+    /**
+     * @return the children, which can't be found any more from [process]
+     */
+    private fun killTree(process: Process): List<ProcessHandle> {
         // the children first: once their parent is gone nothing links them to it
         val children = process.descendants().toList()
         process.destroyForcibly()
         children.forEach { it.destroyForcibly() }
+        return children
     }
 
     private companion object {

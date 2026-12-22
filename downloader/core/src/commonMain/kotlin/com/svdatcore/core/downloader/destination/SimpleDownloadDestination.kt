@@ -120,9 +120,7 @@ class SimpleDownloadDestination(
 
     override fun flush() {
         val handle = synchronized(this) { _fileHandle }
-        if (handle != null) {
-            handle.flushOrThrowIfRuined()
-        } else {
+        if (handle == null || !handle.flushOrThrowIfRuined()) {
             // the last connection has just closed the file, which is not a proof that it is on the disk
             val file = if (fileToWrite.exists()) fileToWrite else outputFile
             file.syncToDisk()

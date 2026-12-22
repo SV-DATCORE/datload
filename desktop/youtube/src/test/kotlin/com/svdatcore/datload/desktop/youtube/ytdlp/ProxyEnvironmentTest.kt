@@ -1,8 +1,10 @@
 package com.svdatcore.datload.desktop.youtube.ytdlp
 
 import com.svdatcore.core.downloader.connection.proxy.Proxy
+import com.svdatcore.core.downloader.connection.proxy.ProxyScriptException
 import com.svdatcore.core.downloader.connection.proxy.ProxyStrategy
 import com.svdatcore.core.downloader.connection.proxy.ProxyType
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.net.InetSocketAddress
@@ -50,6 +52,17 @@ class ProxyEnvironmentTest : FunSpec({
 
     test("without an answer nothing is imposed") {
         environment(ProxyStrategy.UseSystem) shouldBe emptyMap()
-        environment(ProxyStrategy.UseSystem, system = selector(java.net.Proxy.NO_PROXY)) shouldBe emptyMap()
+    }
+
+    test("the proxies of the environment are ignored when the system or the script wants a direct connection") {
+        val direct = environment(ProxyStrategy.Direct)
+        val answer = selector(java.net.Proxy.NO_PROXY)
+        environment(ProxyStrategy.UseSystem, system = answer) shouldBe direct
+        environment(ProxyStrategy.ByScript("http://pac"), script = answer) shouldBe direct
+        ProxyEnvironment.hasProxy(direct) shouldBe false
+    }
+
+    test("nothing is started without the script which chooses the proxy") {
+        shouldThrow<ProxyScriptException> { environment(ProxyStrategy.ByScript("http://pac")) }
     }
 })

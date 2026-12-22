@@ -152,6 +152,35 @@ class BrowserComponent(
         }
     }
 
+    /**
+     * The web view of this tab is dead and can only be thrown away: a new tab takes its place and loads the page again.
+     * A page that is too heavy for the phone would never stop doing it, so it is closed the second time.
+     */
+    fun onRendererGone(tabId: DatloadBrowserTabId, wasOnScreen: Boolean) {
+        val deadTab = tabs.value.tabs.find { it.tabId == tabId } ?: return
+        val deadState = deadTab.tabState
+        val url = deadState.lastLoadedUrl ?: (deadState.content as? WebContent.Url)?.url
+        if (wasOnScreen && url != null && url == deadTab.lastCrashedUrl) {
+            closeTab(tabId)
+            return
+        }
+        val newTab = DatloadBrowserTab(
+            tabId = UUID.randomUUID().toString(),
+            tabState = WebViewState(WebContent.fromNullableUrl(url)).apply {
+                // the page is only loaded once the tab is shown, the list of the tabs needs its name before
+                lastLoadedUrl = url
+                pageTitle = deadState.pageTitle
+                pageIcon = deadState.pageIcon
+            },
+            lastCrashedUrl = if (wasOnScreen) url else deadTab.lastCrashedUrl,
+        )
+        tabs.update { currentTabState ->
+            currentTabState.copy(
+                tabs = currentTabState.tabs.map { if (it.tabId == tabId) newTab else it },
+            )
+        }
+    }
+
     fun addToBookmarks(
         bookmark: BrowserBookmark,
         replaceWith: BrowserBookmark?,
@@ -390,6 +419,8 @@ typealias DatloadBrowserTabId = String
 data class DatloadBrowserTab(
     val tabId: DatloadBrowserTabId,
     val tabState: WebViewState,
+    /** the page that was on the screen when the renderer of this tab died */
+    val lastCrashedUrl: String? = null,
 ) {
     companion object {
         val blankPage = "about:blank"

@@ -23,20 +23,26 @@ class MacOSStartupDesktop(
     override fun install() {
         val file = getFile()
 
-        val plistContent = buildString {
+        file.bufferedWriter().use { it.write(plistContent()) }
+
+        runLaunchctlCommand(LOAD_COMMAND, file.path)
+    }
+
+    internal fun plistContent(): String {
+        return buildString {
             appendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
             appendLine("<plist version=\"1.0\">")
             appendLine("<dict>")
             appendLine("\t<key>Label</key>")
-            appendLine("\t<string>${super.name}.startup</string>")
+            appendLine("\t<string>${super.name.xmlEscape()}.startup</string>")
             appendLine("\t<key>ProgramArguments</key>")
             appendLine("\t<array>")
             appendLine("\t\t<string>/usr/bin/open</string>")
             appendLine("\t\t<string>-a</string>")
-            appendLine("\t\t<string>${super.path}</string>")
+            appendLine("\t\t<string>${super.path.xmlEscape()}</string>")
             appendLine("\t\t<string>--args</string>")
             args.forEach {
-                appendLine("\t\t<string>$it</string>")
+                appendLine("\t\t<string>${it.xmlEscape()}</string>")
             }
             appendLine("\t</array>")
             appendLine("\t<key>RunAtLoad</key>")
@@ -46,10 +52,11 @@ class MacOSStartupDesktop(
             appendLine("</dict>")
             appendLine("</plist>")
         }
+    }
 
-        file.bufferedWriter().use { it.write(plistContent) }
-
-        runLaunchctlCommand(LOAD_COMMAND, file.path)
+    // a folder can have these characters in its name, launchctl refuses the whole file then
+    private fun String.xmlEscape(): String {
+        return replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     }
 
     override fun uninstall() {

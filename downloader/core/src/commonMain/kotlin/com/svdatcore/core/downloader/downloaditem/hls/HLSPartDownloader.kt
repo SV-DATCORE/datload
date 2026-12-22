@@ -20,6 +20,8 @@ class HLSPartDownloader(
     private val credentials: IHLSCredentials,
     private val client: HttpDownloaderClient,
     private val speedLimiters: List<SpeedLimiter>,
+    /** true for the first segment of a video saved as .ts */
+    private val isTransportStreamStart: Boolean = false,
 ) : PartDownloader<
         MediaSegment
         >(
@@ -63,7 +65,8 @@ class HLSPartDownloader(
             }
         }
         part.length = connect.responseInfo.contentLength
-        return connect.let {
+        val verified = if (isTransportStreamStart) connect.expectTransportStream(fullLink) else connect
+        return verified.let {
             it.copy(
                 source = speedLimiters.fold(meter.measure(it.source)) { acc, thr ->
                     thr.source(acc)

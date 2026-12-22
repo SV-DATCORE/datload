@@ -11,6 +11,7 @@ import com.svdatcore.core.downloader.downloaditem.contexts.ResumedBy
 import com.svdatcore.core.downloader.downloaditem.DownloadJobStatus
 import com.svdatcore.core.downloader.downloaditem.DownloadStatus
 import com.svdatcore.core.downloader.downloaditem.contexts.ResumingInfo
+import com.svdatcore.core.downloader.exception.DownloadDiscardedException
 import com.svdatcore.core.downloader.utils.DuplicateFilterByPath
 import com.svdatcore.core.downloader.utils.EmptyFileCreator
 import com.svdatcore.core.downloader.utils.FileNameUtil
@@ -174,16 +175,21 @@ class DownloadManager(
         return job
     }
 
+    /** The completed downloads have no job: two actions on one of them at the same time must share the new one. */
+    private fun getOrCreateJob(downloadItem: IDownloadItem, onCreated: () -> Unit = {}): DownloadJob {
+        return synchronized(jobModificationLock) {
+            getDownloadJob(downloadItem.id) ?: createJob(downloadItem).also { onCreated() }
+        }
+    }
+
     suspend fun deleteDownload(
         id: Long,
         alsoRemoveFile: (IDownloadItem) -> Boolean,
         context: DownloadItemContext = EmptyContext,
     ) {
-        kotlin.runCatching { pause(id) }
+        kotlin.runCatching { getDownloadJob(id)?.pause(DownloadDiscardedException()) }
         val itemToDelete = dlListDb.getById(id) ?: return
-        val job = getDownloadJob(id) ?: run {
-            createJob(itemToDelete).apply { boot() }
-        }
+        val job = getOrCreateJob(itemToDelete).apply { boot() }
         // at this point: job will be created (and booted) if it was not created before
         contextContainer.updateContext(id) { it + context }
         val removeOutputFile = if (itemToDelete.status == DownloadStatus.Completed) {
@@ -231,7 +237,7 @@ class DownloadManager(
     suspend fun resume(id: Long, context: DownloadItemContext = EmptyContext) {
         val job = getDownloadJob(id) ?: run {
             dlListDb.getById(id)?.let {
-                createJob(it)
+                getOrCreateJob(it)
             }
         }
         job?.let {
@@ -243,7 +249,7 @@ class DownloadManager(
     suspend fun reset(id: Long, context: DownloadItemContext = EmptyContext) {
         val job = getDownloadJob(id) ?: run {
             dlListDb.getById(id)?.let {
-                createJob(it)
+                getOrCreateJob(it)
             }
         }
         job?.let {
@@ -378,11 +384,8 @@ class DownloadManager(
         context: DownloadItemContext = EmptyContext,
     ) {
         downloadJobs.filter {
-            when (it.status.value) {
-                // without this, a download which waits for the network would start again by itself
-                DownloadJobStatus.Downloading, DownloadJobStatus.Resuming, is DownloadJobStatus.Retrying -> true
-                else -> false
-            }
+            // also the ones which prepare their file or wait for the network: they would start by themselves
+            it.status.value is DownloadJobStatus.IsActive
         }.map {
             scope.async {
                 pause(it.id, context)
@@ -430,8 +433,7 @@ class DownloadManager(
         var wasCreated = false
         val job = getDownloadJob(id) ?: run {
             dlListDb.getById(id)?.let {
-                wasCreated = true
-                createJob(it)
+                getOrCreateJob(it, onCreated = { wasCreated = true })
             }
         } ?: return
         val updated = job.changeConfig(updater, downloadJobExtraConfig)

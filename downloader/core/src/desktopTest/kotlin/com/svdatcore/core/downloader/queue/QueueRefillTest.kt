@@ -99,6 +99,22 @@ class QueueRefillTest : FunSpec({
         }
     }
 
+    test("the place of a file which is removed from the queue is given to the next one") {
+        withQueue(listOf(1, 2), maxConcurrent = 1) { queue, control, _ ->
+            // it goes on, but without the queue
+            queue.removeFromQueue(1)
+            eventually(AFTER_THE_WAIT) { control.started shouldContainExactly listOf(1L, 2) }
+        }
+    }
+
+    test("the end of a queue is not announced because its last file is removed from it") {
+        withQueue(listOf(1), maxConcurrent = 1) { queue, _, events ->
+            queue.removeFromQueue(listOf(1))
+            delay(800.milliseconds)
+            events shouldBe emptyList()
+        }
+    }
+
     test("a file completed while other ones are being stopped does not start them again") {
         withQueue(listOf(1, 2, 3, 4, 5), maxConcurrent = 3) { _, control, _ ->
             control.cancel(1)

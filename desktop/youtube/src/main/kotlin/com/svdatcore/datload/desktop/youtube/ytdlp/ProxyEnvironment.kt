@@ -1,6 +1,7 @@
 package com.svdatcore.datload.desktop.youtube.ytdlp
 
 import com.svdatcore.core.downloader.connection.proxy.Proxy
+import com.svdatcore.core.downloader.connection.proxy.ProxyScriptException
 import com.svdatcore.core.downloader.connection.proxy.ProxyStrategy
 import com.svdatcore.core.downloader.connection.proxy.ProxyType
 import java.net.InetSocketAddress
@@ -15,16 +16,18 @@ import java.net.URLEncoder
 object ProxyEnvironment {
     internal val site = URI("https://www.youtube.com/")
 
+    /** @throws ProxyScriptException */
     fun of(
         strategy: ProxyStrategy,
         scriptSelector: (scriptPath: String) -> ProxySelector?,
         systemSelector: () -> ProxySelector?,
     ): Map<String, String> {
         return when (strategy) {
-            ProxyStrategy.Direct -> variables(proxy = "", exceptions = "*")
+            ProxyStrategy.Direct -> withoutProxy()
             is ProxyStrategy.ManualProxy -> variables(strategy.proxy.toUrl())
-            is ProxyStrategy.ByScript -> fromSelector(scriptSelector(strategy.scriptPath))
-            ProxyStrategy.UseSystem -> fromSelector(systemSelector())
+            is ProxyStrategy.ByScript -> fromSelector(scriptSelector(strategy.scriptPath) ?: throw ProxyScriptException())
+            // when nothing is known about the system, the variables it may have still apply
+            ProxyStrategy.UseSystem -> systemSelector()?.let(::fromSelector).orEmpty()
         }
     }
 
@@ -32,6 +35,8 @@ object ProxyEnvironment {
      * the servers can only be tested directly when nothing stands in between
      */
     fun hasProxy(environment: Map<String, String>): Boolean = !environment["HTTPS_PROXY"].isNullOrEmpty()
+
+    private fun withoutProxy() = variables(proxy = "", exceptions = "*")
 
     private fun variables(proxy: String, exceptions: String = ""): Map<String, String> {
         val upperCase = mapOf(
@@ -43,9 +48,9 @@ object ProxyEnvironment {
         return upperCase + upperCase.mapKeys { (name) -> name.lowercase() }
     }
 
-    private fun fromSelector(selector: ProxySelector?): Map<String, String> {
-        val proxy = selector?.select(site)?.firstOrNull() ?: return emptyMap()
-        val address = proxy.address() as? InetSocketAddress ?: return emptyMap()
+    private fun fromSelector(selector: ProxySelector): Map<String, String> {
+        val proxy = selector.select(site)?.firstOrNull() ?: return withoutProxy()
+        val address = proxy.address() as? InetSocketAddress ?: return withoutProxy()
         val scheme = if (proxy.type() == java.net.Proxy.Type.SOCKS) SOCKS else HTTP
         return variables("$scheme://${address.hostString.asUrlHost()}:${address.port}")
     }

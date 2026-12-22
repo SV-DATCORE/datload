@@ -67,6 +67,8 @@ class TorrentLinkChecker(
     }
 
     override suspend fun actualCheck(credentials: TorrentDownloadCredentials): TorrentResponseInfo {
+        // only the chosen files have changed: the website must not be asked again for each of them
+        known.value?.takeIf { it.link == credentials.link }?.let { return it }
         val isSameTorrent = TorrentLink.leadToSameTorrent(credentials.link, initialLink)
         val saved = if (isSameTorrent) withContext(Dispatchers.IO) { savedMetadata() } else null
         return TorrentResponseInfo(

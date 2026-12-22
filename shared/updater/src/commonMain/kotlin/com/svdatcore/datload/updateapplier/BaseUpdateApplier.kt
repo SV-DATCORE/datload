@@ -22,34 +22,40 @@ abstract class BaseUpdateApplier : UpdateApplier {
         }
         preparing = true
 
-        val downloadSource = getBestDownloadSource(updateInfo)
-        val updatePreparer = getUpdatePreparer()
-        val preparedUpdate = try {
-            updatePreparer.prepareUpdate(downloadSource)
-        } catch (e: Exception) {
-            preparing = false
-            throw e
-        }
-        if (!preparedUpdate.isValid()) {
-            preparing = false
-            return
-        }
-        val updateInstaller = getUpdateInstaller(preparedUpdate)
-//        updateDownloader.removeUpdate(updateInfo)
+        var installationStarted = false
         try {
-            updateInstaller.installUpdate()
-        } catch (e: Exception) {
-            throw RuntimeException(
-                buildString {
-                    appendLine("can't start installation")
-                    e.localizedMessage?.let(this::append)
-                },
-                e,
-            )
+            val downloadSource = getBestDownloadSource(updateInfo)
+            val updatePreparer = getUpdatePreparer()
+            val preparedUpdate = updatePreparer.prepareUpdate(downloadSource)
+            if (!preparedUpdate.isValid()) {
+                return
+            }
+            val updateInstaller = getUpdateInstaller(preparedUpdate)
+//            updateDownloader.removeUpdate(updateInfo)
+            try {
+                updateInstaller.installUpdate()
+            } catch (e: Exception) {
+                throw RuntimeException(
+                    buildString {
+                        appendLine("can't start installation")
+                        e.localizedMessage?.let(this::append)
+                    },
+                    e,
+                )
+            }
+            installationStarted = true
+        } finally {
+            preparing = installationStarted && installationStopsTheApp
         }
     }
 
     protected var preparing: Boolean = false
+
+    /**
+     * true when the installer is about to stop the app: the user must not start a second one in the meantime.
+     * otherwise the app stays open, and the user can try again after a refusal
+     */
+    protected open val installationStopsTheApp: Boolean = true
 
     protected fun extension(name: String): String {
         return name.substringAfterLast('.', "")

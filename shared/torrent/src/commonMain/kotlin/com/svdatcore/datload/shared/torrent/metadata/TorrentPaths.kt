@@ -1,5 +1,8 @@
 package com.svdatcore.datload.shared.torrent.metadata
 
+import java.util.TreeSet
+import okio.utf8Size
+
 /**
  * The names in a torrent are chosen by a stranger: they must never lead out of the download folder, and they must be
  * accepted by the disk, whatever the system.
@@ -7,6 +10,9 @@ package com.svdatcore.datload.shared.torrent.metadata
 object TorrentPaths {
     private const val FALLBACK = "torrent"
     private const val MAX_NAME_LENGTH = 150
+
+    // Linux and Android accept 255, some are left for the number of [distinct]
+    private const val MAX_NAME_BYTES = 240L
     private const val MAX_EXTENSION_LENGTH = 16
     private val separators = Regex("""[/\\]""")
 
@@ -36,18 +42,23 @@ object TorrentPaths {
     }
 
     /**
-     * Cleaning two names may give the same one, and for Windows and macOS `a.txt` is also `A.TXT`.
+     * Cleaning two names may give the same one, and for Windows and macOS `a.txt` is also `A.TXT`. A file can't have the
+     * name of a folder either: the file is the one that gets another name.
      *
      * A torrent may have been made to have thousands of them: the search continues from the last number.
      */
     fun distinct(paths: List<String>): List<String> {
         val taken = HashSet<String>(paths.size)
         val lastNumbers = HashMap<String, Int>()
+        val sorted = paths.mapTo(TreeSet()) { it.lowercase() }
+        // a very deep path would have too many folders to list them all
+        fun isFolder(key: String) = sorted.ceiling("$key/")?.startsWith("$key/") == true
+        fun take(key: String) = !isFolder(key) && taken.add(key)
         return paths.map { path ->
             val key = path.lowercase()
-            if (taken.add(key)) return@map path
+            if (take(key)) return@map path
             var number = lastNumbers[key] ?: 0
-            do number++ while (!taken.add(numbered(path, number).lowercase()))
+            do number++ while (!take(numbered(path, number).lowercase()))
             lastNumbers[key] = number
             numbered(path, number)
         }
@@ -60,10 +71,18 @@ object TorrentPaths {
     }
 
     private fun limitLength(name: String): String {
-        if (name.length <= MAX_NAME_LENGTH) return name
+        if (name.length <= MAX_NAME_LENGTH && name.utf8Size() <= MAX_NAME_BYTES) return name
         val (base, extension) = splitExtension(name)
         val length = MAX_NAME_LENGTH - extension.length
-        val end = if (base[length - 1].isHighSurrogate()) length - 1 else length
+        var bytes = extension.utf8Size()
+        var end = 0
+        while (end < base.length) {
+            // an emoji is made of two characters, half of it means nothing
+            val next = end + Character.charCount(base.codePointAt(end))
+            bytes += base.utf8Size(end, next)
+            if (next > length || bytes > MAX_NAME_BYTES) break
+            end = next
+        }
         return base.take(end).trimEnd(' ', '.') + extension
     }
 

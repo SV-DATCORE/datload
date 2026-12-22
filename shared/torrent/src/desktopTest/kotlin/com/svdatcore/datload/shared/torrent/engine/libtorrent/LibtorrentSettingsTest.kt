@@ -26,7 +26,7 @@ class LibtorrentSettingsTest : FunSpec({
             val active = session.settings()
             active.getInteger(int_types.peer_connect_timeout.swigValue()) shouldBe 45
             active.getInteger(int_types.handshake_timeout.swigValue()) shouldBe 45
-            active.getInteger(int_types.min_reconnect_time.swigValue()) shouldBe 8
+            active.getInteger(int_types.min_reconnect_time.swigValue()) shouldBe 60
             active.getInteger(int_types.utp_connect_timeout.swigValue()) shouldBe 6_000
             active.getInteger(int_types.tracker_receive_timeout.swigValue()) shouldBe 30
             active.getInteger(int_types.tracker_completion_timeout.swigValue()) shouldBe 45

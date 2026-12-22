@@ -2,15 +2,20 @@ package com.svdatcore.core.downloader.connection
 
 import com.svdatcore.core.downloader.connection.proxy.AutoConfigurableProxyProvider
 import com.svdatcore.core.downloader.connection.proxy.Proxy
+import com.svdatcore.core.downloader.connection.proxy.ProxyScriptException
 import com.svdatcore.core.downloader.connection.proxy.ProxyStrategy
 import com.svdatcore.core.downloader.connection.proxy.ProxyType
 import com.svdatcore.core.downloader.connection.proxy.SystemProxySelectorProvider
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
+import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import okhttp3.Credentials
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
@@ -19,6 +24,7 @@ import java.net.ProxySelector
 import java.net.SocketAddress
 import java.net.URI
 import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 
@@ -52,7 +58,10 @@ class ProxiedHttpClientsTest : FunSpec({
 
     test("without a proxy, the client is the same") {
         clients.getClient(ProxyStrategy.Direct) shouldBeSameInstanceAs directClient
-        clients.getClient(ProxyStrategy.ByScript("missing")) shouldBeSameInstanceAs directClient
+    }
+
+    test("a script which can't be read is not a reason to connect directly") {
+        shouldThrow<ProxyScriptException> { clients.getClient(ProxyStrategy.ByScript("missing")) }
     }
 
     test("the connections of a proxy can be used again") {
@@ -81,6 +90,42 @@ class ProxiedHttpClientsTest : FunSpec({
         } finally {
             proxyServer.close()
         }
+    }
+
+    /** what a proxy which refuses the password receives, when a file is asked through it */
+    fun requestsToRefusingProxy(address: String, block: (OkHttpClient, Request) -> Unit): List<RecordedRequest> {
+        val proxyServer = MockWebServer().also {
+            it.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest) = MockResponse(code = 407)
+            }
+            it.start()
+        }
+        try {
+            val client = clients.getClient(manual(proxyServer.port)).newBuilder()
+                .callTimeout(10, TimeUnit.SECONDS)
+                .build()
+            block(client, Request.Builder().url(address).build())
+            return List(proxyServer.requestCount) { proxyServer.takeRequest() }
+        } finally {
+            proxyServer.close()
+        }
+    }
+
+    val credentials = Credentials.basic("user", "secret")
+
+    test("a wrong password is given to the proxy only once") {
+        val requests = requestsToRefusingProxy("http://files.test/file") { client, request ->
+            client.newCall(request).execute().use { it.code } shouldBe 407
+        }
+        requests.map { it.headers["Proxy-Authorization"] } shouldBe listOf(null, credentials)
+    }
+
+    test("a wrong password is given only once for a secure link too") {
+        val requests = requestsToRefusingProxy("https://files.test/file") { client, request ->
+            shouldThrow<IOException> { client.newCall(request).execute() }
+        }
+        // for a tunnel, OkHttp does not wait until the proxy asks for the password
+        requests.map { it.method to it.headers["Proxy-Authorization"] } shouldBe listOf("CONNECT" to credentials)
     }
 
     test("another proxy of the system gives another client") {

@@ -83,6 +83,7 @@ kotlin {
                 implementation(libs.kotest.runner)
                 implementation(libs.kotest.assertions)
                 implementation(libs.mockk)
+                implementation(libs.kotlin.coroutines.test)
             }
         }
     }

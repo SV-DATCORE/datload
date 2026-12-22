@@ -6,6 +6,7 @@ import com.svdatcore.datload.desktop.utils.isAppInstalled
 import com.svdatcore.core.util.createParentDirectories
 import com.svdatcore.core.util.deleteIfExists
 import com.svdatcore.core.util.desktop.WindowsRegistry
+import com.svdatcore.core.util.exists
 import com.svdatcore.core.util.platform.Platform
 import com.svdatcore.core.util.writeText
 import kotlinx.serialization.json.Json
@@ -84,7 +85,8 @@ class WindowsNativeMessagingManifestApplier(json: Json) : NativeMessagingManifes
 }
 
 class MacosNativeMessagingManifestApplier(
-    json: Json
+    json: Json,
+    private val userDir: String = AppProperties.userDir,
 ) : NativeMessagingManifestApplier(json) {
 
     private val nativeMessagingFileName = "${AppInfo.packageName}.json"
@@ -92,7 +94,7 @@ class MacosNativeMessagingManifestApplier(
     // firefox and chromium paths are the same just app name is different
     private fun createNativeMessagingPath(appSupportDir: String) =
         Path(
-            AppProperties.userDir,
+            userDir,
             "Library/Application Support",
             appSupportDir,
             "NativeMessagingHosts",
@@ -104,8 +106,15 @@ class MacosNativeMessagingManifestApplier(
     )
 
     private val chromiumBasedNativeMessagingPaths = listOf(
+        // Brave and Opera read it too
         createNativeMessagingPath("Google/Chrome"),
         createNativeMessagingPath("Chromium"),
+    )
+
+    // written only when the browser is there, otherwise it would leave an empty folder of a browser never installed
+    private val installedBrowsersNativeMessagingPaths = listOf(
+        createNativeMessagingPath("Microsoft Edge"),
+        createNativeMessagingPath("Vivaldi"),
     )
 
     override fun updateManifests(manifests: NativeMessagingManifests) {
@@ -115,7 +124,11 @@ class MacosNativeMessagingManifestApplier(
         }
 
         val chromiumManifest = serialize(manifests.chromeNativeMessagingManifest)
-        chromiumBasedNativeMessagingPaths.forEach { path ->
+        val installedBrowsers = installedBrowsersNativeMessagingPaths.filter { path ->
+            val browserDir = path.parent?.parent
+            browserDir != null && browserDir.exists()
+        }
+        (chromiumBasedNativeMessagingPaths + installedBrowsers).forEach { path ->
             writeManifestContent(path, chromiumManifest)
         }
     }
@@ -125,7 +138,7 @@ class MacosNativeMessagingManifestApplier(
             path.deleteIfExists()
         }
 
-        chromiumBasedNativeMessagingPaths.forEach { path ->
+        (chromiumBasedNativeMessagingPaths + installedBrowsersNativeMessagingPaths).forEach { path ->
             path.deleteIfExists()
         }
     }

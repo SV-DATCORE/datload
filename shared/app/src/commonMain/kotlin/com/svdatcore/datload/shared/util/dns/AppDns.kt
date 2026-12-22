@@ -10,9 +10,11 @@ import okhttp3.internal.platform.Platform
 import java.net.InetAddress
 
 
+@OptIn(OkHttpInternalApi::class)
 class AppDns(
     private val parentClient: OkHttpClient,
-    private val dnsOptionProvider: DnsOptionProvider
+    private val dnsOptionProvider: DnsOptionProvider,
+    private val systemDns: Dns = Platform.get().systemDns,
 ) : Dns {
 
     private var lastUsedDns = singleEntryCache<DNSOption, Dns>(
@@ -25,7 +27,6 @@ class AppDns(
         }
     }
 
-    @OptIn(OkHttpInternalApi::class)
     private fun createDnsFromOptions(dnsOption: DNSOption): Dns {
         val dns = when (dnsOption) {
             is DNSOption.DnsOverHttps -> DnsOverHttps.Builder()
@@ -33,16 +34,34 @@ class AppDns(
                 .url(dnsOption.url.toHttpUrl())
                 .build()
 
-            DNSOption.System -> Platform.get().systemDns
+            DNSOption.System -> systemDns
         }
         return dns
     }
 
+    private fun getDelegateFor(hostname: String): Dns {
+        return if (isLocalName(hostname)) systemDns else getDelegate()
+    }
+
+    /**
+     * Only the system knows the computers of the local network. A server on the internet can't find them, and it has no
+     * reason to hear about them.
+     */
+    private fun isLocalName(hostname: String): Boolean {
+        val name = hostname.removeSuffix(".")
+        // like "nas" or "localhost"
+        return '.' !in name || localSuffixes.any { name.endsWith(it, ignoreCase = true) }
+    }
+
     override fun lookup(hostname: String): List<InetAddress> {
-        return getDelegate().lookup(hostname)
+        return getDelegateFor(hostname).lookup(hostname)
     }
 
     override fun newCall(request: Dns.Request): Dns.Call {
-        return getDelegate().newCall(request)
+        return getDelegateFor(request.hostname).newCall(request)
+    }
+
+    private companion object {
+        val localSuffixes = listOf(".local", ".lan", ".home.arpa", ".internal")
     }
 }

@@ -3,6 +3,7 @@ package com.svdatcore.core.downloader.downloaditem
 import com.svdatcore.core.downloader.DownloadManager
 import com.svdatcore.core.downloader.destination.DownloadDestination
 import com.svdatcore.core.downloader.downloaditem.contexts.ResumingInfo
+import com.svdatcore.core.downloader.exception.DownloadDiscardedException
 import com.svdatcore.core.downloader.exception.DownloadIsInUnstableStateException
 import com.svdatcore.core.downloader.utils.ExceptionUtils
 import com.svdatcore.core.downloader.utils.throwIfCancelled
@@ -15,12 +16,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.measureTime
 
@@ -158,6 +160,14 @@ abstract class DownloadJob(
     }
 
     protected suspend fun onDownloadCanceled(throwable: Throwable) {
+        if (ExceptionUtils.isNormalCancellation(throwable) && ending.get() != Ending.NONE) {
+            if (throwable is DownloadDiscardedException) {
+                ending.compareAndSet(Ending.RUNNING, Ending.GIVEN_UP)
+            }
+            // everything is received, there is nothing left to stop. A file still being written can't be deleted either.
+            isDownloadActive.first { !it }
+            return
+        }
         _status.update { DownloadJobStatus.Canceled(throwable) }
         if (ExceptionUtils.isNormalCancellation(throwable)) {
             downloadItem.status = DownloadStatus.Paused
@@ -173,33 +183,45 @@ abstract class DownloadJob(
         downloadManager.onDownloadCanceled(downloadItem, throwable)
     }
 
-    private val isFinishing = AtomicBoolean(false)
+    private enum class Ending {
+        NONE,
+
+        /** the file is being completed, from the received parts */
+        RUNNING,
+
+        /** nobody wants the file anymore */
+        GIVEN_UP,
+    }
+
+    private val ending = AtomicReference(Ending.NONE)
 
     /**
      * When the last parts end at the same time, each of them calls this function.
      * Only the first call counts: finishing again would rewrite a file which is already completed.
      */
     protected fun onDownloadFinished() {
-        if (!isFinishing.compareAndSet(false, true)) {
+        if (!ending.compareAndSet(Ending.NONE, Ending.RUNNING)) {
             return
         }
         scope.launch {
             try {
                 getDestination().onAllPartsCompleted {
+                    if (ending.get() == Ending.GIVEN_UP) throw DownloadDiscardedException()
                     _status.value = DownloadJobStatus.PreparingFile(it)
                 }
             } catch (e: Exception) {
                 // the user can resume the download to try again
-                isFinishing.set(false)
+                ending.set(Ending.NONE)
                 pause(e)
                 return@launch
             }
             downloadItem.status = DownloadStatus.Completed
             downloadItem.completeTime = System.currentTimeMillis()
+            onDownloadFinishedBeforeSave()
+            // before the end is visible: the application may be waiting for it to close
+            saveState()
             _status.value = DownloadJobStatus.Finished
             _isDownloadActive.update { false }
-            onDownloadFinishedBeforeSave()
-            saveState()
             downloadManager.onDownloadFinished(downloadItem)
         }
     }

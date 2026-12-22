@@ -10,6 +10,8 @@ import com.svdatcore.core.downloader.utils.ExceptionUtils
 import com.svdatcore.core.downloader.utils.printStackIfNOtUsual
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
@@ -125,6 +127,7 @@ abstract class PartDownloader<
     private var lastException: Throwable? = null
 
     //just turn on (fast)
+    @OptIn(DelicateCoroutinesApi::class)
     fun start() {
         synchronized(this) {
             if (active) {
@@ -136,7 +139,8 @@ abstract class PartDownloader<
         val scope = CoroutineScope(SupervisorJob()).also {
             this.scope = it
         }
-        scope.launch {
+        // even when it is stopped at once, it must become inactive again: otherwise it could never be restarted
+        scope.launch(start = CoroutineStart.ATOMIC) {
             tries = 0
             lastCriticalException = null
             lastException = null

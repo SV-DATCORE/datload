@@ -6,7 +6,10 @@ set -euo pipefail
 
 APP_NAME="Datload"
 
-LOG_FILE="/tmp/datload-uninstaller.log"
+# not in /tmp: the file of another user of this computer would stop the script
+LOG_DIR="${XDG_CACHE_HOME:-$HOME/.cache}"
+LOG_FILE="$LOG_DIR/datload-uninstaller.log"
+mkdir -p "$LOG_DIR"
 
 # --- Custom Logger
 logger() {
@@ -14,10 +17,10 @@ logger() {
 
   if [[ "$1" == "error" ]]; then
     # Red color for errors
-    echo -e "${timestamp} -- Datload-Uninstaller [Error]: \033[0;31m$@\033[0m" | tee -a ${LOG_FILE}
+    echo -e "${timestamp} -- Datload-Uninstaller [Error]: \033[0;31m$@\033[0m" | tee -a "${LOG_FILE}"
   else
     # Default color for non-error messages
-    echo -e "${timestamp} -- Datload-Uninstaller [Info]: $@" | tee -a ${LOG_FILE}
+    echo -e "${timestamp} -- Datload-Uninstaller [Info]: $@" | tee -a "${LOG_FILE}"
   fi
 }
 

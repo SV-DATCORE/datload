@@ -5,12 +5,23 @@ import com.svdatcore.core.downloader.DownloadManagerEvents
 import com.svdatcore.core.downloader.DownloadSettings
 import com.svdatcore.core.downloader.DownloaderRegistry
 import com.svdatcore.core.downloader.NewDownloadItemProps
+import com.svdatcore.core.downloader.connection.Connection
+import com.svdatcore.core.downloader.connection.HttpDownloaderClient
+import com.svdatcore.core.downloader.connection.response.HttpResponseInfo
 import com.svdatcore.core.downloader.db.IDownloadListDb
 import com.svdatcore.core.downloader.db.IDownloadPartListDb
 import com.svdatcore.core.downloader.db.MemoryDownloadListDB
 import com.svdatcore.core.downloader.db.MemoryDownloadPartStatesDB
+import com.svdatcore.core.downloader.db.PartListFileStorage
+import com.svdatcore.core.downloader.db.TransactionalFileSaver
+import com.svdatcore.core.downloader.downloaditem.DownloadJobExtraConfig
+import com.svdatcore.core.downloader.downloaditem.DownloadJobStatus
 import com.svdatcore.core.downloader.downloaditem.DownloadStatus
 import com.svdatcore.core.downloader.downloaditem.EmptyContext
+import com.svdatcore.core.downloader.downloaditem.IDownloadItem
+import com.svdatcore.core.downloader.downloaditem.http.IHttpBasedDownloadCredentials
+import com.svdatcore.core.downloader.downloaditem.http.IHttpDownloadCredentials
+import com.svdatcore.core.downloader.exception.FileChangedException
 import com.svdatcore.core.downloader.part.MediaSegments
 import com.svdatcore.core.downloader.utils.EmptyFileCreator
 import com.svdatcore.core.downloader.utils.IDiskStat
@@ -20,12 +31,19 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.spec.tempdir
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -34,10 +52,12 @@ import mockwebserver3.SocketEffect
 import okio.Buffer
 import java.io.File
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -145,17 +165,32 @@ private class RenewedLinks(
     }
 }
 
+private class BrokenClient(private val error: Error) : HttpDownloaderClient() {
+    override suspend fun actualHead(credentials: IHttpDownloadCredentials, start: Long?, end: Long?) = throw error
+
+    override suspend fun actualConnect(
+        credentials: IHttpBasedDownloadCredentials,
+        start: Long?,
+        end: Long?,
+    ): Connection<HttpResponseInfo> = throw error
+}
+
 class HLSDownloadJobTest : FunSpec({
     val folder = tempdir()
 
-    fun downloadOf(link: String, name: String) = NewDownloadItemProps(
+    fun downloadOf(link: String, name: String, extraConfig: DownloadJobExtraConfig? = null) = NewDownloadItemProps(
         downloadItem = HLSDownloadItem(id = -1, folder = folder.path, name = name, dateAdded = 0, link = link),
-        extraConfig = null,
+        extraConfig = extraConfig,
         onDuplicateStrategy = OnDuplicateStrategy.Abort,
         context = EmptyContext,
     )
 
-    fun managerOf(name: String, dlListDb: IDownloadListDb, partListDb: IDownloadPartListDb) = DownloadManager(
+    fun managerOf(
+        name: String,
+        dlListDb: IDownloadListDb,
+        partListDb: IDownloadPartListDb,
+        client: HttpDownloaderClient = testClient,
+    ) = DownloadManager(
         dlListDb = dlListDb,
         partListDb = partListDb,
         settings = DownloadSettings(),
@@ -165,7 +200,7 @@ class HLSDownloadJobTest : FunSpec({
             },
             useSparseFile = { false },
         ),
-        downloaderRegistry = DownloaderRegistry().apply { add(HLSDownloader(lazy { testClient })) },
+        downloaderRegistry = DownloaderRegistry().apply { add(HLSDownloader(lazy { client })) },
         downloadDataFolder = folder.resolve("parts-$name"),
     )
 
@@ -174,6 +209,7 @@ class HLSDownloadJobTest : FunSpec({
         dispatcher: Dispatcher,
         dlListDb: IDownloadListDb = MemoryDownloadListDB(),
         partListDb: IDownloadPartListDb = MemoryDownloadPartStatesDB(),
+        isResumed: Boolean = true,
         block: suspend (manager: DownloadManager, id: Long) -> Unit,
     ) {
         val server = MockWebServer().also {
@@ -184,7 +220,7 @@ class HLSDownloadJobTest : FunSpec({
         try {
             manager.boot()
             val id = manager.addDownload(downloadOf(server.url("/film/index.m3u8").toString(), name))
-            manager.resume(id)
+            if (isResumed) manager.resume(id)
             block(manager, id)
         } finally {
             manager.scope.cancel()
@@ -346,11 +382,9 @@ class HLSDownloadJobTest : FunSpec({
     suspend fun DownloadManager.newLink() = getDownloadList().single().link.replace("/film/", "/new/")
 
     /** What the window that changes a link reads before the change is saved. */
-    suspend fun manifestOf(link: String) = HLSDownloadJobExtraConfig(
-        testClient.connect(HLSDownloadCredentials(link = link), null, null)
-            .use { HLSResponseInfo.fromConnection(it) }
-            .hlsManifest
-    )
+    suspend fun manifestOf(link: String) = testClient.connect(HLSDownloadCredentials(link = link), null, null)
+        .use { HLSResponseInfo.fromConnection(it) }
+        .let { HLSDownloadJobExtraConfig(it.hlsManifest, it.playlistUrl) }
 
     test("when the links have expired, only the missing segments are asked with the new ones") {
         val video = ExpiringVideo()
@@ -702,5 +736,319 @@ class HLSDownloadJobTest : FunSpec({
             folder.resolve("cancelled.ts").exists() shouldBe false
             manager.getDownloadList() shouldBe emptyList()
         }
+    }
+
+    test("a finished video is not lost when the application was closed while its segments were being deleted") {
+        val segments = (0..11).associate { "/film/part$it.ts" to "<part $it>" }
+        val server = HeldSegments(segments + ("/film/index.m3u8" to sameVideo(segments.keys.toList())), held = emptySet())
+        val savedItems = MemoryDownloadListDB()
+        val savedParts = MemoryDownloadPartStatesDB()
+
+        startDownload("finished.ts", server, savedItems, savedParts) { manager, id ->
+            manager.waitForCompletion()
+            eventually(10.seconds) { manager.downloadJobs shouldBe emptyList() }
+            val segmentFolder = folder.resolve("parts-finished.ts/$id").also { it.mkdirs() }
+            segments.values.withIndex().drop(5).forEach { (index, content) ->
+                segmentFolder.resolve("$index").writeText(content)
+            }
+            savedItems.update((manager.getDownloadList().single() as HLSDownloadItem).copy(status = DownloadStatus.Paused))
+            server.askedSegments.clear()
+
+            val nextManager = managerOf("finished.ts", savedItems, savedParts)
+            try {
+                nextManager.boot()
+                nextManager.resume(id)
+                nextManager.waitForCompletion()
+            } finally {
+                nextManager.scope.cancel()
+            }
+            server.askedSegments shouldContainExactlyInAnyOrder (0..4).map { "/film/part$it.ts" }
+        }
+        folder.resolve("finished.ts").readText() shouldBe segments.values.joinToString("")
+    }
+
+    /** The [block] runs while the segments are being joined: this goes on once it has called its last parameter. */
+    suspend fun whileJoining(
+        name: String,
+        dlListDb: IDownloadListDb = MemoryDownloadListDB(),
+        block: suspend (manager: DownloadManager, id: Long, goOn: () -> Unit) -> Unit,
+    ) {
+        val files = mapOf(
+            "/film/index.m3u8" to playlist("#EXTINF:4,", "a.ts", "#EXTINF:4,", "b.ts"),
+            "/film/a.ts" to "<a>",
+            "/film/b.ts" to "<b>",
+        )
+        val barrier = CyclicBarrier(3)
+        val isJoining = CompletableDeferred<Unit>()
+        val canGoOn = CountDownLatch(1)
+        startDownload(name, SimultaneousSegments(files, barrier), dlListDb) { manager, id ->
+            manager.scope.launch(Dispatchers.Unconfined) {
+                manager.downloadJobs.single().status.first { it is DownloadJobStatus.PreparingFile }
+                isJoining.complete(Unit)
+                // this is the thread which joins the segments
+                canGoOn.await(10, TimeUnit.SECONDS)
+            }
+            barrier.await(10, TimeUnit.SECONDS)
+            isJoining.await()
+            block(manager, id, canGoOn::countDown)
+        }
+    }
+
+    test("a video whose segments are being joined is completed before everything is stopped") {
+        val savedStatuses = Collections.synchronizedList(mutableListOf<DownloadStatus>())
+        val memory = MemoryDownloadListDB()
+        val savedItems = object : IDownloadListDb by memory {
+            override suspend fun update(item: IDownloadItem) {
+                memory.update(item)
+                savedStatuses += item.status
+            }
+        }
+
+        whileJoining("joined.ts", savedItems) { manager, _, goOn ->
+            val events = Collections.synchronizedList(mutableListOf<DownloadManagerEvents>())
+            manager.scope.launch(start = CoroutineStart.UNDISPATCHED) { manager.listOfJobsEvents.collect(events::add) }
+
+            val stop = manager.scope.launch(start = CoroutineStart.UNDISPATCHED) { manager.stopAll() }
+            delay(300.milliseconds)
+            stop.isActive shouldBe true
+            goOn()
+            stop.join()
+
+            // the application may be closed now
+            savedStatuses.last() shouldBe DownloadStatus.Completed
+            folder.resolve("joined.ts").readText() shouldBe "<a><b>"
+            eventually(10.seconds) { events.count { it is DownloadManagerEvents.OnJobCompleted } shouldBe 1 }
+            events.count { it is DownloadManagerEvents.OnJobCanceled } shouldBe 0
+        }
+    }
+
+    test("nothing stays in the folder when a video is deleted while its segments are being joined") {
+        whileJoining("deleted.ts") { manager, id, goOn ->
+            val removal = manager.scope.launch { manager.deleteDownload(id, { true }) }
+            // it waits: Windows can't delete a file which is still being written
+            withTimeoutOrNull(1.seconds) { removal.join() }
+            goOn()
+            removal.join()
+
+            folder.resolve("deleted.ts").exists() shouldBe false
+            segmentFilesOf("deleted.ts") shouldBe emptyList()
+            manager.getDownloadList() shouldBe emptyList()
+        }
+    }
+
+    test("a pause during the connection is announced once") {
+        val isAsked = CountDownLatch(1)
+        val server = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                isAsked.countDown()
+                return MockResponse.Builder().onResponseStart(SocketEffect.Stall).build()
+            }
+        }
+
+        startDownload("connecting.ts", server, isResumed = false) { manager, id ->
+            val cancellations = AtomicInteger()
+            manager.scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                manager.listOfJobsEvents.collect {
+                    if (it is DownloadManagerEvents.OnJobCanceled) cancellations.incrementAndGet()
+                }
+            }
+            manager.scope.launch { manager.resume(id) }
+            isAsked.await(10, TimeUnit.SECONDS) shouldBe true
+
+            manager.pause(id)
+
+            eventually(10.seconds) { cancellations.get() shouldBe 1 }
+            delay(300.milliseconds)
+            cancellations.get() shouldBe 1
+            manager.getDownloadList().single().status shouldBe DownloadStatus.Paused
+        }
+    }
+
+    test("a video paused at the moment of a failure does not start again by itself") {
+        val film = (0..19).associate { "/film/part$it.ts" to "<part $it>".repeat(1000) }
+        val films = SlowSegments(film + ("/film/index.m3u8" to sameVideo(film.keys.toList())))
+        val server = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val isFilm = request.url.encodedPath.startsWith("/film")
+                return if (isFilm) films.dispatch(request) else MockResponse(code = 503)
+            }
+        }
+
+        startDownload("slow-film.ts", server) { manager, _ ->
+            val link = manager.getDownloadList().single().link.replace("film", "other")
+            val id = manager.addDownload(downloadOf(link, "paused.ts"))
+            val job = manager.downloadJobs.single { it.id == id }
+            val isPaused = CompletableDeferred<Unit>()
+            manager.scope.launch(Dispatchers.Unconfined) {
+                manager.listOfJobsEvents.first { it is DownloadManagerEvents.OnJobWaiting }
+                // the thread which handles the failure is here: it prepares the next try after this pause
+                thread { runBlocking { manager.pause(id) } }.join()
+                isPaused.complete(Unit)
+            }
+            manager.resume(id)
+            isPaused.await()
+
+            delay(300.milliseconds)
+            job.status.value.shouldBeInstanceOf<DownloadJobStatus.Canceled>()
+            job.isDownloadActive.value shouldBe false
+        }
+    }
+
+    test("a video which is renamed during its download is paused, not still downloading") {
+        val segments = (0..11).associate { "/film/part$it.ts" to "<part $it>".repeat(100) }
+        val server = SlowSegments(segments + ("/film/index.m3u8" to sameVideo(segments.keys.toList())))
+
+        startDownload("old name.ts", server) { manager, id ->
+            eventually(10.seconds) { manager.getDownloadList().single().status shouldBe DownloadStatus.Downloading }
+
+            manager.updateDownloadItem(id, null) { it.name = "new name.ts" }
+
+            manager.getDownloadList().single().status shouldBe DownloadStatus.Paused
+        }
+    }
+
+    fun partsOnDisk(name: String) =
+        PartListFileStorage(folder.resolve("saved-$name").also { it.mkdirs() }, TransactionalFileSaver(Json))
+
+    suspend fun IDownloadPartListDb.segmentsOf(id: Long) = getParts(id) as MediaSegments
+
+    test("what is downloaded is known after a restart of the application, even if nothing more can be saved") {
+        val segments = (0..11).associate { "/film/part$it.ts" to "<part $it>" }
+        val held = listOf(10, 11)
+        val server = HeldSegments(
+            segments + ("/film/index.m3u8" to sameVideo(segments.keys.toList())),
+            held.map { "/film/part$it.ts" }.toSet(),
+        )
+        val savedItems = MemoryDownloadListDB()
+        val savedParts = partsOnDisk("restarted.ts")
+
+        startDownload("restarted.ts", server, savedItems, savedParts) { manager, id ->
+            (manager.downloadJobs.single() as HLSDownloadJob).waitForAllBut(held)
+            manager.pause(id)
+            manager.downloadJobs.single().close()
+            server.isOpen = true
+
+            val nextManager = managerOf("restarted.ts", savedItems, savedParts)
+            try {
+                nextManager.boot()
+                val job = nextManager.downloadJobs.single() as HLSDownloadJob
+                job.restoreState()
+                job.getParts().filterNot { it.isCompleted }.map { it.segmentIndex.toInt() } shouldBe held
+
+                nextManager.resume(id)
+                nextManager.waitForCompletion()
+                eventually(10.seconds) { savedParts.segmentsOf(id).list.all { it.isCompleted } shouldBe true }
+            } finally {
+                nextManager.scope.cancel()
+            }
+        }
+    }
+
+    test("the link of a playlist which was saved without it by the first version is saved") {
+        val savedItems = MemoryDownloadListDB()
+        val savedParts = partsOnDisk("first.ts")
+        val files = mapOf("/film/index.m3u8" to playlist("#EXTINF:4,", "a.ts"), "/film/a.ts" to "<a>")
+
+        startDownload("first.ts", HeldSegments(files, held = setOf("/film/a.ts")), savedItems, savedParts) { manager, id ->
+            manager.pause(id)
+            savedParts.setParts(id, savedParts.segmentsOf(id).copy(playlistLink = null))
+
+            val nextManager = managerOf("first.ts", savedItems, savedParts)
+            nextManager.boot()
+            nextManager.downloadJobs.single().saveState()
+            nextManager.scope.cancel()
+
+            savedParts.segmentsOf(id).playlistLink shouldBe manager.getDownloadList().single().link
+        }
+    }
+
+    test("a serious error of the application stops the download, which is announced") {
+        val manager = managerOf(
+            "broken.ts", MemoryDownloadListDB(), MemoryDownloadPartStatesDB(), BrokenClient(OutOfMemoryError("a test")),
+        )
+        try {
+            val id = manager.addDownload(downloadOf("http://localhost/film/index.m3u8", "broken.ts"))
+            val cancellations = AtomicInteger()
+            manager.scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                manager.listOfJobsEvents.collect {
+                    if (it is DownloadManagerEvents.OnJobCanceled) cancellations.incrementAndGet()
+                }
+            }
+
+            manager.resume(id)
+
+            eventually(10.seconds) { cancellations.get() shouldBe 1 }
+            manager.getDownloadList().single().status shouldBe DownloadStatus.Error
+        } finally {
+            manager.scope.cancel()
+        }
+    }
+
+    context("the segments of a playlist behind a redirection are found next to the playlist") {
+        val lines = arrayOf("#EXT-X-MAP:URI=\"init.mp4\"", "#EXTINF:4,", "a.m4s", "#EXTINF:4,", "/cdn/b.m4s")
+        val files = mapOf(
+            "/cdn/abc/index.m3u8" to playlist(*lines),
+            "/cdn/abc/init.mp4" to "<init>",
+            "/cdn/abc/a.m4s" to "<a>",
+            "/cdn/b.m4s" to "<b>",
+        )
+
+        fun redirectingServer() = object : Dispatcher() {
+            private val server = FileServer(files)
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.url.encodedPath != "/film/index.m3u8") return server.dispatch(request)
+                return MockResponse.Builder().code(302).setHeader("Location", "/cdn/abc/index.m3u8").build()
+            }
+        }
+
+        test("when the download reads the playlist") {
+            startDownload("redirected.mp4", redirectingServer()) { manager, _ -> manager.waitForCompletion() }
+            folder.resolve("redirected.mp4").readText() shouldBe "<init><a><b>"
+        }
+
+        test("when the window has already read it") {
+            startDownload("not started.mp4", redirectingServer(), isResumed = false) { manager, _ ->
+                val link = manager.getDownloadList().single().link
+                val id = manager.addDownload(downloadOf(link, "read before.mp4", manifestOf(link)))
+                manager.resume(id)
+                eventually(10.seconds) {
+                    manager.getDownloadList().single { it.id == id }.status shouldBe DownloadStatus.Completed
+                }
+            }
+            folder.resolve("read before.mp4").readText() shouldBe "<init><a><b>"
+        }
+    }
+
+    val unnamedSegments = playlist("#EXTINF:4,", "chunk?id=1", "#EXTINF:4,", "end?id=2")
+
+    test("a .ts stream is downloaded even if its links do not say what they are") {
+        val file = download(
+            "chunks.ts",
+            mapOf("/film/index.m3u8" to unnamedSegments, "/film/chunk" to "G<a>", "/film/end" to "G<b>"),
+        )
+
+        file.readText() shouldBe "G<a>G<b>"
+    }
+
+    test("a page which explains an error is not saved as a video") {
+        val files = FileServer(
+            mapOf("/film/index.m3u8" to unnamedSegments, "/film/chunk" to "<html>", "/film/end" to "G<b>")
+        )
+        val server = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val response = files.dispatch(request)
+                if (request.url.encodedPath != "/film/chunk") return response
+                return response.newBuilder().setHeader("Content-Type", "text/html; charset=utf-8").build()
+            }
+        }
+
+        startDownload("error page.ts", server) { manager, _ ->
+            val job = manager.downloadJobs.single()
+            eventually(10.seconds) {
+                job.status.value.shouldBeInstanceOf<DownloadJobStatus.Canceled>()
+                    .e.shouldBeInstanceOf<FileChangedException.GotAWebPage>()
+            }
+        }
+        folder.resolve("error page.ts").exists() shouldBe false
     }
 })

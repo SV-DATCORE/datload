@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12 and newer, keep it the same as backup_rules.xml.
+    The passwords and cookies stay on this phone: proxy, sites, downloads and in-app browser.
+    The downloads would be useless elsewhere anyway, their files and temporary data are not there.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path=".datload/config/options/proxySettings.json"/>
+        <exclude domain="file" path=".datload/config/options/perHostSettings.json"/>
+        <exclude domain="file" path=".datload/config/download_db"/>
+        <exclude domain="file" path=".datload/system"/>
+        <exclude domain="root" path="app_webview"/>
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path=".datload/config/options/proxySettings.json"/>
+        <exclude domain="file" path=".datload/config/options/perHostSettings.json"/>
+        <exclude domain="file" path=".datload/config/download_db"/>
+        <exclude domain="file" path=".datload/system"/>
+        <exclude domain="root" path="app_webview"/>
+    </device-transfer>
+</data-extraction-rules>

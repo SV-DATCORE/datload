@@ -15,6 +15,7 @@ class DownloadErrorMapperRegistryFactory {
             ResumeSupportChangedDownloadErrorMapper,
             TimeoutErrorMapper,
             SSLNotTrustedErrorMapper,
+            ProxyScriptDownloadErrorMapper,
             NotEnoughStorageAvailableExceptionMapper(),
             // at last
             DefaultDownloadErrorMapper,

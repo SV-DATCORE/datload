@@ -26,6 +26,8 @@
             android:usesCleartextTraffic="true"
             android:requestLegacyExternalStorage="true"
             android:label="@string/app_short_name"
+            android:dataExtractionRules="@xml/data_extraction_rules"
+            android:fullBackupContent="@xml/backup_rules"
     >
         <activity
                 android:name=".ui.MainActivity"
@@ -40,13 +42,13 @@
         </activity>
         <activity
                 android:name=".pages.singledownload.SingleDownloadPageActivity"
-                android:exported="true"
+                android:exported="false"
                 android:theme="@style/Theme.Datload.Transparent"
                 android:windowSoftInputMode="adjustResize"
         />
         <activity
                 android:name=".pages.downloaderror.DownloadErrorActivity"
-                android:exported="true"
+                android:exported="false"
                 android:theme="@style/Theme.Datload.Transparent"
                 android:windowSoftInputMode="adjustResize"
         />
@@ -56,7 +58,7 @@
                 android:exported="true"
                 android:theme="@style/Theme.Datload"
                 android:windowSoftInputMode="adjustResize"
-                android:configChanges="orientation"
+                android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
         >
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
@@ -132,7 +134,7 @@
 
         <activity
                 android:name=".pages.crashreport.CrashReportActivity"
-                android:exported="true"
+                android:exported="false"
                 android:theme="@style/Theme.Datload.Transparent"
                 android:windowSoftInputMode="adjustResize"
         />

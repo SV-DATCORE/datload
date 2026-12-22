@@ -33,7 +33,8 @@ class ReceivedTorrentFiles(private val context: Context) {
                 copy(uri, copy)
             } catch (e: IOException) {
                 giveUp(copy, e)
-            } catch (e: SecurityException) {
+            } catch (e: RuntimeException) {
+                // the right to read it may be gone, and the errors of the other app come here as they are
                 giveUp(copy, e)
             }
             copy

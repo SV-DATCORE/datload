@@ -855,9 +855,10 @@ class AppComponent(
         if (editDownloadComponent != null) {
             list.firstOrNull()?.let {
                 editDownloadComponent.importCredential(
-                    it.credentials
+                    credentials = it.credentials,
+                    onImported = editDownloadComponent::bringToFront,
+                    onRefused = { openAddDownloadDialog(list, options) },
                 )
-                editDownloadComponent.bringToFront()
             }
         } else {
             openAddDownloadDialog(list, options)
@@ -868,6 +869,8 @@ class AppComponent(
         links: List<AddDownloadCredentialsInUiProps>,
         importOptions: ImportOptions,
     ) {
+        // the browser and the links of websites can send an empty list
+        if (links.isEmpty()) return
         scope.launch {
             //remove duplicates
             val addDownloadCredentialsProps = links.distinctBy {

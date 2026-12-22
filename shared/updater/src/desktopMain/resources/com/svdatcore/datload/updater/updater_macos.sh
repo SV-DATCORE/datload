@@ -1,18 +1,30 @@
 APP_NAME="Datload"
 NATIVE_MESSAGING_HOST_NAME="DatloadNativeMessagingHost"
 CLI_NAME="DatloadCli"
+# all that belongs to the app in Datload.app, a portable installation also has the data of the user there
+APP_FILES="Contents"
+
+# the Datload of another user of this computer can't be stopped, and it is not the one that is updated
+findProcesses(){
+  local pid
+  for pid in $(pgrep -x "${1:?}"); do
+    if kill -0 "$pid" 2>/dev/null; then
+      echo "$pid"
+    fi
+  done
+}
 
 awaitTermination(){
   local processName="${1:?}"
   local count=0
   while true; do
-    local pids=$(pgrep -x "$processName")
+    local pids=$(findProcesses "$processName")
     if [ -z "$pids" ]; then
       break
     fi
     if [ $count -eq 10 ]; then
       echo "timeout waiting for $processName to terminate"
-      break
+      return 1
     fi
     echo "waiting for $processName to terminate"
     sleep 1
@@ -24,7 +36,7 @@ stopApp(){
   echo "stopping the app"
 
   for processName in "$NATIVE_MESSAGING_HOST_NAME" "$CLI_NAME" "$APP_NAME"; do
-    local pids=$(pgrep -x "$processName")
+    local pids=$(findProcesses "$processName")
     if [ -z "$pids" ]; then
       echo "no process found with name $processName"
       continue
@@ -41,19 +53,45 @@ stopApp(){
   done
 }
 
-removeCurrentInstallation(){
+# the old version waits there until the new one is copied: next to the app, a folder inside it would break its signature
+oldVersionPath(){
   local installationFolder="${1:?}"
-  echo "removing current installation"
-  echo "executing rm -rf \"$installationFolder\""
-  rm -rf "$installationFolder"
+  echo "$(dirname "$installationFolder")/.$(basename "$installationFolder").old"
+}
+
+keepOldVersion(){
+  local installationFolder="${1:?}"
+  local oldVersion="$(oldVersionPath "$installationFolder")"
+  echo "moving the current installation to \"$oldVersion\""
+  rm -rf "$oldVersion" && mkdir "$oldVersion" || return 1
+  if [ -e "$installationFolder/$APP_FILES" ]; then
+    mv "$installationFolder/$APP_FILES" "$oldVersion/$APP_FILES"
+  fi
+}
+
+restoreOldVersion(){
+  local installationFolder="${1:?}"
+  local oldVersion="$(oldVersionPath "$installationFolder")"
+  echo "the old version is put back"
+  if [ -e "$oldVersion/$APP_FILES" ]; then
+    rm -rf "$installationFolder/$APP_FILES" && mv "$oldVersion/$APP_FILES" "$installationFolder/$APP_FILES"
+  fi
+  # it is only removed when it is empty
+  rmdir "$oldVersion"
+}
+
+removeOldVersion(){
+  local oldVersion="$(oldVersionPath "${1:?}")"
+  echo "removing the old version"
+  rm -rf "$oldVersion"
 }
 
 copyUpdateToInstallationFolder(){
   local updateFile="$1"
   local installationFolder="${2:?}"
   echo "copying update files to installation folder"
-  echo "executing: cp -Rp \"$updateFile\" \"$installationFolder\""
-  cp -Rp "$updateFile" "$installationFolder"
+  echo "executing: cp -Rp \"$updateFile/$APP_FILES\" \"$installationFolder/$APP_FILES\""
+  cp -Rp "$updateFile/$APP_FILES" "$installationFolder/$APP_FILES"
 }
 
 removeUpdateFiles(){
@@ -74,6 +112,12 @@ main(){
   local updateFile="$1"
   local installationFolder="$2"
 
+  # nothing is stopped or moved when there is nothing to install
+  if [ ! -f "$updateFile/Contents/MacOS/$APP_NAME" ]; then
+    echo "the update does not contain $APP_NAME"
+    exit 3
+  fi
+
   stopApp "$APP_NAME"
   if [ $? -ne 0 ]; then
     echo "returning back to program"
@@ -81,8 +125,13 @@ main(){
     exit 1
   fi
 
-  removeCurrentInstallation "$installationFolder"
-  copyUpdateToInstallationFolder "$updateFile" "$installationFolder"
+  if ! keepOldVersion "$installationFolder" || ! copyUpdateToInstallationFolder "$updateFile" "$installationFolder"; then
+    echo "the update can't be installed, it is still in \"$updateFile\""
+    restoreOldVersion "$installationFolder"
+    executeProgram "$installationFolder"
+    exit 5
+  fi
+  removeOldVersion "$installationFolder"
   removeUpdateFiles "$updateFile"
   executeProgram "$installationFolder"
 }

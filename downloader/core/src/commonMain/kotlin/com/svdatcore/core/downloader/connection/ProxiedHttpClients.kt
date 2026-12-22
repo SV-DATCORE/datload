@@ -1,6 +1,7 @@
 package com.svdatcore.core.downloader.connection
 
 import com.svdatcore.core.downloader.connection.proxy.AutoConfigurableProxyProvider
+import com.svdatcore.core.downloader.connection.proxy.ProxyScriptException
 import com.svdatcore.core.downloader.connection.proxy.ProxyStrategy
 import com.svdatcore.core.downloader.connection.proxy.ProxyType
 import com.svdatcore.core.downloader.connection.proxy.SystemProxySelectorProvider
@@ -33,12 +34,13 @@ internal class ProxiedHttpClients(
     private val manualProxyClient = singleEntryCache<ManualProxyRoute, OkHttpClient>()
     private val proxySelectorClient = singleEntryCache<ProxySelector, OkHttpClient>()
 
+    /** @throws ProxyScriptException */
     fun getClient(strategy: ProxyStrategy): OkHttpClient = when (strategy) {
         ProxyStrategy.Direct -> directClient
         ProxyStrategy.UseSystem -> getClient(getSystemProxySelector())
 
         is ProxyStrategy.ByScript -> getClient(
-            autoConfigurableProxyProvider.getAutoConfigurableProxy(strategy.scriptPath)
+            autoConfigurableProxyProvider.getAutoConfigurableProxy(strategy.scriptPath) ?: throw ProxyScriptException()
         )
 
         is ProxyStrategy.ManualProxy -> getClient(strategy.proxy)
@@ -82,6 +84,8 @@ internal class ProxiedHttpClients(
         if (username != null && proxy.type == ProxyType.HTTP) {
             val credentials = Credentials.basic(username, proxy.password.orEmpty())
             builder.proxyAuthenticator { _, response ->
+                // the proxy refuses them: asking again and again could lock the account
+                if (response.request.header("Proxy-Authorization") == credentials) return@proxyAuthenticator null
                 response.request
                     .newBuilder()
                     .header("Proxy-Authorization", credentials)

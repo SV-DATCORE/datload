@@ -28,7 +28,19 @@ class TorrentWorkFolder(private val folder: File) {
         write(metadataFile, json.encodeToString(TorrentMetadata.serializer(), metadata).encodeToByteArray())
     }
 
+    /**
+     * false until the torrent is found, or when the link was changed since then
+     */
+    val hasContent: Boolean get() = contentFile.isFile
+
     fun readContent(): ByteArray? = read(contentFile)
+
+    /**
+     * The list of files stays: they are the ones to delete with the download.
+     */
+    fun forgetContent() {
+        contentFile.delete()
+    }
 
     fun readMetadata(): TorrentMetadata? {
         val text = read(metadataFile)?.decodeToString() ?: return null

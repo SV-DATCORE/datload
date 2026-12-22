@@ -22,5 +22,15 @@ kotlin {
             //    // for windows, we use registry
             implementation(libs.jna.platform)
         }
+        getByName("desktopTest") {
+            dependencies {
+                implementation(libs.kotest.runner)
+                implementation(libs.kotest.assertions)
+            }
+        }
     }
+}
+
+tasks.named<Test>("desktopTest") {
+    useJUnitPlatform()
 }

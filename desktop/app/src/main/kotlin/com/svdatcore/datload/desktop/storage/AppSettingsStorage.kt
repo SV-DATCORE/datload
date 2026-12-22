@@ -9,7 +9,10 @@ import com.svdatcore.datload.shared.storage.appsettings.PlatformAppSettingsModel
 import com.svdatcore.datload.shared.storage.appsettings.*
 import com.svdatcore.datload.shared.util.ConfigBaseSettingsByJson
 import com.svdatcore.datload.shared.util.ui.theme.DEFAULT_UI_SCALE
+import com.svdatcore.core.util.logger.thisLogger
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import java.io.IOException
 
 private val fontLens: Lens<AppSettingsModel, String?>
     get() = Lens(
@@ -88,4 +91,20 @@ class AppSettingsStorage(
     override val useCategoryByDefault = from(AppSettingsModel.useCategoryByDefault)
     override val userAgent = from(AppSettingsModel.userAgent)
     override val blockAddWhenLoading = from(AppSettingsModel.blockAddWhenLoading)
+
+    init {
+        scope.launch { keepGeneratedApiKey() }
+    }
+
+    /**
+     * A new key is generated each time a file without key is read, and the user may already have given the one of this
+     * run to a script. The file is written only in this case: with a key inside, it is equal to the settings in memory.
+     */
+    private suspend fun keepGeneratedApiKey() {
+        try {
+            saveData(data.value)
+        } catch (e: IOException) {
+            thisLogger().e(e) { "can't save the generated key of the API" }
+        }
+    }
 }

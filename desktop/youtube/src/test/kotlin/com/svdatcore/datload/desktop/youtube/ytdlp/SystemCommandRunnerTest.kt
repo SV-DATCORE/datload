@@ -1,6 +1,5 @@
 package com.svdatcore.datload.desktop.youtube.ytdlp
 
-import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -82,10 +81,7 @@ class SystemCommandRunnerTest : FunSpec({
         }
         val running = withTimeout(30.seconds) { pids.await() }
         withTimeout(10.seconds) { job.cancelAndJoin() }
-        ProcessHandle.of(running[0]).map { it.isAlive }.orElse(false) shouldBe false
-        eventually(5.seconds) {
-            ProcessHandle.of(running[1]).map { it.isAlive }.orElse(false) shouldBe false
-        }
+        running.forEach { pid -> ProcessHandle.of(pid).map { it.isAlive }.orElse(false) shouldBe false }
     }
 
     test("a program that does not exist is an IO error") {

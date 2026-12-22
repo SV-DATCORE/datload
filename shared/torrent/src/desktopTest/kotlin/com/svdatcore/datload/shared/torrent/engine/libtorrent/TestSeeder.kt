@@ -10,9 +10,10 @@ import java.net.ServerSocket
 
 /**
  * Somebody who has the whole torrent, on this computer: nothing goes out to the internet.
+ *
+ * @param port the one of a previous seeder when it comes back
  */
-class TestSeeder(private val files: File) : AutoCloseable {
-    val port = ServerSocket(0).use { it.localPort }
+class TestSeeder(private val files: File, val port: Int = ServerSocket(0).use { it.localPort }) : AutoCloseable {
     val content: ByteArray = TorrentBuilder().path(files).generate().entry().bencode()
     private val info = TorrentInfo(content)
     private val session = SessionManager().apply {

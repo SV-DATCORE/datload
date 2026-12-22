@@ -8,6 +8,7 @@ import com.svdatcore.datload.integration.model.*
 import com.svdatcore.datload.shared.downloaderinui.BasicDownloadItem
 import com.svdatcore.datload.shared.downloaderinui.DownloaderInUiRegistry
 import com.svdatcore.datload.shared.pages.adddownload.AddDownloadCredentialsInUiProps
+import com.svdatcore.datload.shared.torrent.metadata.TorrentPaths
 import com.svdatcore.datload.shared.torrent.ui.TorrentDownloaderInUi
 import com.svdatcore.datload.shared.util.DownloadSystem
 import com.svdatcore.datload.shared.util.toAddDownloadCredentialsInUi
@@ -16,11 +17,17 @@ import com.svdatcore.core.downloader.NewDownloadItemProps
 import com.svdatcore.core.downloader.downloaditem.EmptyContext
 import com.svdatcore.core.downloader.queue.QueueManager
 import com.svdatcore.core.downloader.utils.OnDuplicateStrategy
+import com.svdatcore.core.util.HttpUrlUtils
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.util.concurrent.ConcurrentHashMap
 
 private const val REQUEST_ID_TTL_MS = 5 * 60 * 1000L
+
+/** The name of a download that nobody named: the decoded link can contain characters that the disk refuses. */
+internal fun fileNameFromLink(link: String): String {
+    return TorrentPaths.safeName(HttpUrlUtils.extractNameFromLink(link) ?: link.substringAfterLast("/"))
+}
 
 class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
     val appComponent by inject<AppComponent>()
@@ -83,7 +90,7 @@ class IntegrationHandlerImp : IntegrationHandler, KoinComponent {
                 name = task.name ?: addDownloaderInUiProps.extraConfig.suggestedName
                 ?: youTube.findName(addDownloaderInUiProps.credentials)
                 ?: torrents.findName(addDownloaderInUiProps.credentials)
-                ?: task.downloadSource.link.substringAfterLast("/"),
+                ?: fileNameFromLink(task.downloadSource.link),
             ),
         )
         val id = downloadSystem.addDownload(

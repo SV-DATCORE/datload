@@ -42,29 +42,7 @@ object DetachedLauncher {
     // spawns via the WMI provider host (WmiPrvSE.exe), which is NOT part
     // of the browser's Job, so the child survives independently.
     private fun execViaWmi(exePath: File, args: List<String>) {
-        val fullCommand = buildString {
-            append(exePath.path.winQuoteArg())
-            for (a in args) {
-                append(' ')
-                append(a.winQuoteArg())
-            }
-        }
-
-        val escapedCommand = fullCommand.psSingleQuoteEscape()
-        val escapedDir = exePath.parentFile?.path?.psSingleQuoteEscape()
-        val currentDirArg = if (escapedDir != null) "; CurrentDirectory = '$escapedDir'" else ""
-
-        val wmiScript = $$"""
-            $p = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = '$$escapedCommand'$$currentDirArg }
-            if ($p.ReturnValue -ne 0) { exit $p.ReturnValue }
-        """.trimIndent()
-
-        val process = ProcessBuilder("powershell", "-NoProfile", "-NonInteractive", "-Command", wmiScript)
-            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-            .redirectError(ProcessBuilder.Redirect.DISCARD)
-            // this is not necessary here but new versions of jpackage might need this to be added
-            .withoutJPackageEnvVariable()
-            .start()
+        val process = wmiProcess(exePath, args).start()
         val finished = process.waitFor(10, TimeUnit.SECONDS)
         if (!finished) {
             process.destroyForcibly()
@@ -74,6 +52,36 @@ object DetachedLauncher {
         if (exitCode != 0) {
             throw IOException("Win32_Process.Create failed for '${exePath.path}' with WMI return code $exitCode")
         }
+    }
+
+    // The command and the folder are environment variables: PowerShell also ends
+    // a quoted text at a typographic apostrophe, which a folder can have in its name.
+    internal fun wmiProcess(exePath: File, args: List<String>): ProcessBuilder {
+        val fullCommand = buildString {
+            append(exePath.path.winQuoteArg())
+            for (a in args) {
+                append(' ')
+                append(a.winQuoteArg())
+            }
+        }
+
+        val currentDir = exePath.parentFile?.path
+        val currentDirArg = if (currentDir != null) $$"; CurrentDirectory = $env:DATLOAD_LAUNCH_FOLDER" else ""
+
+        val wmiScript = $$"""
+            $p = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $env:DATLOAD_LAUNCH_COMMAND$$currentDirArg }
+            if ($p.ReturnValue -ne 0) { exit $p.ReturnValue }
+        """.trimIndent()
+
+        return ProcessBuilder("powershell", "-NoProfile", "-NonInteractive", "-Command", wmiScript)
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            .redirectError(ProcessBuilder.Redirect.DISCARD)
+            // this is not necessary here but new versions of jpackage might need this to be added
+            .withoutJPackageEnvVariable()
+            .apply {
+                environment()["DATLOAD_LAUNCH_COMMAND"] = fullCommand
+                if (currentDir != null) environment()["DATLOAD_LAUNCH_FOLDER"] = currentDir
+            }
     }
 
     private fun String.winQuoteArg(): String {
@@ -98,8 +106,6 @@ object DetachedLauncher {
         sb.append("\\".repeat(backslashes)).append("\"")
         return sb.toString()
     }
-
-    private fun String.psSingleQuoteEscape(): String = replace("'", "''")
 
     private val macSetSidPath by lazy {
         NativeExtractor

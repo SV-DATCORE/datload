@@ -5,15 +5,20 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.process.ExecOperations
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.file.Files
+import java.security.MessageDigest
 import java.util.Base64
+import java.util.HexFormat
 import javax.inject.Inject
 
 sealed interface KeystoreContent {
@@ -66,20 +71,28 @@ abstract class SignApkTask : DefaultTask() {
     @get:OutputDirectory
     abstract val outputDIr: DirectoryProperty
 
-    @get:Input
+    // the secrets are not inputs, because Gradle writes the inputs on the disk
+    @get:Internal
     abstract val keystoreUri: Property<String>
 
-    @get:Input
+    @get:Internal
     abstract val keystorePassword: Property<String>
 
     @get:Input
     abstract val keyAlias: Property<String>
 
-    @get:Input
+    @get:Internal
     abstract val keyPassword: Property<String>
 
     @get:Input
     abstract val platformToolsVersion: Property<String>
+
+    // without it, an APK would keep its old signature after a change of key
+    @get:Input
+    val keystoreHash: Provider<String> = keystoreUri.map {
+        val content = KeystoreContent.fromUri(it).getContent()
+        HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content))
+    }
 
     private fun getApkSignerFile(): String {
         val androidHome = System.getenv("ANDROID_HOME")?.toPath()
@@ -127,7 +140,8 @@ abstract class SignApkTask : DefaultTask() {
             keystoreUri.get(),
         )
         // Decode base64 keystore to temp file
-        val tempKeystore = File.createTempFile("keystore", ".jks")
+        // unlike File.createTempFile, only this user can read it
+        val tempKeystore = Files.createTempFile("keystore", ".jks").toFile()
         FileOutputStream(tempKeystore).use { fos ->
             fos.write(keystoreContent.getContent())
         }
@@ -146,12 +160,15 @@ abstract class SignApkTask : DefaultTask() {
         logger.lifecycle("Output APK: $outputApk")
 
         execOps.exec {
+            // the other programs of the computer can read a command line
+            environment(KEYSTORE_PASSWORD_VARIABLE, keystorePassword)
+            environment(KEY_PASSWORD_VARIABLE, keyPassword)
             commandLine(
                 getApkSignerFile(),
                 "sign",
                 "--ks", keystoreFile,
-                "--ks-pass", "pass:$keystorePassword",
-                "--key-pass", "pass:$keyPassword",
+                "--ks-pass", "env:$KEYSTORE_PASSWORD_VARIABLE",
+                "--key-pass", "env:$KEY_PASSWORD_VARIABLE",
                 "--ks-key-alias", keyAlias,
                 "--out", outputApk.absolutePath,
                 inputApk.absolutePath,
@@ -160,5 +177,10 @@ abstract class SignApkTask : DefaultTask() {
 
         logger.lifecycle("Signed APK generated at: $outputApk")
 
+    }
+
+    private companion object {
+        const val KEYSTORE_PASSWORD_VARIABLE = "DATLOAD_SIGNER_KEYSTORE_PASSWORD"
+        const val KEY_PASSWORD_VARIABLE = "DATLOAD_SIGNER_KEY_PASSWORD"
     }
 }

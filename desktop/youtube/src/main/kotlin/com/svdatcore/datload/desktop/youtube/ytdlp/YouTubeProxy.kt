@@ -1,12 +1,14 @@
 package com.svdatcore.datload.desktop.youtube.ytdlp
 
 import com.svdatcore.core.downloader.connection.proxy.AutoConfigurableProxyProvider
+import com.svdatcore.core.downloader.connection.proxy.ProxyScriptException
 import com.svdatcore.core.downloader.connection.proxy.ProxyStrategy
 import com.svdatcore.core.downloader.connection.proxy.ProxyStrategyProvider
 import com.svdatcore.core.downloader.connection.proxy.ProxyType
 import com.svdatcore.core.downloader.connection.proxy.SystemProxySelectorProvider
 import okhttp3.Authenticator
 import okhttp3.Credentials
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import java.io.IOException
 import java.net.InetSocketAddress
@@ -41,7 +43,14 @@ class YouTubeProxy(
     }
 
     fun applyTo(builder: OkHttpClient.Builder): OkHttpClient.Builder {
-        return builder.proxySelector(selector).proxyAuthenticator(authenticator)
+        return builder.proxySelector(selector).proxyAuthenticator(authenticator).addInterceptor(scriptCheck)
+    }
+
+    /** [selector] can't tell this error: when a proxy selector throws, OkHttp asks it again without end. */
+    private val scriptCheck = Interceptor { chain ->
+        val strategy = strategyFor(chain.request().url.toUri())
+        if (strategy is ProxyStrategy.ByScript && selectorOf(strategy) == null) throw ProxyScriptException()
+        chain.proceed(chain.request())
     }
 
     private val authenticator = Authenticator { _, response ->
@@ -61,9 +70,8 @@ class YouTubeProxy(
     private fun proxiesFor(uri: URI): List<Proxy> {
         return when (val strategy = strategyFor(uri)) {
             is ProxyStrategy.ManualProxy -> listOf(strategy.proxy.toJavaProxy())
-            ProxyStrategy.Direct, ProxyStrategy.UseSystem, is ProxyStrategy.ByScript -> {
-                selectorOf(strategy)?.select(uri).orEmpty()
-            }
+            is ProxyStrategy.ByScript -> selectorOf(strategy)?.select(uri) ?: listOf(unknownProxy)
+            ProxyStrategy.Direct, ProxyStrategy.UseSystem -> selectorOf(strategy)?.select(uri).orEmpty()
         }
     }
 
@@ -85,5 +93,8 @@ class YouTubeProxy(
 
     private companion object {
         const val PROXY_AUTHORIZATION = "Proxy-Authorization"
+
+        // this name can't exist, see RFC 2606
+        val unknownProxy = Proxy(Proxy.Type.HTTP, InetSocketAddress.createUnresolved("proxy.invalid", 1))
     }
 }

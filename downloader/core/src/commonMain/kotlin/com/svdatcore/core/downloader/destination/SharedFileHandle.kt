@@ -7,6 +7,7 @@ import okio.Sink
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.nio.channels.ClosedChannelException
 import kotlin.math.min
 
 /**
@@ -53,9 +54,9 @@ internal class SharedFileHandle(file: File) : FileHandle(readWrite = true) {
 
     override fun protectedFlush() {
         synchronized(flushLock) {
-            if (!isClosed) {
-                flushedFile.fd.sync()
-            }
+            // its last user has just closed it: nothing says that the content is on the disk
+            if (isClosed) throw ClosedChannelException()
+            flushedFile.fd.sync()
         }
     }
 

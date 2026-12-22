@@ -27,10 +27,10 @@ class TorrentSourceTest : FunSpec({
 
     test("a magnet link is only searched once") {
         val source = source()
-        source.remembered(MAGNET) shouldBe null
+        source.take(MAGNET) shouldBe null
         source.load(MAGNET) shouldBe engine.torrent
         source.load(MAGNET) shouldBe engine.torrent
-        source.remembered(MAGNET) shouldBe engine.torrent
+        repeat(2) { source.take(MAGNET) shouldBe engine.torrent }
         engine.fetched.toList() shouldBe listOf(MAGNET)
     }
 
@@ -64,6 +64,23 @@ class TorrentSourceTest : FunSpec({
         failureOf(folder.resolve("missing.torrent").path) shouldBe TorrentFailure.INVALID_TORRENT
     }
 
+    test("a file that was replaced since the last download is read again") {
+        val source = source()
+        val file = folders.create().resolve("latest.torrent").apply { writeText("first") }
+        source.load(file.path)
+        // for the download that the window adds, not for the next one
+        source.take(file.path)?.content?.decodeToString() shouldBe "first"
+        source.take(file.path) shouldBe null
+        file.writeText("second")
+        source.load(file.path).content.decodeToString() shouldBe "second"
+
+        listOf("first", "second").forEach { website.enqueue(MockResponse.Builder().body(it).build()) }
+        val link = website.url("/latest.torrent").toString()
+        source.load(link).content.decodeToString() shouldBe "first"
+        source.load(link).content.decodeToString() shouldBe "second"
+        source.take(link)?.content?.decodeToString() shouldBe "second"
+    }
+
     test("forgets the first ones when they take too much memory") {
         val folder = folders.create()
         val source = source()
@@ -71,7 +88,7 @@ class TorrentSourceTest : FunSpec({
             folder.resolve("$index.torrent").apply { writeBytes(ByteArray(15 * 1024 * 1024)) }.path
         }
         links.forEach { source.load(it) }
-        links.map { source.remembered(it) != null } shouldBe listOf(false, true, true)
+        links.map { source.take(it) != null } shouldBe listOf(false, true, true)
     }
 
     test("refuses the other links") {

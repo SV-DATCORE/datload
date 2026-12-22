@@ -84,7 +84,8 @@ class HLSNewDownloadInputs(
     override val downloadJobConfig: StateFlow<DownloadJobExtraConfig?> = downloadUiChecker.responseInfo.mapStateFlow {
         it?.let {
             HLSDownloadJobExtraConfig(
-                hlsManifest = it.hlsManifest
+                hlsManifest = it.hlsManifest,
+                playlistUrl = it.playlistUrl,
             )
         }
     }

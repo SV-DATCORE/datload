@@ -63,8 +63,9 @@ class OkHttpHttpDownloaderClient(
                         }
                         val username = downloadCredentials.username
                         val password = downloadCredentials.password
-                        if (username?.isNotBlank() == true && password?.isNotBlank() == true) {
-                            header("Authorization", Credentials.basic(username, password))
+                        // some servers take a token as the user name, without any password
+                        if (username?.isNotBlank() == true) {
+                            header("Authorization", Credentials.basic(username, password.orEmpty()))
                         }
                         downloadCredentials.userAgent?.let { userAgent ->
                             header("User-Agent", userAgent)

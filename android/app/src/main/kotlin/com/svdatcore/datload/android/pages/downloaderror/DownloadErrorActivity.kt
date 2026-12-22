@@ -4,20 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.compose.runtime.LaunchedEffect
-import com.svdatcore.datload.android.util.DatloadAppManager
-import com.svdatcore.datload.android.util.AndroidDownloadItemOpener
 import com.svdatcore.datload.android.util.activity.DatloadActivity
 import com.svdatcore.datload.android.util.activity.HandleActivityEffects
 import com.svdatcore.datload.android.util.activity.getSerializedExtra
 import com.svdatcore.datload.android.util.activity.putSerializedExtra
-import com.svdatcore.datload.shared.downloaderinui.DownloaderInUiRegistry
 import com.svdatcore.datload.shared.downloaderror.DownloadErrorComponent
-import com.svdatcore.datload.shared.pagemanager.DownloadErrorDialogManager
-import com.svdatcore.datload.shared.storage.ILastSavedLocationsStorage
-import com.svdatcore.datload.shared.storage.ISelectQueueStorage
 import com.svdatcore.datload.shared.util.*
-import com.svdatcore.datload.shared.util.category.CategoryManager
-import com.svdatcore.core.downloader.queue.QueueManager
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 import org.koin.core.component.inject
@@ -25,17 +17,6 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class DownloadErrorActivity : DatloadActivity() {
     private val json: Json by inject()
-    private val downloadSystem: DownloadSystem by inject()
-    private val appManager: DatloadAppManager by inject()
-    private val downloadItemOpener: AndroidDownloadItemOpener by inject()
-    private val downloadErrorDialogManager: DownloadErrorDialogManager by inject()
-    private val downloaderInUiRegistry: DownloaderInUiRegistry by inject()
-    private val lastSavedLocationsStorage: ILastSavedLocationsStorage by inject()
-    private val selectQueueStorage: ISelectQueueStorage by inject()
-    private val queueManager: QueueManager by inject()
-    private val categoryManager: CategoryManager by inject()
-    private val iconProvider: FileIconProvider by inject()
-    private val appContext: Context by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

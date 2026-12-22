@@ -6,7 +6,10 @@
 set -euo pipefail
 
 DEPENDENCIES=(curl tar)
-LOG_FILE="/tmp/datload-installer.log"
+# not in /tmp: the file of another user of this computer would stop the script
+LOG_DIR="${XDG_CACHE_HOME:-$HOME/.cache}"
+LOG_FILE="$LOG_DIR/datload-installer.log"
+mkdir -p "$LOG_DIR"
 
 # --- Custom Logger
 logger() {
@@ -14,10 +17,10 @@ logger() {
 
   if [[ "$1" == "error" ]]; then
     # Red color for errors
-    echo -e "${timestamp} -- Datload-Installer [Error]: \033[0;31m$@\033[0m" | tee -a ${LOG_FILE}
+    echo -e "${timestamp} -- Datload-Installer [Error]: \033[0;31m$@\033[0m" | tee -a "${LOG_FILE}"
   else
     # Default color for non-error messages
-    echo -e "${timestamp} -- Datload-Installer [Info]: $@" | tee -a ${LOG_FILE}
+    echo -e "${timestamp} -- Datload-Installer [Info]: $@" | tee -a "${LOG_FILE}"
   fi
 }
 
@@ -55,10 +58,13 @@ detect_package_manager() {
         exit 1
     fi
 
-    if `grep -E 'Debian|Ubuntu' <<< $OS > /dev/null` ; then
+    if grep -qE 'Debian|Ubuntu' <<< "$OS"; then
         systemPackage="apt"
-    elif `grep -E 'Fedora|CentOS|Red Hat|AlmaLinux' <<< $OS > /dev/null`; then
+    elif grep -qE 'Fedora|CentOS|Red Hat|AlmaLinux' <<< "$OS"; then
         systemPackage="dnf"
+    else
+        # it only matters when a dependency is missing
+        systemPackage=""
     fi
 }
 
@@ -66,6 +72,11 @@ detect_package_manager
 
 # --- Install dependencies
 install_dependencies() {
+
+    if [ -z "$systemPackage" ]; then
+        logger error "Please install $1 with the package manager of your system, then run this script again."
+        exit 1
+    fi
 
     local answer
     read -p "Do you want to install $1? [Y/n]: " -r answer
@@ -124,15 +135,23 @@ EXT="tar.gz"
 RELEASE_URL="https://api.github.com/repos/SV-DATCORE/datload/releases/latest"
 GITHUB_RELEASE_DOWNLOAD="https://github.com/SV-DATCORE/datload/releases/download"
 
-LATEST_VERSION=$(curl -fSs "${RELEASE_URL}" | grep '"tag_name":' | sed -E 's/.*"tag_name": ?"([^"]+)".*/\1/')
-
-ASSET_NAME="${APP_NAME}_${LATEST_VERSION:1}_${PLATFORM}_${ARCH}.${EXT}"
-DOWNLOAD_URL="$GITHUB_RELEASE_DOWNLOAD/${LATEST_VERSION}/$ASSET_NAME"
-
 APP_PATH="$HOME/.local/$APP_NAME"
 BINARY_PATH="$APP_PATH/bin/$APP_NAME"
 ICON_PATH="$APP_PATH/lib/$APP_NAME.png"
 
+# --- Find the latest version, and its file for this computer
+find_latest_version() {
+    local release
+    release=$(curl -fSs "${RELEASE_URL}")
+    LATEST_VERSION=$(grep '"tag_name":' <<< "$release" | sed -E 's/.*"tag_name": ?"([^"]+)".*/\1/')
+
+    ASSET_NAME="${APP_NAME}_${LATEST_VERSION:1}_${PLATFORM}_${ARCH}.${EXT}"
+    DOWNLOAD_URL="$GITHUB_RELEASE_DOWNLOAD/${LATEST_VERSION}/$ASSET_NAME"
+    # GitHub gives the name of each file, then its digest. It stays empty when there is none, and the file is refused
+    ASSET_SHA256=$(grep -oE '"(name|digest)": ?"[^"]*"' <<< "$release" \
+        | grep -F -A1 "\"$ASSET_NAME\"" \
+        | sed -nE 's/^"digest": ?"sha256:([0-9a-f]{64})"$/\1/p') || true
+}
 
 # --- Delete the old version Application if exists
 delete_old_version() {
@@ -163,9 +182,9 @@ delete_old_version() {
     # Remove old version directories
     # First Remove link to "$HOME/.local/$APP_NAME"
     remove_if_exists "$HOME/.local/bin/$APP_NAME"
-    # then Remove the main binary files directory
-    remove_if_exists "$HOME/.local/$APP_NAME"
-
+    # then Remove the main binary files, a portable installation also has the data of the user in this directory
+    remove_if_exists "$APP_PATH/bin"
+    remove_if_exists "$APP_PATH/lib"
 
     # Log the removal action
     logger "Removed old version of $APP_NAME"
@@ -190,18 +209,25 @@ EOF
 
 # --- Download the latest version of the app
 download_zip() {
-    # Remove the app tarball if it exists in /tmp
-    remove_if_exists "/tmp/$ASSET_NAME"
+    # only this user can write in it, and nothing stays there at the end
+    DOWNLOAD_DIR=$(mktemp -d)
+    trap 'rm -rf "$DOWNLOAD_DIR"' EXIT
 
     logger "downloading Datload ..."
     # Perform the download with curl
-    if curl --progress-bar -fSL -o "/tmp/$ASSET_NAME" "${DOWNLOAD_URL}"; then
+    if curl --progress-bar -fSL -o "$DOWNLOAD_DIR/$ASSET_NAME" "${DOWNLOAD_URL}"; then
         logger "download finished successfully"
     else
         logger error "Download failed! Something Went Wrong"
         logger error "Check Your Internet Connectivity"
-        # Optionally remove the partially downloaded file
-        remove_if_exists "/tmp/$ASSET_NAME"
+        return 1
+    fi
+
+    local sha256
+    sha256=$(sha256sum < "$DOWNLOAD_DIR/$ASSET_NAME")
+    if [ -z "$ASSET_SHA256" ] || [ "${sha256%% *}" != "$ASSET_SHA256" ]; then
+        logger error "The downloaded file is not the published one, it is not installed"
+        return 1
     fi
 }
 
@@ -212,10 +238,7 @@ install_app() {
     logger "Installing Datload ..."
     # --- Setup ~/.local directories
     mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications"
-    tar -xzf "/tmp/$ASSET_NAME" -C "$HOME/.local"
-
-    # --- remove tarball after installation
-    remove_if_exists "/tmp/$ASSET_NAME"
+    tar -xzf "$DOWNLOAD_DIR/$ASSET_NAME" -C "$HOME/.local"
 
     # Link the binary to ~/.local/bin
     ln -sf "$BINARY_PATH" "$HOME/.local/bin/$APP_NAME"
@@ -233,12 +256,9 @@ install_app() {
 # --- Check if the app is installed
 check_if_installed() {
     local installed_version
-    installed_version=$($APP_NAME --version 2>/dev/null)
-    if [ -n "$installed_version" ]; then
-        echo "$installed_version"
-    else
-        echo ""
-    fi
+    # the app itself doesn't know this option, and this program answers "DatloadCli version 1.0.0"
+    installed_version=$("$APP_PATH/bin/${APP_NAME}Cli" --version 2>/dev/null) || true
+    echo "${installed_version##* }"
 }
 
 # --- Update the app
@@ -259,6 +279,7 @@ main() {
     echo "" > "$LOG_FILE"
     local installed_version
     check_dependencies
+    find_latest_version
     installed_version=$(check_if_installed)
     if [ -n "$installed_version" ]; then
         logger "Datload v$installed_version is currently installed."

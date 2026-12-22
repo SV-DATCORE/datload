@@ -1,5 +1,7 @@
 package com.svdatcore.core.downloader.downloaditem.hls
 
+import com.svdatcore.core.downloader.connection.Connection
+import com.svdatcore.core.downloader.connection.response.HttpResponseInfo
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.datatest.withData
@@ -7,6 +9,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okio.Buffer
 
 private const val INIT = "#EXT-X-MAP:URI=\"init.mp4\""
 
@@ -30,6 +33,9 @@ class HLSResponseInfoTest : FunSpec({
         withData(
             mapOf(
                 ".ts" to listOf("#EXTINF:4,", "a.ts", "#EXTINF:4,", "b.ts"),
+                "links without extension" to listOf("#EXTINF:4,", "chunk?id=1", "#EXTINF:4,", "chunk?id=2"),
+                "links with an unknown extension" to
+                        listOf("#EXTINF:4,", "chunk.php?id=1", "#EXTINF:4,", "chunk.php?id=2"),
                 "fMP4" to listOf(INIT, "#EXTINF:4,", "a.m4s", "#EXTINF:4,", "b.m4s"),
                 "fMP4 with another extension" to listOf(INIT, "#EXTINF:4,", "a.mp4?token=1", "#EXTINF:4,", "b"),
                 "fMP4 that repeats its initialization" to
@@ -58,5 +64,46 @@ class HLSResponseInfoTest : FunSpec({
         ) { (lines, reason) ->
             shouldThrow<UnsupportedOperationException> { check(*lines.toTypedArray()) }.message shouldContain reason
         }
+    }
+
+    val shortPlaylist = "#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4,\na.ts\n#EXT-X-ENDLIST\n"
+
+    context("the type of a playlist is recognized even if its length is unknown") {
+        withData(
+            "application/vnd.apple.mpegurl; charset=utf-8",
+            "application/x-mpegURL",
+            "application/x-mpegurl;charset=UTF-8",
+            "audio/mpegurl",
+            "audio/x-mpegurl; charset=utf-8",
+        ) { contentType ->
+            server.enqueue(
+                MockResponse.Builder().setHeader("Content-Type", contentType).chunkedBody(shortPlaylist, 16).build()
+            )
+            testClient.connect(HLSDownloadCredentials(link = server.url("/film").toString()), null, null)
+                .use { HLSResponseInfo.fromConnection(it) }.duration shouldBe 4.0
+        }
+    }
+
+    fun readPlaylistOf(size: Long): HLSResponseInfo {
+        val content = Buffer().writeUtf8(shortPlaylist)
+        val comment = "#" + "-".repeat(8 * 1024) + "\n"
+        while (content.size < size) content.writeUtf8(comment)
+        return HLSResponseInfo.fromConnection(
+            Connection(
+                source = content,
+                contentLength = -1,
+                responseInfo = HttpResponseInfo(
+                    statusCode = 200,
+                    message = "",
+                    requestUrl = "http://localhost/film/index.m3u8",
+                    responseHeaders = mapOf("content-type" to "application/vnd.apple.mpegurl"),
+                ),
+            )
+        )
+    }
+
+    test("the playlist of a long video is accepted, but the memory is not filled by an endless one") {
+        readPlaylistOf(size = 5L * 1024 * 1024).duration shouldBe 4.0
+        shouldThrow<BadHLSResponseException> { readPlaylistOf(size = 33L * 1024 * 1024) }.message shouldContain "too big"
     }
 })

@@ -1,5 +1,6 @@
 package com.svdatcore.core.downloader.downloaditem.hls
 
+import com.svdatcore.core.downloader.exception.FileChangedException
 import com.svdatcore.core.downloader.exception.ServerPartIsNotTheSameAsWeExpectException
 import com.svdatcore.core.downloader.exception.UnSuccessfulResponseException
 import com.svdatcore.core.downloader.part.MediaSegment
@@ -30,7 +31,11 @@ class HLSPartDownloaderTest : FunSpec({
         otherServer.close()
     }
 
-    fun downloaderOf(segmentLink: String, byteRange: SegmentByteRange? = null) = HLSPartDownloader(
+    fun downloaderOf(
+        segmentLink: String,
+        byteRange: SegmentByteRange? = null,
+        isTransportStreamStart: Boolean = false,
+    ) = HLSPartDownloader(
         part = MediaSegment(segmentIndex = 0, link = segmentLink, duration = 2.0, byteRange = byteRange),
         getDestWriter = { error("nothing is written in these tests") },
         credentials = HLSDownloadCredentials(
@@ -39,6 +44,7 @@ class HLSPartDownloaderTest : FunSpec({
         ),
         client = testClient,
         speedLimiters = emptyList(),
+        isTransportStreamStart = isTransportStreamStart,
     )
 
     test("a segment is requested the way the browser requested the playlist") {
@@ -125,5 +131,27 @@ class HLSPartDownloaderTest : FunSpec({
         playlistServer.enqueue(MockResponse.Builder().body("segment").build())
 
         downloaderOf("init.mp4", SegmentByteRange(from = 0, length = 7)).connectAndVerify().close()
+    }
+
+    suspend fun readStart(link: String, content: String, contentType: String): String {
+        playlistServer.enqueue(MockResponse.Builder().setHeader("Content-Type", contentType).body(content).build())
+        return downloaderOf(link, isTransportStreamStart = true)
+            .connectAndVerify().use { it.source.buffer().readUtf8() }
+    }
+
+    test("the start of a .ts stream is read to its end") {
+        readStart("chunk?id=1", "G<video>", "video/mp2t") shouldBe "G<video>"
+        readStart("chunk?id=1", "G<video>", "application/octet-stream") shouldBe "G<video>"
+        // some servers don't know this type of file
+        readStart("a.ts", "G<video>", "text/html") shouldBe "G<video>"
+        // the name says what it is: the players accept a few other bytes before the video
+        readStart("a.ts", "<video>", "video/mp2t") shouldBe "<video>"
+    }
+
+    test("a page is not the start of a .ts stream") {
+        shouldThrow<FileChangedException.GotAWebPage> { readStart("chunk?id=1", "<html>", "text/html; charset=utf-8") }
+        shouldThrow<FileChangedException.GotAWebPage> { readStart("a.ts", "<html>", "text/html") }
+        shouldThrow<NotTransportStreamException> { readStart("chunk?id=1", "{error: 1}", "application/json") }
+        shouldThrow<NotTransportStreamException> { readStart("chunk?id=1", "", "video/mp2t") }
     }
 })

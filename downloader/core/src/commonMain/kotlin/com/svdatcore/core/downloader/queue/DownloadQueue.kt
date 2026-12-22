@@ -118,7 +118,7 @@ class DownloadQueue(
 
     @Synchronized
     private fun onDownloadFinished(id: Long) {
-        removeFromQueue(id)
+        forget(listOf(id))
         shake(
             itemChangeHappened = true,
             // the next download starts at once, unless other ones are being stopped: see [debouncedShake]
@@ -288,7 +288,7 @@ class DownloadQueue(
 
 
     private fun onDownloadRemoved(id: Long) {
-        removeFromQueue(id)
+        forget(listOf(id))
     }
 
     fun stop() {
@@ -528,6 +528,13 @@ class DownloadQueue(
 
     @Synchronized
     fun removeFromQueue(ids: List<Long>) {
+        forget(ids)
+        // their places are free. They may still be downloading, so the end of the queue must not be announced.
+        shake()
+    }
+
+    @Synchronized
+    private fun forget(ids: List<Long>) {
         _queueModel.update {
             it.copy(
                 queueItems = it.queueItems.filter {

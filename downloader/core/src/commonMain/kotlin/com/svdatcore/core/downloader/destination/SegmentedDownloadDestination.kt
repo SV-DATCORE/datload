@@ -4,6 +4,7 @@ import com.svdatcore.core.downloader.part.DownloadPart
 import com.svdatcore.core.downloader.utils.calcPercent
 import okhttp3.internal.closeQuietly
 import java.io.File
+import java.io.FileNotFoundException
 import java.nio.Buffer
 import java.nio.ByteBuffer
 
@@ -16,6 +17,8 @@ class SegmentedDownloadDestination(
     outputFile: File,
     /** last changes to the joined file */
     private val finishFile: (File) -> Unit = {},
+    /** waits until a file is really on the disk */
+    private val saveFile: (File) -> Unit = File::syncToDisk,
 ) : DownloadDestination(outputFile) {
     // the completed segments which may still be in the memory of the system only
     private val unsavedFiles = mutableSetOf<File>()
@@ -118,6 +121,8 @@ class SegmentedDownloadDestination(
         destination: File,
         onProgress: (Int) -> Unit
     ) {
+        // opening the destination empties it, and it may already be complete
+        sources.firstOrNull { !it.exists() }?.let { throw FileNotFoundException("segment not found: $it") }
         DownloadDestination.prepareDestinationFolder(outputFile)
         val totalLength = sources.sumOf { it.length() }
         var totalWritten = 0L
@@ -162,7 +167,13 @@ class SegmentedDownloadDestination(
             (unsavedFiles + closingFiles).also { unsavedFiles.clear() }
         }
         // the segments may be deleted in the meantime, at the end of the download
-        files.forEach { it.syncToDisk() }
+        try {
+            files.forEach(saveFile)
+        } catch (e: Exception) {
+            // the next flush must not say that they are saved
+            synchronized(this) { unsavedFiles.addAll(files) }
+            throw e
+        }
     }
 
     private companion object {

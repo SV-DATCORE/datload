@@ -7,6 +7,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 class DownloadListFileStorage(
     private val downloadListFolder: File,
@@ -70,7 +71,12 @@ class DownloadListFileStorage(
     }
 
     override suspend fun removeById(itemId: Long) {
-        getDownloadItemFile(itemId).delete()
+        withContext(Dispatchers.IO) {
+            // a change which is being saved would put the file back
+            fileLocks.withLock(itemId) {
+                getDownloadItemFile(itemId).delete()
+            }
+        }
     }
 
     override suspend fun remove(item: IDownloadItem) {
@@ -95,12 +101,16 @@ class DownloadListFileStorage(
     }
 
     private fun getLastIdFromFiles(): Long {
-        return downloadListFolder.listFiles()!!.filter {
+        downloadListFolder.mkdirs()
+        // without the list, the next download would take the id of an existing one
+        val files = downloadListFolder.listFiles()
+            ?: throw IOException("can't read the list of the downloads in $downloadListFolder")
+        return files.filter {
             it.name.endsWith(".json") && it.isFile
-        }.maxOfOrNull {
+        }.mapNotNull {
             it.name
                 .substring(0, it.name.length - ".json".length)
-                .toLong()
-        } ?: -1L
+                .toLongOrNull()
+        }.maxOrNull() ?: -1L
     }
 }

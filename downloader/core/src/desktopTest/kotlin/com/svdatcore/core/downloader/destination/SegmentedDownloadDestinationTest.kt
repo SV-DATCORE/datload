@@ -7,6 +7,8 @@ import io.kotest.engine.spec.tempdir
 import io.kotest.matchers.shouldBe
 import okio.Buffer
 import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
 import java.io.RandomAccessFile
 import kotlin.concurrent.thread
 
@@ -20,12 +22,17 @@ class SegmentedDownloadDestinationTest : FunSpec({
         MediaSegment(segmentIndex = it, link = "https://example.com/$it.ts", duration = 4.0)
     }
 
-    fun destination(name: String, parts: List<MediaSegment>) = SegmentedDownloadDestination(
+    fun destination(
+        name: String,
+        parts: List<MediaSegment>,
+        saveFile: (File) -> Unit = {},
+    ) = SegmentedDownloadDestination(
         tempDirectory = folder.resolve("parts-$name"),
         getFileName = { it.getID().toString() },
         getAllParts = { parts },
         appendMode = false,
         outputFile = folder.resolve(name),
+        saveFile = saveFile,
     )
 
     fun SegmentedDownloadDestination.download(part: MediaSegment): DestWriter =
@@ -59,6 +66,30 @@ class SegmentedDownloadDestinationTest : FunSpec({
         writers.forEach { it.shouldBeClosed() }
     }
 
+    test("the segments that the disk has refused are saved again the next time") {
+        val parts = segments(3)
+        var isDiskFull = true
+        val saved = mutableListOf<String>()
+        val destination = destination("unsaved.ts", parts) {
+            if (isDiskFull) throw IOException("the disk is full")
+            saved += it.name
+        }
+        parts.forEach {
+            destination.download(it)
+            it.isCompleted = true
+            destination.onPartCancelled(it)
+        }
+
+        shouldThrow<IOException> { destination.flush() }
+        isDiskFull = false
+        destination.flush()
+        saved.sorted() shouldBe listOf("1", "2", "3")
+
+        // nothing new since then
+        destination.flush()
+        saved.size shouldBe 3
+    }
+
     test("the segments are deleted once they are joined") {
         val parts = segments(12)
         val destination = destination("joined.ts", parts)
@@ -71,6 +102,17 @@ class SegmentedDownloadDestinationTest : FunSpec({
 
         destination.outputFile.readText() shouldBe parts.joinToString("") { "<${it.getID()}>" }
         destination.tempDirectory.exists() shouldBe false
+    }
+
+    test("a video which is already joined is not emptied when a segment is missing") {
+        val parts = segments(3)
+        val destination = destination("kept.ts", parts)
+        destination.outputFile.writeText("<1><2><3>")
+        parts.drop(1).forEach { destination.download(it) }
+
+        shouldThrow<FileNotFoundException> { destination.onAllPartsCompleted() }
+
+        destination.outputFile.readText() shouldBe "<1><2><3>"
     }
 
     test("the segments which are still open are closed then deleted") {

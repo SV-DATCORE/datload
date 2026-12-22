@@ -33,14 +33,19 @@ import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -52,10 +57,12 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.BitSet
 import java.util.Collections
+import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.random.Random
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.measureTime
 
@@ -134,6 +141,34 @@ class HttpDownloadJobTest : FunSpec({
 
     suspend fun download(name: String, dispatcher: Dispatcher): Duration = measureTime {
         withDownload(name, dispatcher) { manager, _ -> manager.awaitCompletion(name) }
+    }
+
+    /** the events of the downloads from now on */
+    fun DownloadManager.recordEvents(): List<DownloadManagerEvents> {
+        val events = Collections.synchronizedList(mutableListOf<DownloadManagerEvents>())
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { listOfJobsEvents.collect { events += it } }
+        return events
+    }
+
+    /** It ends by itself: coroutines that always have something to do may leave another one waiting forever. */
+    suspend fun keepProcessorBusy(time: Duration) {
+        val load = CoroutineScope(Dispatchers.Default)
+        val end = System.nanoTime() + time.inWholeNanoseconds
+        repeat(Runtime.getRuntime().availableProcessors()) {
+            load.launch {
+                while (System.nanoTime() < end) {
+                    val pause = System.nanoTime() + 100_000
+                    while (System.nanoTime() < pause) Thread.onSpinWait()
+                    yield()
+                }
+            }
+        }
+        delay(20.milliseconds)
+    }
+
+    fun changingServer(before: Dispatcher, after: Dispatcher, hasChanged: AtomicBoolean) = object : Dispatcher() {
+        override fun dispatch(request: RecordedRequest): MockResponse =
+            (if (hasChanged.get()) after else before).dispatch(request)
     }
 
     /** about [bytesPerSecond] for one connection */
@@ -384,6 +419,34 @@ class HttpDownloadJobTest : FunSpec({
         download("whole", RangeServer(content, acceptsRanges = false))
     }
 
+    test("a paused file starts again from its beginning when the server can't continue it") {
+        var isSlow = true
+        val wholeFile = RangeServer(content, acceptsRanges = false)
+        val server = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val response = wholeFile.dispatch(request)
+                return if (isSlow) response.newBuilder().limitedTo(300 * 1024).build() else response
+            }
+        }
+        withDownload("restarted", server) { manager, id ->
+            val job = manager.downloadJobs.single() as HttpDownloadJob
+            fun writer() = job.getParts().singleOrNull()?.let { job.getDestination().returnIfAlreadyHaveWriter(it.getID()) }
+            // an old writer is only forgotten when the processor is busy, and not each time
+            repeat(20) {
+                eventually(10.seconds) { writer() shouldNotBe null }
+                keepProcessorBusy(200.milliseconds)
+                manager.pause(id)
+                // it would go on from its old place in the file, which starts again from its beginning
+                writer() shouldBe null
+                manager.resume(id)
+            }
+            manager.pause(id)
+            isSlow = false
+            manager.resume(id)
+            manager.awaitCompletion("restarted")
+        }
+    }
+
     test("a server which does not give the length of the parts") {
         val server = RangeServer(content) { _, range, response ->
             val body = Buffer().write(content, range.first.toInt(), (range.last - range.first + 1).toInt())
@@ -440,6 +503,136 @@ class HttpDownloadJobTest : FunSpec({
             settings.defaultThreadCount = 1
             manager.reloadSetting()
             manager.awaitCompletion("change")
+        }
+    }
+
+    test("a download which is started several times at once starts only once") {
+        val rounds = 20
+        val starters = 8
+        val server = RangeServer(content) { _, _, response -> response.onResponseStart(SocketEffect.Stall) }
+        withDownload("together", server) { manager, _ ->
+            val job = manager.downloadJobs.single()
+            val events = manager.recordEvents()
+            repeat(rounds) {
+                job.pause()
+                val barrier = CyclicBarrier(starters)
+                coroutineScope {
+                    repeat(starters) {
+                        launch(Dispatchers.IO) {
+                            barrier.await()
+                            job.resume()
+                        }
+                    }
+                }
+            }
+            eventually(5.seconds) {
+                events.count { it is DownloadManagerEvents.OnJobStarted } shouldBeGreaterThanOrEqual rounds
+            }
+            events.count { it is DownloadManagerEvents.OnJobStarting } shouldBe rounds
+        }
+    }
+
+    test("a pause during the connection is announced only once") {
+        val isSilent = AtomicBoolean(false)
+        val silent = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                MockResponse.Builder().onResponseStart(SocketEffect.Stall).build()
+        }
+        val slow = RangeServer(content) { _, _, response -> response.limitedTo(MB / 4) }
+        withDownload("connecting", changingServer(slow, silent, isSilent)) { manager, id ->
+            manager.pause(id)
+            isSilent.set(true)
+            val events = manager.recordEvents()
+            manager.scope.launch { manager.resume(id) }
+            eventually(5.seconds) { manager.getJobStatusOf(id) shouldBe DownloadJobStatus.Resuming }
+
+            manager.pause(id)
+            // enough for a second announcement
+            delay(1.seconds)
+            events.count { it is DownloadManagerEvents.OnJobCanceled } shouldBe 1
+            manager.status() shouldBe DownloadStatus.Paused
+        }
+    }
+
+    test("a failure noticed at the instant of a pause does not start the download again") {
+        val server = RangeServer(content) { _, _, response -> response.limitedTo(MB / 4) }
+        withDownload("late failure", server) { manager, id ->
+            val job = manager.downloadJobs.single() as HttpDownloadJob
+            manager.pause(id)
+            val events = manager.recordEvents()
+
+            job.retry(isInFirstResume = false)
+            delay(RetryDelays.after(0) + 1.seconds)
+            job.status.value.shouldBeInstanceOf<DownloadJobStatus.Canceled>()
+            events.none { it is DownloadManagerEvents.OnJobStarting } shouldBe true
+        }
+    }
+
+    test("a download which is renamed while it runs is saved as paused") {
+        val server = RangeServer(content) { _, _, response -> response.limitedTo(MB / 4) }
+        withDownload("old name", server) { manager, id ->
+            manager.status() shouldBe DownloadStatus.Downloading
+            manager.updateDownloadItem(id, null) { it.name = "new name" }
+            manager.status() shouldBe DownloadStatus.Paused
+        }
+    }
+
+    test("a download can be restarted when the server does not accept ranges anymore") {
+        val hasChanged = AtomicBoolean(false)
+        val server = changingServer(
+            before = RangeServer(content) { _, _, response -> response.limitedTo(MB / 4) },
+            after = RangeServer(content, acceptsRanges = false),
+            hasChanged = hasChanged,
+        )
+        withDownload("restarted", server) { manager, id ->
+            manager.pause(id)
+            hasChanged.set(true)
+            manager.resume(id)
+            eventually(5.seconds) { manager.status() shouldBe DownloadStatus.Error }
+
+            manager.reset(id)
+            manager.resume(id)
+            manager.awaitCompletion("restarted")
+        }
+    }
+
+    test("a download restarted while it runs does not go on from its old place in the file") {
+        var isSlow = true
+        val wholeFile = RangeServer(content, acceptsRanges = false)
+        val server = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val response = wholeFile.dispatch(request)
+                return if (isSlow) response.newBuilder().limitedTo(300 * 1024).build() else response
+            }
+        }
+        withDownload("restarted while running", server) { manager, id ->
+            val job = manager.downloadJobs.single() as HttpDownloadJob
+            // the only part starts at the beginning of the file, before and after the restart
+            fun writer() = job.getDestination().returnIfAlreadyHaveWriter(0)
+            repeat(20) {
+                eventually(10.seconds) { writer() shouldNotBe null }
+                keepProcessorBusy(200.milliseconds)
+                manager.reset(id)
+                writer() shouldBe null
+                manager.resume(id)
+            }
+            manager.reset(id)
+            isSlow = false
+            manager.resume(id)
+            manager.awaitCompletion("restarted while running")
+        }
+    }
+
+    test("an empty file is downloaded, even if the server refuses every range of it") {
+        val server = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                MockResponse(code = if (request.headers["range"] == null) 200 else 416)
+        }
+        withDownload("empty", server) { manager, _ ->
+            eventually(5.seconds) { manager.status() shouldBe DownloadStatus.Completed }
+            manager.getDownloadList().single().contentLength shouldBe 0
+            folder.resolve("empty").exists() shouldBe true
+            folder.resolve("empty").length() shouldBe 0
         }
     }
 })

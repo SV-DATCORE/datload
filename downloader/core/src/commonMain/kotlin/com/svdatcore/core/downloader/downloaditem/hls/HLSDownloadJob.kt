@@ -11,6 +11,7 @@ import com.svdatcore.core.downloader.downloaditem.DownloadJobStatus
 import com.svdatcore.core.downloader.downloaditem.DownloadStatus
 import com.svdatcore.core.downloader.downloaditem.RetryDelays
 import com.svdatcore.core.downloader.downloaditem.IDownloadItem
+import com.svdatcore.core.downloader.exception.DownloadDiscardedException
 import com.svdatcore.core.downloader.exception.DownloadValidationException
 import com.svdatcore.core.downloader.exception.TooManyErrorException
 import com.svdatcore.core.downloader.part.*
@@ -123,11 +124,14 @@ class HLSDownloadJob(
         } as? MediaSegments
         setParts(mediaSegments?.list.orEmpty())
         playlistLink = mediaSegments?.playlistLink ?: downloadItem.link
+        // if nothing more can be saved, this is the state to go back to. The segments are copied because they change,
+        // and the link of a playlist which was saved without it must still be saved.
+        lastSavedParts = MediaSegments(parts.map { it.copy() }, mediaSegments?.playlistLink)
     }
 
 
     override suspend fun reset() {
-        pause()
+        pause(DownloadDiscardedException())
         clearPartDownloaderList()
         setParts(emptyList())
         downloadItem.contentLength = IDownloadItem.LENGTH_UNKNOWN
@@ -142,10 +146,8 @@ class HLSDownloadJob(
 
 
     override suspend fun resume() {
-        if (isDownloadActive.value) {
-            return
-        }
-        _isDownloadActive.update { true }
+        if (!_isDownloadActive.compareAndSet(expect = false, update = true)) return
+        session = Any()
         resumeWithNewScope(
             newActiveScope = createAndInitializeDownloadScope(),
             isInFirstResume = true,
@@ -178,7 +180,8 @@ class HLSDownloadJob(
             boot()
             // if download item is booted and parts is not empty it means that we resumed that file in some point
             // but we should check if all parts are already downloaded to finish the job before hitting the server unnecessarily!
-            if (parts.isNotEmpty() && parts.all { it.isCompleted }) {
+            // some segments may be missing: the application can be closed while they are deleted, once the video is made
+            if (parts.isNotEmpty() && parts.all { it.isCompleted && destination.isDownloadPartValid(it) }) {
                 onDownloadFinished()
                 return@launch
             }
@@ -201,10 +204,16 @@ class HLSDownloadJob(
                 }
                 saveState()
                 onDownloadResumed()
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                if (ExceptionUtils.isNormalCancellation(e) && !newActiveScope.isActive) {
+                    // it is already handled by the one who has cancelled this scope
+                    return@launch
+                }
                 e.printStackIfNOtUsual()
                 val shouldStop = when {
                     ExceptionUtils.isNormalCancellation(e) -> true
+                    // not enough memory for example, a queue would wait forever for the end of this download
+                    e !is Exception -> true
                     e is DownloadValidationException -> e.isCritical()
                     else -> false
                 }
@@ -255,7 +264,8 @@ class HLSDownloadJob(
             destination.moveOutput(newDestination)
         }
         // if there is no error update the actual download item
-        downloadItem.applyFrom(newItem)
+        // pausing has just changed the status
+        downloadItem.applyFrom(newItem.copy(status = downloadItem.status))
         if (shouldUpdateDestination) {
             // destination should be closed for now!
             initializeDestination()
@@ -275,7 +285,8 @@ class HLSDownloadJob(
             extraConfigsReceived(extraConfig)
         }
         saveDownloadItem()
-        if (mustRestart) {
+        // it is completed if the pause came too late
+        if (mustRestart && downloadItem.status != DownloadStatus.Completed) {
             // nobody waits for the server here
             scope.launch { resume() }
         }
@@ -352,6 +363,13 @@ class HLSDownloadJob(
 
     private val retryLock = Mutex()
 
+    /** From a start to the next pause: a failure must not restart a download which was paused in the meantime. */
+    @Volatile
+    private var session: Any? = null
+
+    // a pause and the beginning of a retry must see each other
+    private val sessionLock = Any()
+
     // the connections fail together when the network is cut: it is only one failure
     private val isFailureHandled = AtomicBoolean(false)
 
@@ -362,6 +380,7 @@ class HLSDownloadJob(
         e: Throwable,
         isInFirstResume: Boolean,
     ) {
+        val failedSession = session ?: return
         if (!isFailureHandled.compareAndSet(false, true)) return
         //moving to the main scope and request to cancel activeDownload scope!
         scope.launch {
@@ -370,13 +389,13 @@ class HLSDownloadJob(
                 // this may take long enough for the links to expire
                 linkRenewal = LinkRenewal.POSSIBLE
                 onDownloadWaiting()
-                retry(isInFirstResume)
+                retry(isInFirstResume, failedSession)
                 return@launch
             }
             if (mustRenewLinks(e)) {
                 failedDownloadTries = 0
                 linkRenewal = LinkRenewal.REQUESTED
-                retry(isInFirstResume)
+                retry(isInFirstResume, failedSession)
                 return@launch
             }
             if (isInFirstResume && failedDownloadTries == 0 && shouldStopAtFirstError(e)) {
@@ -400,17 +419,17 @@ class HLSDownloadJob(
             // we always have one try (the initial resume action), after that others are retries!
             val retriedCount = (failedDownloadTries - 1).coerceAtLeast(0)
             if (retriedCount < getMaxAllowedRetries()) {
-                retry(isInFirstResume)
+                retry(isInFirstResume, failedSession)
             } else {
                 pause(TooManyErrorException(e))
             }
         }
     }
 
-    fun retry(isInFirstResume: Boolean) {
+    private fun retry(isInFirstResume: Boolean, failedSession: Any) {
         scope.launch {
             val newScopeResult = retryLock.tryLocked {
-                val job = async {
+                val job = async(start = CoroutineStart.LAZY) {
                     saveState()
                     cancelDownloadScope()
                     stopAllParts()
@@ -419,7 +438,9 @@ class HLSDownloadJob(
                     delay(wait)
                     createAndInitializeDownloadScope()
                 }
-                retryJob = job
+                synchronized(sessionLock) {
+                    if (session === failedSession) retryJob = job else job.cancel()
+                }
                 job.await()
             }
             newScopeResult.getOrNull()?.let {
@@ -502,6 +523,7 @@ class HLSDownloadJob(
                         downloadManager.speedLimiter,
                         speedLimiter,
                     ),
+                    isTransportStreamStart = parts.transportStreamStart()?.getID() == part.getID(),
                 ).also { partDownloader: HLSPartDownloader ->
                     partDownloader.silenceLimit = usualSilence.limit
                     partDownloader.onTooManyErrors = {
@@ -525,7 +547,8 @@ class HLSDownloadJob(
     private suspend fun fetchDownloadInfoAndValidate(
     ) {
         if (!isPlaylistKnown()) {
-            updateParts(readPlaylist())
+            val response = readPlaylist()
+            updateParts(response.hlsManifest, response.playlistUrl)
         } else if (linkRenewal == LinkRenewal.REQUESTED) {
             renewLinks(readPlaylist())
         }
@@ -548,9 +571,13 @@ class HLSDownloadJob(
 
     /** Takes the segments of the [playlist] of the current link. Nothing must be downloading. */
     private fun updateParts(
-        playlist: MediaPlaylist
+        playlist: MediaPlaylist,
+        playlistUrl: String?,
     ) {
-        val newParts = playlist.toDownloadParts()
+        val newParts = playlist.toDownloadParts().let {
+            // the link of the video only leads to the playlist, which is at another address
+            if (playlistUrl != null && playlistUrl != downloadItem.link) it.withLinksFrom(playlistUrl) else it
+        }
         downloadItem.duration = newParts.sumOf { it.duration }
         // they would go on with the previous links
         clearPartDownloaderList()
@@ -560,21 +587,21 @@ class HLSDownloadJob(
         downloadedSizeBeforeRetry = getDownloadedSize()
     }
 
-    private fun renewLinks(playlist: MediaPlaylist) {
+    private fun renewLinks(response: HLSResponseInfo) {
         // nobody asked for another video: what is downloaded must not be lost
-        if (parts.hasSameSegmentsAs(playlist.toDownloadParts())) {
-            updateParts(playlist)
+        if (parts.hasSameSegmentsAs(response.hlsManifest.toDownloadParts())) {
+            updateParts(response.hlsManifest, response.playlistUrl)
         }
     }
 
-    private suspend fun readPlaylist(): MediaPlaylist {
+    private suspend fun readPlaylist(): HLSResponseInfo {
         val response = client.connect(
             downloadItem, null, null
         ).use {
             HLSResponseInfo.fromConnection(it)
         }
         linkRenewal = LinkRenewal.DONE
-        return response.hlsManifest
+        return response
     }
 
     suspend fun cancelDownloadScope() {
@@ -583,8 +610,12 @@ class HLSDownloadJob(
     }
 
     suspend fun cancelRetry() {
-        retryJob?.cancel()
-        retryJob = null
+        val job = synchronized(sessionLock) {
+            session = null
+            retryJob.also { retryJob = null }
+        }
+        // until its end, it could still change the status
+        job?.cancelAndJoin()
     }
 
     suspend fun stopAllParts() {
@@ -594,6 +625,8 @@ class HLSDownloadJob(
             }.onEach {
                 it.join()
                 it.awaitIdle()
+                // its last status may be replaced before anyone sees it: an old writer would continue at a wrong place
+                destination.onPartCancelled(it.part)
             }
         }
     }
@@ -665,7 +698,7 @@ class HLSDownloadJob(
     override suspend fun extraConfigsReceived(config: DownloadJobExtraConfig) {
         if (config !is HLSDownloadJobExtraConfig) return
         config.hlsManifest?.let {
-            updateParts(it)
+            updateParts(it, config.playlistUrl)
             saveParts()
         }
     }

@@ -3,15 +3,20 @@ package com.svdatcore.datload.shared.torrent.engine.libtorrent
 import com.frostwire.jlibtorrent.SessionManager
 import com.frostwire.jlibtorrent.SessionParams
 import com.frostwire.jlibtorrent.swig.settings_pack.bool_types
+import com.svdatcore.core.downloader.connection.proxy.Proxy
+import com.svdatcore.core.downloader.connection.proxy.ProxyType
 import com.svdatcore.datload.shared.torrent.TestFolders
 import com.svdatcore.datload.shared.torrent.TorrentException
 import com.svdatcore.datload.shared.torrent.TorrentFailure
 import com.svdatcore.datload.shared.torrent.engine.TorrentNetwork
+import com.svdatcore.datload.shared.torrent.engine.TorrentProgress
 import com.svdatcore.datload.shared.torrent.engine.TorrentTransfer
 import com.svdatcore.datload.shared.torrent.metadata.Torrent
 import com.svdatcore.datload.shared.torrent.relativeFiles
+import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.datatest.withData
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.longs.shouldBeLessThan
@@ -26,10 +31,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -160,6 +168,56 @@ class LibtorrentEngineTest : FunSpec({
             val next = withTimeout(60.seconds) { engine.download(transfer).toList() }
             next.first { !it.isChecking }.receivedBytes shouldBeGreaterThan MB / 2L
             transfer.output.readBytes() contentEquals file.readBytes() shouldBe true
+        }
+    }
+
+    context("a proxy that is turned on during a download: nothing goes around it any more") {
+        // it accepts the connections and never answers
+        val silentProxy = ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"))
+        afterSpec { silentProxy.close() }
+        withData(
+            mapOf<String, () -> Proxy?>(
+                "the proxy is known" to {
+                    Proxy(ProxyType.SOCKS, "127.0.0.1", silentProxy.localPort, username = null, password = null)
+                },
+                "it can't be found" to { throw TorrentException(TorrentFailure.PROXY_UNKNOWN, "no script") },
+            )
+        ) { nextProxy ->
+            val setting = MutableStateFlow<() -> Proxy?> { null }
+            val following = LibtorrentEngine(
+                network = TorrentNetwork(
+                    "test", listenOn = "127.0.0.1:0", findsPeers = false,
+                    proxy = { setting.value() }, proxyChanges = setting.map { },
+                ),
+                scope = scope, folder = folders.create(), idleTime = 0.seconds,
+            )
+            val file = folders.create().resolve("film.mkv").apply { writeBytes(Random(5).nextBytes(8 * MB)) }
+            TestSeeder(file).use { seeder ->
+                val transfer = transferOf(
+                    following.read(seeder.content), seeder.magnet,
+                    output = folders.create().resolve("film.mkv"), speedLimit = MutableStateFlow(400_000L),
+                )
+                var last: TorrentProgress? = null
+                val download = scope.launch { following.download(transfer).collect { last = it } }
+                try {
+                    eventually(20.seconds) { (last?.receivedBytes ?: 0) shouldBeGreaterThan 0 }
+                    setting.value = nextProxy
+                    eventually(5.seconds) { last?.peers shouldBe 0 }
+                    val received = last?.receivedBytes
+                    delay(2.seconds)
+                    last?.receivedBytes shouldBe received
+
+                    // without the proxy, the same engine works again
+                    setting.value = { null }
+                    TestSeeder(createAlbum()).use { other ->
+                        val next = transferOf(following.read(other.content), other.magnet)
+                        val end = withTimeout(20.seconds) { following.download(next).last() }
+                        end.receivedBytes shouldBe end.wantedBytes
+                    }
+                } finally {
+                    download.cancelAndJoin()
+                }
+            }
         }
     }
 

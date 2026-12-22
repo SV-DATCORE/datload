@@ -13,7 +13,8 @@ import kotlinx.coroutines.runInterruptible
  * Finds what is inside a torrent from any kind of link.
  *
  * The last ones are remembered: the window that adds a download has just shown them, and looking for the content of a
- * magnet link again may take minutes.
+ * magnet link again may take minutes. A magnet link always leads to the same torrent, but the file of a website or of
+ * this computer may be replaced by another one: it is read again for each new download.
  */
 class TorrentSource(
     private val engine: TorrentEngine,
@@ -22,16 +23,20 @@ class TorrentSource(
     // the last one that was used is at the end
     private val remembered = LinkedHashMap<String, Torrent>(16, 0.75f, true)
 
-    fun remembered(link: String): Torrent? = synchronized(remembered) { remembered[link] }
+    /**
+     * @return what the window has just shown for this link. When it is not a magnet link, it is only given once
+     */
+    fun take(link: String): Torrent? = synchronized(remembered) {
+        if (TorrentLink.parse(link) is TorrentLink.Magnet) remembered[link] else remembered.remove(link)
+    }
 
     /**
      * @param headers what the browser sent to the website
      * @throws TorrentException
      */
     suspend fun load(link: String, headers: Map<String, String>? = null): Torrent {
-        remembered(link)?.let { return it }
         val torrent = when (val parsed = TorrentLink.parse(link)) {
-            is TorrentLink.Magnet -> engine.fetch(parsed.uri)
+            is TorrentLink.Magnet -> take(link) ?: engine.fetch(parsed.uri)
             is TorrentLink.Web -> engine.read(website.fetch(parsed.url, headers.orEmpty()))
             is TorrentLink.LocalFile -> engine.read(readFile(parsed.file))
             null -> throw TorrentException(TorrentFailure.INVALID_LINK, "This is not a link to a torrent")

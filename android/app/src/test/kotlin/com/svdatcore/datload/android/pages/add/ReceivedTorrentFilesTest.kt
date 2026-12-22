@@ -72,6 +72,14 @@ class ReceivedTorrentFilesTest {
     }
 
     @Test
+    fun `an app that fails while it gives its file does not stop this one`() {
+        listOf(SecurityException("no right"), IllegalStateException("failure of the other app")).forEach { error ->
+            shadowOf(context.contentResolver).registerInputStreamSupplier(uri) { throw error }
+            receive()!!.exists() shouldBe false
+        }
+    }
+
+    @Test
     fun `the links are left as they are`() {
         receive("magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c".toUri()) shouldBe null
         receive("file:///data/data/other".toUri()) shouldBe null

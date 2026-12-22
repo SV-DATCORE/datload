@@ -28,9 +28,9 @@ internal fun settingsOf(network: TorrentNetwork, proxy: Proxy?): SettingsPack {
         setInteger(int_types.tracker_completion_timeout.swigValue(), 45)
         setInteger(int_types.peer_connect_timeout.swigValue(), 45)
         setInteger(int_types.handshake_timeout.swigValue(), 45)
-        // libtorrent multiplies this delay by (failures + 1). Leave time for a
-        // second handshake with the only known peer before the 3-minute search ends.
-        setInteger(int_types.min_reconnect_time.swigValue(), 8)
+        // The default. libtorrent multiplies this delay by (failures + 1) and forgets a peer after 3 failures: with 8,
+        // a peer that was away for two minutes was never called again.
+        setInteger(int_types.min_reconnect_time.swigValue(), 60)
         // The first uTP packet uses milliseconds. Keep TCP fallback reasonably fast.
         setInteger(int_types.utp_connect_timeout.swigValue(), 6_000)
         userAgent(network.clientName)

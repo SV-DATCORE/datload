@@ -15,9 +15,9 @@ import java.util.zip.ZipInputStream
  * the duty of the script is
  * it accepts [folderToExtractUpdate], [installationFolder]
  * 1. stop the app
- * 2. remove the installed app files
- * 3. copy [folderToExtractUpdate] into [installationFolder]
- * 4. remove [folderToExtractUpdate]
+ * 2. move the installed app files aside
+ * 3. copy [folderToExtractUpdate] into [installationFolder], or put the old files back if it is not possible
+ * 4. remove the old files and [folderToExtractUpdate]
  * 5. start the app again
  */
 class UpdateInstallerFromArchiveFile(
@@ -32,7 +32,9 @@ class UpdateInstallerFromArchiveFile(
         Files.createTempDirectory("datload-updater").toFile()
     }
 
-    private fun extractUpdate(): File {
+    internal fun extractUpdate(): File {
+        // an update that could not be installed stays there, its files must not be mixed with the ones of the next version
+        folderToExtractUpdate.deleteRecursively()
         extractTo(archiveFile, folderToExtractUpdate)
         val updateFolder = folderToExtractUpdate.resolve(appFolderInArchive)
         require(updateFolder.exists()) {
@@ -59,18 +61,13 @@ class UpdateInstallerFromArchiveFile(
     }
 
     private fun bashProcess(scriptName: String, updateFolder: File, logFile: File): ProcessBuilder {
-        val script = scriptFolder.resolve("datload-updater.sh")
-        script.writeText(readScript(scriptName))
-        val scriptToRun = scriptFolder.resolve("datload-updater.run.sh")
-        scriptToRun.writeText(
-            execInBash(
-                scriptPath = script.path,
-                updateFolder = updateFolder.path,
-                installationFolder = installationFolder,
-                logFile = logFile.path,
-            )
+        return BashUpdaterScript.prepare(
+            script = readScript(scriptName),
+            scriptFolder = scriptFolder,
+            updateFolder = updateFolder,
+            installationFolder = File(installationFolder),
+            logFile = logFile,
         )
-        return ProcessBuilder("bash", scriptToRun.path)
     }
 
     private fun executeScript() {
@@ -88,17 +85,6 @@ class UpdateInstallerFromArchiveFile(
         process
             .withoutJPackageEnvVariable()
             .start()
-    }
-
-    private fun execInBash(
-        scriptPath: String,
-        updateFolder: String,
-        installationFolder: String,
-        logFile: String,
-    ): String {
-        return """
-            bash "$scriptPath" "$updateFolder" "$installationFolder" > "$logFile" 2>&1 &
-        """.trimIndent()
     }
 
     override fun installUpdate() {
