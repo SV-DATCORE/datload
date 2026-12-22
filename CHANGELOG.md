@@ -10,6 +10,7 @@
 ### Fixed
 
 - Extension, sur Firefox : quand Datload est fermé ou refuse un fichier, Firefox termine lui-même le téléchargement. Avant, il était annulé.
+- Extension, sur Firefox : les vidéos en streaming (HLS) sont aussi trouvées sur les sites qui n'acceptent que les demandes de leur propre page. Avant, le bouton de la vidéo était barré.
 - Extension : les fichiers dont le nom contient une apostrophe courbe, un « œ » ou des caractères chinois sont capturés.
 - Extension : quand le site n'annonce pas la taille d'un fichier, la taille minimale ne l'écarte plus à tort.
 - Extension : dans une fenêtre privée ou un conteneur, seuls les cookies de cette fenêtre sont utilisés.
@@ -17,6 +18,7 @@
 - Extension : sur ordinateur, les liens `datload://` ne contiennent plus les cookies ni les identifiants du site.
 - Pause et reprise : quand l'ordinateur est très occupé, une pause arrête toujours toutes les connexions. Avant, l'une d'elles pouvait continuer et abîmer le fichier à la reprise.
 - Disque plein : les morceaux qui n'ont pas pu être écrits sont téléchargés à nouveau.
+- Fenêtre d'ajout : il arrivait, rarement, que le téléchargement ne puisse pas être ajouté alors que son nom et son dossier étaient corrects.
 - « Recommencer le téléchargement » marche quand le serveur a changé entre-temps, et un fichier vide se termine.
 - File d'attente : retirer un fichier en cours libère sa place, et un fichier arrêté pendant sa connexion n'est plus oublié.
 - « Arrêter tout » arrête aussi les fichiers en cours de vérification, d'assemblage ou de conversion.
