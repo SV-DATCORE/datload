@@ -2,6 +2,16 @@
 
 Règles vérifiées sur les sites des magasins le 16 décembre 2026. Elles changent : en cas de doute, la page officielle l'emporte.
 
+## Où en est la publication (24 décembre 2026)
+
+| Magasin | État |
+|---|---|
+| Chrome Web Store | [En ligne](https://chromewebstore.google.com/detail/knaphjlfljpplcijbkbcijehogiflnoe), version 1.0.0. Sert aussi Edge, Opera, Brave et Vivaldi |
+| Firefox Add-ons | Fiche créée, pas encore publique |
+| Edge Add-ons | Aucune fiche. Edge utilise celle de Chrome Web Store |
+
+À envoyer : la version 1.0.2 (voir « Publier une mise à jour »).
+
 ## Quel magasin pour quel navigateur
 
 | Navigateur | Où publier | Paquet à envoyer | Compte |
@@ -48,7 +58,7 @@ Les trois fichiers arrivent dans `dist/packages` ; le dernier est le code source
 5. Remplissez la fiche et envoyez l'extension en examen.
 6. Une fois acceptée, passez `BROWSER_EXTENSION.CHROME_STORE_PUBLISHED` ou `BROWSER_EXTENSION.EDGE_STORE_PUBLISHED` à `true` et publiez encore l'application. Son installateur Windows propose alors l'extension, et le navigateur demande confirmation.
 
-À régler avant l'étape 6 : l'extension ajoutée à la main et celle du magasin sont deux extensions différentes. Avec les deux, deux boutons s'affichent sur chaque vidéo. Retirez celle ajoutée à la main.
+L'extension ajoutée à la main et celle du magasin sont deux extensions différentes. Avec les deux, deux boutons s'affichent sur chaque vidéo. À partir de la version 1.0.2 des deux côtés, celle ajoutée à la main se retire toute seule. Tant que le magasin donne la 1.0.0, retirez-la vous-même.
 
 ## Chrome Web Store
 
@@ -211,6 +221,7 @@ The extension works with the Datload desktop app (free, open source): https://sv
 2. Open any page with an MP4 or HLS video: the Datload button appears in a corner of the video. Click it.
 3. The "Add download" window opens in the app.
 The extension only talks to the app, on the same computer (http://localhost:15151 or native messaging). To list the qualities of a stream, it also reads the stream's playlists itself, from the video server the page is already using, with the cookies the page sends to that server. It sends nothing to any other server. YouTube is excluded.
+Before it was in the store, users could add the extension by hand from a folder. If that copy is still in the browser, it gives its settings to this extension, then removes itself (chrome.runtime.onMessageExternal only accepts the id of that copy).
 
 **En plus pour Firefox** (le code envoyé est regroupé et réduit par Vite) :
 

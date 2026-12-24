@@ -147,6 +147,9 @@ const ConfigType = z.object({
 export type Config = z.infer<typeof ConfigType>
 export const configKeys: ReadonlyArray<keyof Config> = ConfigType.keyof().options
 
+/** Everything the storage keeps about the settings. */
+export const STORED_SETTING_KEYS: string[] = [...configKeys, FILE_TYPES_VERSION_KEY]
+
 const _defaultConfig = lazy(() => {
     return ConfigType.parse({})
 })
@@ -157,7 +160,7 @@ export function getDefaultConfig() {
 
 async function getConfigsFromStorageOrDefault(): Promise<Config> {
     try {
-        const records = await browser.storage.local.get([...configKeys, FILE_TYPES_VERSION_KEY]);
+        const records = await browser.storage.local.get(STORED_SETTING_KEYS);
         const config = ConfigType.parse(records);
         return records[FILE_TYPES_VERSION_KEY] === undefined
             ? {...config, registeredFileTypes: addNewFileTypes(config.registeredFileTypes)}

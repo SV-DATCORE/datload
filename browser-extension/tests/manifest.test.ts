@@ -2,6 +2,7 @@ import {createHash} from "crypto";
 import {existsSync, readFileSync} from "fs";
 import {afterEach, describe, expect, it, vi} from "vitest";
 import {
+    CHROME_STORE_EXTENSION_ID,
     FIREFOX_EXTENSION_ID,
     UNPACKED_EXTENSION_ID,
     UNPACKED_EXTENSION_PUBLIC_KEY
@@ -9,6 +10,7 @@ import {
 import {getManifest} from "~/manifest/manifest";
 
 const APP_BUILD_FILE = "../shared/app/build.gradle.kts"
+const APP_PROPERTIES_FILE = "../gradle.properties"
 
 function computeExtensionId(publicKey: string): string {
     const hash = createHash("sha256").update(Buffer.from(publicKey, "base64")).digest("hex")
@@ -33,6 +35,10 @@ describe("extension identity", () => {
         const appBuild = readFileSync(APP_BUILD_FILE, "utf8")
         expect(appBuild).toContain(`chrome-extension://${UNPACKED_EXTENSION_ID}/`)
         expect(appBuild).toContain(FIREFOX_EXTENSION_ID)
+    })
+    it("knows the extension of Chrome Web Store that the app installs", () => {
+        const properties = readFileSync(APP_PROPERTIES_FILE, "utf8")
+        expect(properties).toContain(`BROWSER_EXTENSION.CHROME_STORE_ID=${CHROME_STORE_EXTENSION_ID}`)
     })
 })
 

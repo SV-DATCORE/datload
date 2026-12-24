@@ -1,6 +1,6 @@
 {
   "name": "datload-browser-extension",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "displayName": "Datload",
   "author": "SV DATCORE",
   "description": "Browser extension that sends videos, links and files to the Datload app",
@@ -22,6 +22,7 @@
     "test:e2e": "node e2e/run.mjs",
     "test:e2e:firefox": "node e2e/firefox.mjs",
     "test:e2e:update": "node e2e/update.mjs",
+    "test:e2e:handover": "node e2e/handover.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "lint:firefox": "web-ext lint --source-dir ./dist/firefox",
     "pack:chrome": "npm run build:chrome && web-ext build --overwrite-dest --source-dir ./dist/chrome --artifacts-dir ./dist/packages --filename datload-chrome-edge.zip",

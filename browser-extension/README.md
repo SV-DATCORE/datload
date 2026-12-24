@@ -19,8 +19,10 @@ L'application Datload doit être ouverte sur le même ordinateur.
 
 ## Installer
 
-L'application Datload pour ordinateur contient l'extension pour Chrome, Edge, Opera, Brave et Vivaldi. Elle la range dans `.datload/browser-extension`, dans votre dossier personnel, et ouvre un guide au premier lancement. Pour le revoir : menu « Outils », « Télécharger l'extension du navigateur ».
-Ensuite, l'extension suit les mises à jour de l'application : elle se recharge toute seule, en moins d'une minute. Rechargez les pages déjà ouvertes pour y retrouver le bouton.
+Sur Windows, l'installateur de Datload ajoute l'extension à Chrome et à Edge : le navigateur demande de l'accepter. Partout ailleurs, elle s'installe depuis [Chrome Web Store](https://chromewebstore.google.com/detail/knaphjlfljpplcijbkbcijehogiflnoe), aussi pour Opera, Brave et Vivaldi. Dans Datload : menu « Outils », « Télécharger l'extension du navigateur ».
+Le navigateur la met ensuite à jour tout seul. Rechargez les pages déjà ouvertes pour y retrouver le bouton.
+
+L'application garde aussi une copie dans `.datload/browser-extension`, dans votre dossier personnel, pour les personnes qui l'avaient ajoutée à la main. Cette copie suit les mises à jour de l'application. Quand l'extension du magasin est active dans le même navigateur, la copie lui donne ses réglages et se retire.
 
 Pour fabriquer l'extension vous-même, utilisez [Node.js](https://nodejs.org) 24 comme dans la compilation automatisée.
 
@@ -81,6 +83,7 @@ L'extension n'envoie rien à SV DATCORE ni à un service tiers. Elle transmet à
 | `npm run test:e2e` | Essais dans Chrome et Edge installés (il faut aussi `ffmpeg`) |
 | `npm run test:e2e:firefox` | Essai dans Firefox installé (il faut aussi `ffmpeg`) |
 | `npm run test:e2e:update` | Essai du rechargement automatique dans Chrome et Edge installés |
+| `npm run test:e2e:handover` | Essai du remplacement de la copie ajoutée à la main par l'extension du magasin |
 | `npm run lint:firefox` | Contrôle de Mozilla sur `dist/firefox` |
 
 ## Publier
@@ -100,7 +103,7 @@ Chrome Web Store et Edge Add-ons donnent chacun leur propre identifiant à l'ext
 4. Une fois l'extension acceptée, passez `BROWSER_EXTENSION.CHROME_STORE_PUBLISHED` ou `BROWSER_EXTENSION.EDGE_STORE_PUBLISHED` à `true`, puis publiez l'application. L'installateur Windows ajoute alors l'extension à Chrome et Edge, qui demandent une confirmation, et le menu ouvre la page du magasin. Edge accepte aussi l'extension de Chrome Web Store.
 5. Pour Firefox, mettez le vrai lien dans `INTEGRATION_FIREFOX_LINK` (fichier `shared/app/build.gradle.kts`).
 
-À régler avant l'étape 4 : l'extension ajoutée à la main et celle d'un magasin n'ont pas le même identifiant. Une personne qui a les deux voit deux boutons sur chaque vidéo, tant qu'elle n'en retire pas une.
+L'extension ajoutée à la main et celle d'un magasin n'ont pas le même identifiant : pour le navigateur, ce sont deux extensions. À partir de la version 1.0.2 des deux côtés, celle ajoutée à la main se retire (`src/background/update/StoreHandover.ts`). Elle ne connaît que l'identifiant de Chrome Web Store : si Edge Add-ons en donne un autre, ajoutez-le aussi dans `src/manifest/ExtensionIdentity.ts`.
 
 L'identifiant de la version Firefox est fixé dans son manifeste : rien à ajouter.
 Quand un magasin demande une politique de confidentialité, donnez l'adresse de [PRIVACY.md](PRIVACY.md) sur GitHub.

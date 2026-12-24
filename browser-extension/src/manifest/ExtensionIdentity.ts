@@ -11,4 +11,7 @@ export const UNPACKED_EXTENSION_PUBLIC_KEY =
 
 export const UNPACKED_EXTENSION_ID = "olldjghhmikjjinkpcfbdhfoneocclhh"
 
+/** Given by Chrome Web Store, which also serves Edge, Opera, Brave and Vivaldi. Same value in gradle.properties. */
+export const CHROME_STORE_EXTENSION_ID = "knaphjlfljpplcijbkbcijehogiflnoe"
+
 export const FIREFOX_EXTENSION_ID = "firefox-integration@svdatcore.com"

@@ -20,10 +20,14 @@ export const fakeBrowser = {
     runtime: {
         id: "test-extension" as string | undefined,
         onMessage: createEvent(),
+        onMessageExternal: createEvent(),
         sendMessage: vi.fn(),
         getURL: (path: string) => `chrome-extension://test/${path}`,
         getManifest: () => ({manifest_version: 3}),
         getPlatformInfo: vi.fn(async () => ({os: "win", arch: "x86-64"})),
+    },
+    management: {
+        uninstallSelf: vi.fn(async () => undefined),
     },
     storage: {
         local: {

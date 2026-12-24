@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- Installation sur Windows : Datload ajoute lui-même son extension à Chrome et à Edge, depuis Chrome Web Store, à la première installation comme à la mise à jour. Le navigateur vous demande de l'accepter. À l'installation, une case permet de ne pas l'ajouter.
+- Menu Outils, « Télécharger l'extension du navigateur » : Chrome, Edge et Opera ouvrent la page de l'extension dans Chrome Web Store. Il n'y a plus de dossier à charger à la main.
+
+### Changed
+
+- Extension ajoutée à la main : dès que celle de Chrome Web Store est active dans le même navigateur, elle lui donne ses réglages, puis se retire. Sans cela, chaque vidéo aurait deux boutons. Il faut la version 1.0.2 de l'extension des deux côtés.
+
 ## 1.2.0 - 2026-12-22
 
 ### Added

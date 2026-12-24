@@ -23,7 +23,7 @@ Pour proposer les qualités d'une vidéo en streaming (HLS), l'extension lit aus
 
 ## Ce que l'extension enregistre
 
-Vos réglages, dans le navigateur : sites ignorés, types de fichiers, port et clé de connexion à l'application. Ils sont effacés quand vous supprimez l'extension.
+Vos réglages, dans le navigateur : sites ignorés, types de fichiers, port et clé de connexion à l'application. Ils sont effacés quand vous supprimez l'extension. Si vous aviez ajouté l'extension à la main, celle du magasin reprend ces réglages dans le même navigateur, et l'ancienne se retire.
 
 ## Contact
 
@@ -54,7 +54,7 @@ To offer the qualities of a streamed video (HLS), the extension also reads the p
 
 ## What the extension stores
 
-Your settings, in the browser: ignored websites, file types, port and key used to connect to the app. They are deleted when you remove the extension.
+Your settings, in the browser: ignored websites, file types, port and key used to connect to the app. They are deleted when you remove the extension. If you had added the extension by hand, the one of the store takes over these settings in the same browser, and the old one removes itself.
 
 ## Contact
 
