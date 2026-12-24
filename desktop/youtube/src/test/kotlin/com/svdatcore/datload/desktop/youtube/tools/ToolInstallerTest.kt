@@ -155,7 +155,8 @@ class ToolInstallerTest : FunSpec({
     }
 
     test("an archive can't write outside of its folder") {
-        val folder = tempdir()
+        // its parent is checked too, and the temporary folder of the computer has the files of other programs
+        val folder = tempdir().resolve("tools")
         serve(archived, zip("x/bin/ffmpeg.exe" to "ffmpeg", "x/bin/../../../../evil.exe" to "evil", "bin/..\\evil.dll" to "evil"))
         installer(folder).install(archived) { _, _ -> }
         folder.parentFile.walkTopDown().filter { it.name.startsWith("evil") }.toList().shouldBeEmpty()
