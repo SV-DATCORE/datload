@@ -2,15 +2,15 @@
 
 Règles vérifiées sur les sites des magasins le 16 décembre 2026. Elles changent : en cas de doute, la page officielle l'emporte.
 
-## Où en est la publication (24 décembre 2026)
+## Où en est la publication (25 décembre 2026)
 
 | Magasin | État |
 |---|---|
-| Chrome Web Store | [En ligne](https://chromewebstore.google.com/detail/knaphjlfljpplcijbkbcijehogiflnoe), version 1.0.0. Sert aussi Edge, Opera, Brave et Vivaldi |
-| Firefox Add-ons | Fiche créée, pas encore publique |
+| Chrome Web Store | [En ligne](https://chromewebstore.google.com/detail/knaphjlfljpplcijbkbcijehogiflnoe), version 1.0.2. Sert aussi Edge, Opera, Brave et Vivaldi |
+| Firefox Add-ons | [En ligne](https://addons.mozilla.org/firefox/addon/datload/), version 1.0.0 |
 | Edge Add-ons | Aucune fiche. Edge utilise celle de Chrome Web Store |
 
-À envoyer : la version 1.0.2 (voir « Publier une mise à jour »).
+À envoyer : la version 1.0.2 à Firefox (voir « Publier une mise à jour »).
 
 ## Quel magasin pour quel navigateur
 
@@ -58,7 +58,7 @@ Les trois fichiers arrivent dans `dist/packages` ; le dernier est le code source
 5. Remplissez la fiche et envoyez l'extension en examen.
 6. Une fois acceptée, passez `BROWSER_EXTENSION.CHROME_STORE_PUBLISHED` ou `BROWSER_EXTENSION.EDGE_STORE_PUBLISHED` à `true` et publiez encore l'application. Son installateur Windows propose alors l'extension, et le navigateur demande confirmation.
 
-L'extension ajoutée à la main et celle du magasin sont deux extensions différentes. Avec les deux, deux boutons s'affichent sur chaque vidéo. À partir de la version 1.0.2 des deux côtés, celle ajoutée à la main se retire toute seule. Tant que le magasin donne la 1.0.0, retirez-la vous-même.
+L'extension ajoutée à la main et celle du magasin sont deux extensions différentes. Avec les deux, deux boutons s'affichent sur chaque vidéo. À partir de la version 1.0.2 des deux côtés, celle ajoutée à la main se retire toute seule.
 
 ## Chrome Web Store
 
@@ -97,7 +97,7 @@ L'identifiant est déjà fixé et connu de l'application : rien à ajouter dans 
 4. Code source : répondez « Yes » et joignez `datload-firefox-source.zip`. Mozilla [refait le paquet](https://extensionworkshop.com/documentation/publish/source-code-submission/) et le résultat doit être identique. C'était le cas le 21 décembre 2026 sous Windows ; l'essai n'a pas été fait sous Linux, que Mozilla utilise. Pour le refaire : décompressez l'archive dans un dossier vide, lancez `npm ci` puis `npm run build:firefox`, et comparez `dist/firefox` au contenu du paquet. Si `build-id.txt` diffère, les sources ne sont pas les mêmes.
 5. « Describe Add-on » : nom, résumé (250 caractères au plus), description, deux catégories au plus, assistance, licence, politique de confidentialité, note pour les examinateurs.
 6. « Submit Version ».
-7. Une fois la fiche en ligne, mettez son adresse dans `INTEGRATION_FIREFOX_LINK` (`shared/app/build.gradle.kts`) et publiez l'application.
+7. Une fois la fiche en ligne, son adresse va dans `INTEGRATION_FIREFOX_LINK` (`shared/app/build.gradle.kts`) : c'est fait, à partir de la version 1.3.0 de l'application.
 
 Délai : souvent 24 heures au plus, davantage si un examen manuel est demandé. Cet examen peut aussi venir après la publication.
 

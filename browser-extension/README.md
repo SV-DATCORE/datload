@@ -19,7 +19,7 @@ L'application Datload doit être ouverte sur le même ordinateur.
 
 ## Installer
 
-Sur Windows, l'installateur de Datload ajoute l'extension à Chrome et à Edge : le navigateur demande de l'accepter. Partout ailleurs, elle s'installe depuis [Chrome Web Store](https://chromewebstore.google.com/detail/knaphjlfljpplcijbkbcijehogiflnoe), aussi pour Opera, Brave et Vivaldi. Dans Datload : menu « Outils », « Télécharger l'extension du navigateur ».
+Sur Windows, l'installateur de Datload ajoute l'extension à Chrome et à Edge : le navigateur demande de l'accepter. Partout ailleurs, elle s'installe depuis [Chrome Web Store](https://chromewebstore.google.com/detail/knaphjlfljpplcijbkbcijehogiflnoe), aussi pour Opera, Brave et Vivaldi, ou depuis [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/datload/) pour Firefox. Dans Datload : menu « Outils », « Télécharger l'extension du navigateur ».
 Le navigateur la met ensuite à jour tout seul. Rechargez les pages déjà ouvertes pour y retrouver le bouton.
 
 L'application garde aussi une copie dans `.datload/browser-extension`, dans votre dossier personnel, pour les personnes qui l'avaient ajoutée à la main. Cette copie suit les mises à jour de l'application. Quand l'extension du magasin est active dans le même navigateur, la copie lui donne ses réglages et se retire.
@@ -44,7 +44,7 @@ Après une nouvelle fabrication, l'extension se recharge toute seule. Avec `npm 
 
 ### Firefox
 
-Firefox n'accepte durablement que les extensions signées par Mozilla. Pour un essai, jusqu'à la fermeture de Firefox :
+Firefox n'accepte durablement que les extensions signées par Mozilla, comme celle de Firefox Add-ons. Pour essayer celle que vous avez fabriquée, jusqu'à la fermeture de Firefox :
 
 1. Ouvrez `about:debugging#/runtime/this-firefox`.
 2. Cliquez sur **Charger un module complémentaire temporaire** et choisissez `browser-extension/dist/packages/datload-firefox.zip`.
@@ -101,7 +101,7 @@ Chrome Web Store et Edge Add-ons donnent chacun leur propre identifiant à l'ext
 2. Mettez-le dans `BROWSER_EXTENSION.CHROME_STORE_ID` ou `BROWSER_EXTENSION.EDGE_STORE_ID` (fichier `gradle.properties`, à la racine) : sans cela, Datload refuse les téléchargements de l'extension installée depuis ce magasin.
 3. Publiez l'application, puis envoyez l'extension en examen.
 4. Une fois l'extension acceptée, passez `BROWSER_EXTENSION.CHROME_STORE_PUBLISHED` ou `BROWSER_EXTENSION.EDGE_STORE_PUBLISHED` à `true`, puis publiez l'application. L'installateur Windows ajoute alors l'extension à Chrome et Edge, qui demandent une confirmation, et le menu ouvre la page du magasin. Edge accepte aussi l'extension de Chrome Web Store.
-5. Pour Firefox, mettez le vrai lien dans `INTEGRATION_FIREFOX_LINK` (fichier `shared/app/build.gradle.kts`).
+5. Pour Firefox, l'adresse de la fiche est dans `INTEGRATION_FIREFOX_LINK` (fichier `shared/app/build.gradle.kts`).
 
 L'extension ajoutée à la main et celle d'un magasin n'ont pas le même identifiant : pour le navigateur, ce sont deux extensions. À partir de la version 1.0.2 des deux côtés, celle ajoutée à la main se retire (`src/background/update/StoreHandover.ts`). Elle ne connaît que l'identifiant de Chrome Web Store : si Edge Add-ons en donne un autre, ajoutez-le aussi dans `src/manifest/ExtensionIdentity.ts`.
 

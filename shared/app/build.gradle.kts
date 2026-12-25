@@ -175,7 +175,7 @@ buildConfig {
     buildConfigField(
         "INTEGRATION_FIREFOX_LINK",
         provider {
-            "https://svdatcore.com"
+            "https://addons.mozilla.org/firefox/addon/datload/"
         }
     )
     buildConfigField(
