@@ -2,15 +2,15 @@
 
 Règles vérifiées sur les sites des magasins le 16 décembre 2026. Elles changent : en cas de doute, la page officielle l'emporte.
 
-## Où en est la publication (25 décembre 2026)
+## Où en est la publication (28 décembre 2026)
 
 | Magasin | État |
 |---|---|
 | Chrome Web Store | [En ligne](https://chromewebstore.google.com/detail/knaphjlfljpplcijbkbcijehogiflnoe), version 1.0.2. Sert aussi Edge, Opera, Brave et Vivaldi |
-| Firefox Add-ons | [En ligne](https://addons.mozilla.org/firefox/addon/datload/), version 1.0.0 |
+| Firefox Add-ons | [En ligne](https://addons.mozilla.org/firefox/addon/datload/), version 1.0.2, pour ordinateur seulement |
 | Edge Add-ons | Aucune fiche. Edge utilise celle de Chrome Web Store |
 
-À envoyer : la version 1.0.2 à Firefox (voir « Publier une mise à jour »).
+Rien à envoyer pour l'instant : les deux magasins ont la version du projet.
 
 ## Quel magasin pour quel navigateur
 
