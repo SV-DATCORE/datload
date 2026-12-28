@@ -239,16 +239,24 @@ nucleus {
     }
 }
 
+/** An app folder that is already built and signed, see scripts/windows/sign-release.ps1 */
+val signedWindowsAppImage = providers.gradleProperty("datload.windowsAppImage").orNull?.let(::File)
+
 installerPlugin {
-    dependsOn("createReleaseDistributable")
-    outputFolder.set(layout.buildDirectory.dir("custom-installer"))
+    if (signedWindowsAppImage == null) {
+        dependsOn("createReleaseDistributable")
+    }
+    outputFolder.set(
+        layout.buildDirectory.dir(if (signedWindowsAppImage == null) "custom-installer" else "signed-installer")
+    )
     windows {
         appName = getAppName()
         appDisplayName = getPrettifiedAppName()
         appVersion = getAppVersionStringForPackaging(TargetFormat.Exe)
         appDisplayVersion = getAppVersionString()
         appDataDirName = getAppDataDirName()
-        inputDir = project.file("build/compose/binaries/main-release/app/${getAppName()}")
+        inputDir = signedWindowsAppImage
+            ?: project.file("build/compose/binaries/main-release/app/${getAppName()}")
         outputFileName = getAppName()
         licenceFile = rootProject.file("LICENSE")
         iconFile = project.file("icons/icon.ico")
@@ -265,6 +273,8 @@ installerPlugin {
             "chrome_store_id" to extensionStores.chrome.publishedId,
             "edge_store_id" to extensionStores.edge.publishedId,
             "copyright" to "© 2026 SV DATCORE",
+            // empty when nothing has to be signed
+            "sign_command" to providers.environmentVariable("DATLOAD_SIGN_COMMAND").getOrElse(""),
             "header_image_file" to project.file("resources/installer/datload-header-image.bmp"),
             "sidebar_image_file" to project.file("resources/installer/datload-sidebar-image.bmp")
         )
@@ -323,7 +333,9 @@ val postReleaseDistributable = tasks.register("postReleaseDistributable") {
     description = "Any modification need to be added to the app distributable folder, should be added here"
     dependsOnAOT()
 }
-installerPlugin.dependsOn(postReleaseDistributable)
+if (signedWindowsAppImage == null) {
+    installerPlugin.dependsOn(postReleaseDistributable)
+}
 
 // ======= begin of GitHub action stuff
 val ciDir = CiUtils.getCiDir(project)

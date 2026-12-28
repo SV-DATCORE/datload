@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Installateur Windows : ses propriétés indiquent maintenant l'entreprise, SV DATCORE.
+
 ## 1.3.0 - 2026-12-25
 
 ### Added

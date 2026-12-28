@@ -6,6 +6,11 @@ SetCompressor /SOLID lzma
 !include "FileFunc.nsh"
 
 
+{{#if sign_command}}
+; %1 is the file that NSIS has just made, "= 0" stops everything when it can't be signed
+!uninstfinalize '{{ sign_command }} "%1"' = 0
+!finalize '{{ sign_command }} "%1"' = 0
+{{/if}}
 !define APP_PUBLISHER "{{ app_publisher }}"
 !define APP_PACKAGE_NAME "{{ app_package_name }}"
 !define APP_NAME "{{ app_name }}"
@@ -160,6 +165,7 @@ LangString TEXT_REMOVE_USER_DATA ${LANG_FRENCH} "Supprimer mes données"
 
 !macro versionInformation language
     VIAddVersionKey /LANG=${language} "ProductName" "${APP_DISPLAY_NAME}"
+    VIAddVersionKey /LANG=${language} "CompanyName" "${APP_PUBLISHER}"
     VIAddVersionKey /LANG=${language} "FileDescription" "${APP_DISPLAY_NAME}"
     VIAddVersionKey /LANG=${language} "LegalCopyright" "${COPYRIGHT}"
     VIAddVersionKey /LANG=${language} "FileVersion" "${APP_VERSION_WITH_BUILD}"
